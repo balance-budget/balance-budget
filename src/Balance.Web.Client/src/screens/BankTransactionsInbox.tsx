@@ -24,7 +24,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/ErrorState';
 import { FormErrorBanner } from '../components/FormErrorBanner';
 import { Icon } from '../components/Icon';
-import { Form } from 'react-aria-components';
+import { Button as AriaButton, Form, Link as AriaLink } from 'react-aria-components';
 import { Button } from '../components/ui/Button';
 import { CollectionSelectionCheckbox } from '../components/ui/collectionSelection';
 import { GridList, GridListItem } from '../components/ui/GridList';
@@ -50,6 +50,9 @@ import { rowStatus, type RowDraft, type RowStatus } from './bankTransactionsInbo
 import { useInboxEditor, type ActionBarProps } from './bankTransactionsInbox.hooks';
 
 const PAGE_SIZE = 50;
+
+const IN_ROW_FOCUS =
+    'outline-none data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary';
 
 function filterLabel(filter: BankTransactionFilter): string {
     const labels: Record<BankTransactionFilter, string> = {
@@ -1134,16 +1137,22 @@ function LoanPaymentHintBadge({
 }) {
     const { t } = useLingui();
     return (
-        <Link
-            to="/bank-transactions/$id/categorize"
-            params={{ id: bankTransactionId }}
-            search={{ loan: hint.loanId }}
-            className="text-xs text-brand-primary mt-1 truncate inline-flex items-center gap-1 hover:underline"
-            title={t`Looks like a payment on ${hint.loanName}`}
-        >
-            <Icon name="landmark" size={11} strokeWidth={2} />
-            <Trans>Loan payment · {hint.loanName}</Trans>
-        </Link>
+        <TooltipHint hint={t`Looks like a payment on ${hint.loanName}`}>
+            <AriaLink
+                href={{
+                    to: '/bank-transactions/$id/categorize',
+                    params: { id: bankTransactionId },
+                    search: { loan: hint.loanId },
+                }}
+                className={cx(
+                    IN_ROW_FOCUS,
+                    'text-xs text-brand-primary mt-1 truncate inline-flex items-center gap-1 rounded-sm cursor-pointer data-[hovered]:underline',
+                )}
+            >
+                <Icon name="landmark" size={11} strokeWidth={2} />
+                <Trans>Loan payment · {hint.loanName}</Trans>
+            </AriaLink>
+        </TooltipHint>
     );
 }
 
@@ -1282,52 +1291,70 @@ function InboxRowActions({
         }
     }
 
+    // React Aria controls, not native ones: a native button or anchor only keeps a
+    // press out of the row's selection when the press lands on the element itself,
+    // not on its icon.
     return (
         <div className="flex items-center justify-end gap-1 pt-1">
             {hint && (
-                <button
-                    type="button"
-                    onClick={() => void onAttachClick()}
-                    disabled={disabled || attach.isPending}
-                    aria-label={t`Attach to ${hintPath}`}
-                    title={t`Attach to journal entry on ${hint.date} (${hintPath})`}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-brand-primary hover:bg-brand-primary-soft disabled:opacity-60"
-                >
-                    <Icon name="link" size={14} strokeWidth={2} />
-                    <Trans>Attach</Trans>
-                </button>
+                <TooltipHint hint={t`Attach to journal entry on ${hint.date} (${hintPath})`}>
+                    <AriaButton
+                        onPress={() => void onAttachClick()}
+                        isDisabled={disabled || attach.isPending}
+                        aria-label={t`Attach to ${hintPath}`}
+                        className={cx(
+                            IN_ROW_FOCUS,
+                            'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-brand-primary cursor-pointer data-[hovered]:bg-brand-primary-soft disabled:opacity-60 disabled:cursor-default',
+                        )}
+                    >
+                        <Icon name="link" size={14} strokeWidth={2} />
+                        <Trans>Attach</Trans>
+                    </AriaButton>
+                </TooltipHint>
             )}
-            <Link
-                to="/bank-transactions/$id/categorize"
-                params={{ id: bankTransaction.id }}
-                aria-label={t`Edit details`}
-                title={t`Edit details (splits, custom date)`}
-                className="inline-flex items-center justify-center p-1 rounded-lg text-fg-3 hover:text-fg-1 hover:bg-surface-2"
-            >
-                <Icon name="pencil" size={14} strokeWidth={2} />
-            </Link>
-            <button
-                type="button"
-                onClick={onReset}
-                disabled={pristine || disabled}
-                aria-label={t`Reset draft`}
-                title={t`Reset draft to server suggestion`}
-                className="inline-flex items-center justify-center p-1 rounded-lg text-fg-3 hover:text-fg-1 hover:bg-surface-2 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-                <Icon name="repeat" size={14} strokeWidth={2} />
-            </button>
-            <button
-                type="button"
-                onClick={() => {
-                    onDismiss(bankTransaction);
-                }}
-                disabled={disabled}
-                aria-label={t`Dismiss`}
-                title={t`Dismiss this row`}
-                className="inline-flex items-center justify-center p-1 rounded-lg text-fg-3 hover:text-danger hover:bg-surface-2 disabled:opacity-40"
-            >
-                <Icon name="x" size={14} strokeWidth={2} />
-            </button>
+            <TooltipHint hint={t`Edit details (splits, custom date)`}>
+                <AriaLink
+                    href={{
+                        to: '/bank-transactions/$id/categorize',
+                        params: { id: bankTransaction.id },
+                    }}
+                    aria-label={t`Edit details`}
+                    className={cx(
+                        IN_ROW_FOCUS,
+                        'inline-flex items-center justify-center p-1 rounded-lg text-fg-3 cursor-pointer data-[hovered]:text-fg-1 data-[hovered]:bg-surface-2',
+                    )}
+                >
+                    <Icon name="pencil" size={14} strokeWidth={2} />
+                </AriaLink>
+            </TooltipHint>
+            <TooltipHint hint={t`Reset draft to server suggestion`}>
+                <AriaButton
+                    onPress={onReset}
+                    isDisabled={pristine || disabled}
+                    aria-label={t`Reset draft`}
+                    className={cx(
+                        IN_ROW_FOCUS,
+                        'inline-flex items-center justify-center p-1 rounded-lg text-fg-3 cursor-pointer data-[hovered]:text-fg-1 data-[hovered]:bg-surface-2 disabled:opacity-40 disabled:cursor-not-allowed',
+                    )}
+                >
+                    <Icon name="repeat" size={14} strokeWidth={2} />
+                </AriaButton>
+            </TooltipHint>
+            <TooltipHint hint={t`Dismiss this row`}>
+                <AriaButton
+                    onPress={() => {
+                        onDismiss(bankTransaction);
+                    }}
+                    isDisabled={disabled}
+                    aria-label={t`Dismiss`}
+                    className={cx(
+                        IN_ROW_FOCUS,
+                        'inline-flex items-center justify-center p-1 rounded-lg text-fg-3 cursor-pointer data-[hovered]:text-danger data-[hovered]:bg-surface-2 disabled:opacity-40 disabled:cursor-default',
+                    )}
+                >
+                    <Icon name="x" size={14} strokeWidth={2} />
+                </AriaButton>
+            </TooltipHint>
         </div>
     );
 }
