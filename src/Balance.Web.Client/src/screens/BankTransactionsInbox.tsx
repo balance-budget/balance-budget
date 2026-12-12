@@ -4,7 +4,13 @@ import { Link } from '@tanstack/react-router';
 import { plural, t } from '@lingui/core/macro';
 import { Plural, Trans, useLingui } from '@lingui/react/macro';
 import { useAccountIndex, useAccounts, type Account } from '../api/accounts';
-import { useBankAccounts, type BankAccount } from '../api/bankAccounts';
+import {
+    bankAccountTypeIcon,
+    formatBankAccountIdentifier,
+    formatBankAccountLabel,
+    useBankAccounts,
+    type BankAccount,
+} from '../api/bankAccounts';
 import {
     BANK_TRANSACTION_FILTERS,
     useAttachBankTransaction,
@@ -284,6 +290,7 @@ function ReadOnlyList({
     hrefForPage: (page: number) => ToOptions;
     onDismiss: (bt: BankTransaction) => void;
 }) {
+    const bankAccountsById = useBankAccountsById();
     return (
         <div className="flex flex-col">
             <div className="hidden lg:grid grid-cols-[100px_1fr_minmax(180px,1.2fr)_140px_minmax(180px,200px)] gap-3 px-2 pb-2 text-xs text-fg-3 uppercase tracking-wider border-b border-border-soft">
@@ -307,6 +314,7 @@ function ReadOnlyList({
                 <ReadOnlyRow
                     key={bt.id}
                     bankTransaction={bt}
+                    bankAccount={bankAccountsById.get(bt.bankAccountId) ?? null}
                     catalog={catalog}
                     onDismiss={onDismiss}
                 />
@@ -321,12 +329,19 @@ function ReadOnlyList({
     );
 }
 
+function useBankAccountsById(): ReadonlyMap<string, BankAccount> {
+    const { data } = useBankAccounts();
+    return useMemo(() => new Map((data ?? []).map(ba => [ba.id, ba])), [data]);
+}
+
 function ReadOnlyRow({
     bankTransaction,
+    bankAccount,
     catalog,
     onDismiss,
 }: {
     bankTransaction: BankTransaction;
+    bankAccount: BankAccount | null;
     catalog: CurrencyCatalog;
     onDismiss: (bt: BankTransaction) => void;
 }) {
@@ -341,6 +356,7 @@ function ReadOnlyRow({
                         {bankTransaction.description}
                     </span>
                     <ReferenceLine reference={bankTransaction.reference} />
+                    <SourceBankAccountLine bankAccount={bankAccount} />
                     <StateChip bankTransaction={bankTransaction} />
                 </div>
                 <CounterpartyCell bankTransaction={bankTransaction} />
@@ -356,6 +372,7 @@ function ReadOnlyRow({
                 </div>
                 <span className="text-sm text-fg-1 truncate">{bankTransaction.description}</span>
                 <ReferenceLine reference={bankTransaction.reference} />
+                <SourceBankAccountLine bankAccount={bankAccount} />
                 <CounterpartyCell bankTransaction={bankTransaction} />
                 <StateChip bankTransaction={bankTransaction} />
                 <div className="pt-1">
@@ -414,6 +431,30 @@ function ReferenceLine({ reference }: { reference: string | null }) {
     return (
         <span className="text-xs text-fg-3 truncate" title={reference}>
             <Trans>Ref: {reference}</Trans>
+        </span>
+    );
+}
+
+/** The own bank account a row was imported from, as a muted sub-line. */
+function SourceBankAccountLine({ bankAccount }: { bankAccount: BankAccount | null }) {
+    const { t } = useLingui();
+    if (!bankAccount) return null;
+    const name = formatBankAccountLabel(bankAccount);
+    const identifier = formatBankAccountIdentifier(bankAccount);
+    const label = identifier && identifier !== name ? `${name} · ${identifier}` : name;
+    return (
+        <span
+            className="text-xs text-fg-3 inline-flex items-center gap-1 min-w-0"
+            title={t`Imported from ${label}`}
+        >
+            <Icon
+                name={bankAccountTypeIcon(bankAccount.type)}
+                size={11}
+                strokeWidth={2}
+                className="shrink-0"
+                aria-label={t`Imported from`}
+            />
+            <span className="truncate tabular-nums">{label}</span>
         </span>
     );
 }
@@ -663,14 +704,13 @@ function InboxEditorReady({
                     {bt => (
                         <InboxRow
                             bankTransaction={bt}
+                            bankAccount={bankAccountsById.get(bt.bankAccountId) ?? null}
                             prefill={prefillByBt.get(bt.id) ?? EMPTY_DRAFT}
                             override={overrides.get(bt.id)}
                             dismissDraft={dismissDrafts.get(bt.id) ?? null}
                             error={rowErrors.get(bt.id) ?? null}
                             counterpartyItems={counterpartyItems}
-                            excludeAccountId={
-                                bankAccountsById.get(bt.bankAccountId)?.accountId ?? null
-                            }
+
                             catalog={catalog}
                             saving={saving}
                             onPatch={patchDraft}
@@ -685,6 +725,7 @@ function InboxEditorReady({
                     <ReadOnlyRow
                         key={bt.id}
                         bankTransaction={bt}
+                        bankAccount={bankAccountsById.get(bt.bankAccountId) ?? null}
                         catalog={catalog}
                         onDismiss={onDismiss}
                     />
@@ -981,12 +1022,12 @@ const EMPTY_DRAFT = emptyDraft();
  */
 const InboxRow = memo(function InboxRow({
     bankTransaction,
+    bankAccount,
     prefill,
     override,
     dismissDraft,
     error,
     counterpartyItems,
-    excludeAccountId,
     catalog,
     saving,
     onPatch,
@@ -994,12 +1035,12 @@ const InboxRow = memo(function InboxRow({
     onDismiss,
 }: {
     bankTransaction: BankTransaction;
+    bankAccount: BankAccount | null;
     prefill: RowDraft;
     override: Partial<RowDraft> | undefined;
     dismissDraft: string | null;
     error: string | null;
     counterpartyItems: ComboBoxItem<CounterpartyId | null>[];
-    excludeAccountId: AccountId | null;
     catalog: CurrencyCatalog;
     saving: boolean;
     onPatch: (id: BankTransaction['id'], patch: Partial<RowDraft>) => void;
@@ -1051,6 +1092,7 @@ const InboxRow = memo(function InboxRow({
                     </span>
                 )}
                 <ReferenceLine reference={bankTransaction.reference} />
+                <SourceBankAccountLine bankAccount={bankAccount} />
                 {bankTransaction.matchingJournalEntry && (
                     <AttachHintBadge hint={bankTransaction.matchingJournalEntry} />
                 )}
@@ -1076,7 +1118,7 @@ const InboxRow = memo(function InboxRow({
             <AccountPicker
                 draft={draft}
                 currencyCode={bankTransaction.money.currencyCode}
-                excludeAccountId={excludeAccountId}
+                excludeAccountId={bankAccount?.accountId ?? null}
                 onPatch={patchRow}
                 disabled={saving || willDismiss}
             />

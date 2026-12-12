@@ -1285,6 +1285,12 @@ msgstr "匯入對帳單"
 msgid "Imported {0}"
 msgstr "已匯入 {0}"
 
+msgid "Imported from"
+msgstr "匯入自"
+
+msgid "Imported from {label}"
+msgstr "匯入自 {label}"
+
 msgid "Imported row this journal entry was categorized from."
 msgstr "此日記帳分錄所分類自的匯入列。"
 

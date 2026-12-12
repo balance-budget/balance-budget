@@ -1285,6 +1285,12 @@ msgstr "Afschriften importeren"
 msgid "Imported {0}"
 msgstr "{0} geïmporteerd"
 
+msgid "Imported from"
+msgstr "Geïmporteerd van"
+
+msgid "Imported from {label}"
+msgstr "Geïmporteerd van {label}"
+
 msgid "Imported row this journal entry was categorized from."
 msgstr "Geïmporteerde regel waaruit deze journaalpost is gecategoriseerd."
 
