@@ -16,12 +16,14 @@ export type RowAction = {
 };
 
 /**
- * Consistent right-aligned cluster of per-row icon actions for tables. Use this
- * everywhere a table row exposes actions so edit/delete read identically across
- * screens (ADR-0035). Drop it into a trailing, right-aligned `<Cell>`.
+ * Consistent right-aligned cluster of per-row icon actions for collection rows
+ * (tables, trees, lists). Use this everywhere a row exposes actions so
+ * edit/delete read identically across screens (ADR-0035). In a table, drop it
+ * into a trailing, right-aligned `<Cell>`.
  *
- * The buttons are React Aria `Button`s so a row's `onRowAction` (navigation)
- * never fires when an action is pressed.
+ * The buttons are React Aria `Button`s so pressing an action never also selects
+ * or navigates the row. A native `<button>` only escapes the row's press
+ * handling when the press lands on the element itself, not on its icon.
  */
 export function RowActions({ actions }: { actions: RowAction[] }) {
     return (

@@ -11,6 +11,7 @@ import {
 } from '../api/accounts';
 import { AccountAvatar } from '../components/AccountAvatar';
 import { AccountTreeSections, type AccountRowContext } from '../components/AccountTree';
+import { RowActions } from '../components/ui/RowActions';
 import { RowLink } from '../components/ui/RowLink';
 import { TreeExpandButton } from '../components/ui/Tree';
 import { Amount } from '../components/Amount';
@@ -205,26 +206,25 @@ function AccountRow({
                 decimals={false}
                 className={isNegative ? 'text-danger' : ''}
             />
-            <button
-                type="button"
-                onClick={() => {
-                    onEdit(account);
-                }}
-                aria-label={t`Edit`}
-                className="p-2 rounded-lg text-fg-3 hover:text-fg-1 hover:bg-surface-2"
-            >
-                <Icon name="pencil" size={14} strokeWidth={2} />
-            </button>
-            <button
-                type="button"
-                onClick={() => {
-                    onDelete(account);
-                }}
-                aria-label={t`Delete`}
-                className="p-2 rounded-lg text-fg-3 hover:text-danger hover:bg-surface-2"
-            >
-                <Icon name="trash" size={14} strokeWidth={2} />
-            </button>
+            <RowActions
+                actions={[
+                    {
+                        icon: 'pencil',
+                        label: t`Edit`,
+                        onPress: () => {
+                            onEdit(account);
+                        },
+                    },
+                    {
+                        icon: 'trash',
+                        label: t`Delete`,
+                        danger: true,
+                        onPress: () => {
+                            onDelete(account);
+                        },
+                    },
+                ]}
+            />
         </div>
     );
 }

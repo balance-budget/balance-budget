@@ -141,7 +141,11 @@ Interactive non-input structures use a React Aria collection, not a hand-rolled 
 - **`GridList`** — a list of composite, multi-control, or inline-editable rows with no scalar-cell grid (the bank transaction inbox; the tokens/users/counterparties record lists).
 - **`Tree`** — the chart-of-accounts hierarchy. Type grouping lives *outside* the tree (one `<Tree>` per type section) because RAC `Tree` has no `Section`; share the scaffolding (`buildChildrenMap`, `groupRootsByType`) and swap row content via render-prop.
 
-Use RAC's selection model directly (`selectedKeys` + `disabledKeys`) rather than re-implementing select-all/indeterminate/range state. Filter chips that narrow one list in place are a single-select `ToggleButtonGroup`, never `role="tab"` (tabs require real panels). RAC `Tooltip` is for hints on focusable controls only; truncation reveals keep `title=` with the full text in the DOM (RAC `Tooltip` needs a focusable trigger and is not shown on touch).
+Use RAC's selection model directly (`selectedKeys` + `disabledKeys`) rather than re-implementing select-all/indeterminate/range state.
+
+Controls inside a selectable or navigating row are React Aria `Button`/`Link`s (or `RowActions` for an icon cluster), never a native `<button>` or TanStack `<Link>`. RAC only keeps a press out of the row when its target is itself focusable, so clicking the icon inside a native button also toggles the row's selection or follows its `href`. RAC controls stop the press from propagating.
+
+Filter chips that narrow one list in place are a single-select `ToggleButtonGroup`, never `role="tab"` (tabs require real panels). RAC `Tooltip` is for hints on focusable controls only; truncation reveals keep `title=` with the full text in the DOM (RAC `Tooltip` needs a focusable trigger and is not shown on touch).
 
 Exceptions: `LoanScheduleTable` stays a native `<table>` (grouped `colSpan` headers + nested expandable rows are outside RAC `Table`'s column model), flat sidebar nav stays plain `<nav>`/`<Link>`, and `Pagination`/presentational components stay custom.
 
