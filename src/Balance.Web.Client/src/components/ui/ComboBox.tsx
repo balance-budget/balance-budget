@@ -95,10 +95,15 @@ export function ComboBox<T>({
 
     const query = typed === selectedLabel ? '' : typed;
 
-    const filtered = useMemo(
-        () => items.filter(item => matchesQuery(item.searchText ?? item.label, query)),
-        [items, query],
-    );
+    // React Aria builds the option collection even while the list is closed, so a
+    // screen with many pickers (an inbox row each) would build every option list
+    // up front. Until the picker is first focused or opened, the collection holds
+    // only the selected item, which React Aria needs to resolve the input text.
+    const [activated, setActivated] = useState(false);
+    const filtered = useMemo(() => {
+        if (!activated) return selectedItem ? [selectedItem] : [];
+        return items.filter(item => matchesQuery(item.searchText ?? item.label, query));
+    }, [activated, selectedItem, items, query]);
     const buckets = useMemo(() => groupBuckets(filtered, groupOrder), [filtered, groupOrder]);
 
     const trimmed = query.trim();
@@ -153,6 +158,15 @@ export function ComboBox<T>({
             onChange={commit}
             inputValue={typed}
             onInputChange={setTyped}
+            onFocus={() => {
+                setActivated(true);
+            }}
+            onOpenChange={isOpen => {
+                if (isOpen) setActivated(true);
+            }}
+            // Lets the first open go ahead while the deferred collection is still
+            // near-empty; the full list renders on the same update.
+            allowsEmptyCollection={!activated}
             className="group flex flex-col gap-1"
         >
             <MenuStateBridge menuRef={menuRef} />

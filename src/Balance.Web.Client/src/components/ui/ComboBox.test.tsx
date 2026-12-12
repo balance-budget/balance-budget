@@ -68,6 +68,25 @@ describe('ComboBox on React Aria', () => {
         expect(labels).toEqual(['4100 Salary', '5110 Car › Tax', '5210 Home › Tax']);
     });
 
+    it('shows the selected label before it is ever opened', () => {
+        const { view } = renderComboBox({ value: 'salary' });
+        expect(view.getByRole('combobox')).toHaveProperty('value', '4100 Salary');
+    });
+
+    it('shows all options when opened from the chevron button', async () => {
+        const { view, tester } = renderComboBox({ value: 'salary' });
+        await userEvent.click(view.getByRole('button'));
+        const labels = tester.getOptions().map(o => o.textContent);
+        expect(labels).toEqual(['4100 Salary', '5110 Car › Tax', '5210 Home › Tax']);
+    });
+
+    it('shows all options when focused from the keyboard', async () => {
+        const { tester } = renderComboBox();
+        await userEvent.tab();
+        const labels = tester.getOptions().map(o => o.textContent);
+        expect(labels).toEqual(['4100 Salary', '5110 Car › Tax', '5210 Home › Tax']);
+    });
+
     it('filters by searchText facets the label hides', async () => {
         const { tester } = renderComboBox();
         await tester.open();
