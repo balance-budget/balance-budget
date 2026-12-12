@@ -85,6 +85,9 @@ export type InboxEditorModel = {
     selection: Set<BankTransactionId>;
     saving: boolean;
     prefillByBt: Map<BankTransactionId, RowDraft>;
+    /** The user's edits on top of {@link prefillByBt}. An entry keeps its identity
+     *  until that row is edited, so rows can skip re-rendering on other rows' edits. */
+    overrides: Map<BankTransactionId, Partial<RowDraft>>;
     dismissDrafts: Map<BankTransactionId, string>;
     rowErrors: Map<BankTransactionId, string>;
     counterpartyItems: ComboBoxItem<CounterpartyId | null>[];
@@ -98,8 +101,6 @@ export type InboxEditorModel = {
     /** Navigation blocker (resolver form) — the render reads `status` and calls
      *  `proceed`/`reset` from the `'blocked'` branch. */
     blocker: { status: 'blocked'; proceed: () => void; reset: () => void } | { status: 'idle' };
-    draftFor: (id: BankTransactionId) => RowDraft;
-    isRowPristine: (id: BankTransactionId) => boolean;
     patchDraft: (id: BankTransactionId, patch: Partial<RowDraft>) => void;
     resetRow: (id: BankTransactionId) => void;
     /** RAC selection change for the inbox GridList. */
@@ -257,10 +258,6 @@ export function useInboxEditor({
         return m;
     }, [visibleBts]);
 
-    // Memoized so their identities only change when the underlying draft state
-    // does. The inbox GridList keys its per-row render cache on these via
-    // `dependencies`; fresh identities every render would defeat that cache and
-    // re-render all rows (each with two heavy ComboBoxes) on every keystroke.
     const draftFor = useCallback(
         (id: BankTransactionId): RowDraft => {
             const prefill = prefillByBt.get(id) ?? emptyDraft();
@@ -281,7 +278,8 @@ export function useInboxEditor({
         [prefillByBt, userOverrides],
     );
 
-    function patchDraft(id: BankTransactionId, patch: Partial<RowDraft>) {
+    // Stable identities: memoized inbox rows receive these directly.
+    const patchDraft = useCallback((id: BankTransactionId, patch: Partial<RowDraft>) => {
         setRowErrors(prev => withoutKey(prev, id));
         // Mutual exclusion: editing the categorize picker clears the dismiss draft.
         setDismissDrafts(prev => withoutKey(prev, id));
@@ -291,13 +289,13 @@ export function useInboxEditor({
             next.set(id, { ...existing, ...patch });
             return next;
         });
-    }
+    }, []);
 
-    function resetRow(id: BankTransactionId) {
+    const resetRow = useCallback((id: BankTransactionId) => {
         setUserOverrides(prev => withoutKey(prev, id));
         setDismissDrafts(prev => withoutKey(prev, id));
         setRowErrors(prev => withoutKey(prev, id));
-    }
+    }, []);
 
     // ── Selection ────────────────────────────────────────────────────────────
     // RAC's GridList owns the selection mechanics (toggle, shift/keyboard range,
@@ -593,6 +591,7 @@ export function useInboxEditor({
         selection,
         saving,
         prefillByBt,
+        overrides: userOverrides,
         dismissDrafts,
         rowErrors,
         counterpartyItems,
@@ -604,8 +603,6 @@ export function useInboxEditor({
         discardOpen,
         setDiscardOpen,
         blocker,
-        draftFor,
-        isRowPristine,
         patchDraft,
         resetRow,
         onSelectionChange,

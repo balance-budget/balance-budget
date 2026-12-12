@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import type { ToOptions } from '@tanstack/react-router';
 import { Link } from '@tanstack/react-router';
 import { plural, t } from '@lingui/core/macro';
@@ -46,7 +46,13 @@ import { type AccountId, type CounterpartyId } from '../lib/domain';
 import { handleFormError } from '../lib/formErrors';
 import { formatMoney } from '../lib/money';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
-import { rowStatus, type RowDraft, type RowStatus } from './bankTransactionsInbox.state';
+import {
+    emptyDraft,
+    isPristine,
+    rowStatus,
+    type RowDraft,
+    type RowStatus,
+} from './bankTransactionsInbox.state';
 import { useInboxEditor, type ActionBarProps } from './bankTransactionsInbox.hooks';
 
 const PAGE_SIZE = 50;
@@ -581,6 +587,8 @@ function InboxEditorReady({
         visibleIds,
         selection,
         saving,
+        prefillByBt,
+        overrides,
         dismissDrafts,
         rowErrors,
         counterpartyItems,
@@ -592,8 +600,6 @@ function InboxEditorReady({
         discardOpen,
         setDiscardOpen,
         blocker,
-        draftFor,
-        isRowPristine,
         patchDraft,
         resetRow,
         onSelectionChange,
@@ -649,36 +655,29 @@ function InboxEditorReady({
                     items={visibleBts}
                     // RAC caches rendered rows by item reference; the bank-transaction
                     // objects are stable across edits, so the per-row draft/error state
-                    // would go stale without invalidating the cache here.
-                    dependencies={[draftFor, isRowPristine, dismissDrafts, rowErrors, saving]}
+                    // would go stale without invalidating the cache here. Every row is
+                    // re-rendered on invalidation; the memoized InboxRow bails out for
+                    // the rows whose own props didn't change.
+                    dependencies={[prefillByBt, overrides, dismissDrafts, rowErrors, saving]}
                 >
-                    {bt => {
-                        const draft = draftFor(bt.id);
-                        const pristine = isRowPristine(bt.id) && !dismissDrafts.has(bt.id);
-                        return (
-                            <InboxRow
-                                bankTransaction={bt}
-                                draft={draft}
-                                pristine={pristine}
-                                dismissDraft={dismissDrafts.get(bt.id) ?? null}
-                                error={rowErrors.get(bt.id) ?? null}
-                                counterpartyItems={counterpartyItems}
-                                currencyCode={bt.money.currencyCode}
-                                excludeAccountId={
-                                    bankAccountsById.get(bt.bankAccountId)?.accountId ?? null
-                                }
-                                catalog={catalog}
-                                saving={saving}
-                                onPatch={patch => {
-                                    patchDraft(bt.id, patch);
-                                }}
-                                onReset={() => {
-                                    resetRow(bt.id);
-                                }}
-                                onDismiss={onDismiss}
-                            />
-                        );
-                    }}
+                    {bt => (
+                        <InboxRow
+                            bankTransaction={bt}
+                            prefill={prefillByBt.get(bt.id) ?? EMPTY_DRAFT}
+                            override={overrides.get(bt.id)}
+                            dismissDraft={dismissDrafts.get(bt.id) ?? null}
+                            error={rowErrors.get(bt.id) ?? null}
+                            counterpartyItems={counterpartyItems}
+                            excludeAccountId={
+                                bankAccountsById.get(bt.bankAccountId)?.accountId ?? null
+                            }
+                            catalog={catalog}
+                            saving={saving}
+                            onPatch={patchDraft}
+                            onReset={resetRow}
+                            onDismiss={onDismiss}
+                        />
+                    )}
                 </GridList>
             </div>
             <div className="lg:hidden flex flex-col">
@@ -972,14 +971,21 @@ function ActionBar({
     );
 }
 
-function InboxRow({
+const EMPTY_DRAFT = emptyDraft();
+
+/**
+ * Memoized because every row holds two pickers whose option lists span all
+ * accounts and counterparties: re-rendering the whole page on each edit makes
+ * the inbox slower the more rows it shows. Props are kept referentially stable
+ * (per-row override entries, id-taking callbacks) so only the edited row renders.
+ */
+const InboxRow = memo(function InboxRow({
     bankTransaction,
-    draft,
-    pristine,
+    prefill,
+    override,
     dismissDraft,
     error,
     counterpartyItems,
-    currencyCode,
     excludeAccountId,
     catalog,
     saving,
@@ -988,21 +994,25 @@ function InboxRow({
     onDismiss,
 }: {
     bankTransaction: BankTransaction;
-    draft: RowDraft;
-    pristine: boolean;
+    prefill: RowDraft;
+    override: Partial<RowDraft> | undefined;
     dismissDraft: string | null;
     error: string | null;
     counterpartyItems: ComboBoxItem<CounterpartyId | null>[];
-    currencyCode: string;
     excludeAccountId: AccountId | null;
     catalog: CurrencyCatalog;
     saving: boolean;
-    onPatch: (patch: Partial<RowDraft>) => void;
-    onReset: () => void;
+    onPatch: (id: BankTransaction['id'], patch: Partial<RowDraft>) => void;
+    onReset: (id: BankTransaction['id']) => void;
     onDismiss: (bt: BankTransaction) => void;
 }) {
+    const draft = useMemo(() => ({ ...prefill, ...override }), [prefill, override]);
     const status = rowStatus(draft);
     const willDismiss = dismissDraft !== null;
+    const pristine = !willDismiss && (override === undefined || isPristine(draft, prefill));
+    const patchRow = (patch: Partial<RowDraft>) => {
+        onPatch(bankTransaction.id, patch);
+    };
 
     return (
         <GridListItem
@@ -1060,14 +1070,14 @@ function InboxRow({
             <CounterpartyPicker
                 draft={draft}
                 items={counterpartyItems}
-                onPatch={onPatch}
+                onPatch={patchRow}
                 disabled={saving || willDismiss}
             />
             <AccountPicker
                 draft={draft}
-                currencyCode={currencyCode}
+                currencyCode={bankTransaction.money.currencyCode}
                 excludeAccountId={excludeAccountId}
-                onPatch={onPatch}
+                onPatch={patchRow}
                 disabled={saving || willDismiss}
             />
             <div className="pt-2">
@@ -1077,12 +1087,14 @@ function InboxRow({
                 bankTransaction={bankTransaction}
                 pristine={pristine}
                 disabled={saving}
-                onReset={onReset}
+                onReset={() => {
+                    onReset(bankTransaction.id);
+                }}
                 onDismiss={onDismiss}
             />
         </GridListItem>
     );
-}
+});
 
 function StatusIndicator({ status }: { status: RowStatus }) {
     if (status === 'ready') {
