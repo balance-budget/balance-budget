@@ -28,9 +28,9 @@ export default defineConfig({
         outDir: '../Balance.Web/wwwroot',
         emptyOutDir: true,
         sourcemap: true,
-        rollupOptions: {
+        rolldownOptions: {
             output: {
-                advancedChunks: {
+                codeSplitting: {
                     // Keep every es-toolkit module in a single chunk. Rolldown
                     // mis-links its lazily-initialized CommonJS factories when
                     // they are shared across split chunks (recharts core vs the
