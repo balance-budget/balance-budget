@@ -6,6 +6,8 @@ import {
     ComboBoxStateContext,
     Input,
     type Key,
+    ListLayout,
+    Virtualizer,
 } from 'react-aria-components';
 import { useLingui } from '@lingui/react/macro';
 import { cx } from '../../lib/cx';
@@ -18,6 +20,12 @@ import { groupBuckets, matchesQuery, type ComboBoxItem } from './combobox.state'
 /** Sentinel option ids — never collide with item keys (which are entity ids). */
 const NONE_KEY = '__none__';
 const CREATE_KEY = '__create__';
+
+// Only the options in view are mounted, so long lists (every counterparty or
+// account) stay fast to open, scroll, and filter. Fixed sizes skip per-row
+// measuring; they match DropdownItem (py-2 + one text-sm line) and the
+// DropdownSection header (py-1 + one text-xs line + border).
+const LIST_LAYOUT_OPTIONS = { rowSize: 36, headingSize: 25 };
 
 export type ComboBoxProps<T> = {
     items: readonly ComboBoxItem<T>[];
@@ -188,48 +196,50 @@ export function ComboBox<T>({
                         : { minWidth: `max(var(--trigger-width), ${listboxMinWidth.toString()}px)` }
                 }
             >
-                <DropdownListBox>
-                    {noneLabel !== undefined && (
-                        <DropdownItem
-                            id={NONE_KEY}
-                            textValue={noneLabel}
-                            className="italic text-fg-3"
-                            onAction={() => {
-                                actOn(() => onClear?.());
-                            }}
-                        >
-                            {noneLabel}
-                        </DropdownItem>
-                    )}
-                    {buckets.map(bucket =>
-                        bucket.group === undefined ? (
-                            bucket.items.map(item => <OptionRow key={item.key} item={item} />)
-                        ) : (
-                            <DropdownSection
-                                key={bucket.group}
-                                id={bucket.group}
-                                title={groupLabels?.[bucket.group] ?? bucket.group}
+                <Virtualizer layout={ListLayout} layoutOptions={LIST_LAYOUT_OPTIONS}>
+                    <DropdownListBox>
+                        {noneLabel !== undefined && (
+                            <DropdownItem
+                                id={NONE_KEY}
+                                textValue={noneLabel}
+                                className="italic text-fg-3"
+                                onAction={() => {
+                                    actOn(() => onClear?.());
+                                }}
                             >
-                                {bucket.items.map(item => (
-                                    <OptionRow key={item.key} item={item} />
-                                ))}
-                            </DropdownSection>
-                        ),
-                    )}
-                    {createText !== null && (
-                        <DropdownItem
-                            id={CREATE_KEY}
-                            textValue={createText}
-                            className="text-brand-primary"
-                            onAction={() => {
-                                actOn(() => onCreate?.(trimmed));
-                            }}
-                        >
-                            <Plus size={12} strokeWidth={2} aria-hidden="true" />
-                            <span className="truncate">{createText}</span>
-                        </DropdownItem>
-                    )}
-                </DropdownListBox>
+                                {noneLabel}
+                            </DropdownItem>
+                        )}
+                        {buckets.map(bucket =>
+                            bucket.group === undefined ? (
+                                bucket.items.map(item => <OptionRow key={item.key} item={item} />)
+                            ) : (
+                                <DropdownSection
+                                    key={bucket.group}
+                                    id={bucket.group}
+                                    title={groupLabels?.[bucket.group] ?? bucket.group}
+                                >
+                                    {bucket.items.map(item => (
+                                        <OptionRow key={item.key} item={item} />
+                                    ))}
+                                </DropdownSection>
+                            ),
+                        )}
+                        {createText !== null && (
+                            <DropdownItem
+                                id={CREATE_KEY}
+                                textValue={createText}
+                                className="text-brand-primary"
+                                onAction={() => {
+                                    actOn(() => onCreate?.(trimmed));
+                                }}
+                            >
+                                <Plus size={12} strokeWidth={2} aria-hidden="true" />
+                                <span className="truncate">{createText}</span>
+                            </DropdownItem>
+                        )}
+                    </DropdownListBox>
+                </Virtualizer>
             </Popover>
         </AriaComboBox>
     );

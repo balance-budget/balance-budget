@@ -2,7 +2,7 @@
 import { render } from '../../test-utils';
 import userEvent from '@testing-library/user-event';
 import { User } from '@react-aria/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ComboBox } from './ComboBox';
 import type { ComboBoxItem } from './combobox.state';
 
@@ -126,5 +126,30 @@ describe('ComboBox on React Aria', () => {
         await userEvent.keyboard('4100 Salary');
         const labels = tester.getOptions().map(o => o.textContent);
         expect(labels).toEqual(['4100 Salary']);
+    });
+
+    describe('with a long list', () => {
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
+        it('mounts only the options in view', async () => {
+            // jsdom has no layout; give the list a viewport so the virtualizer
+            // has something to fill.
+            vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(256);
+            vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(360);
+            const items = Array.from({ length: 1000 }, (_, i) => ({
+                key: `cp-${i.toString()}`,
+                label: `Counterparty ${i.toString()}`,
+                value: `cp-${i.toString()}`,
+            }));
+            const { tester } = renderComboBox({ items, groupOrder: undefined });
+
+            await tester.open();
+
+            const options = tester.getOptions();
+            expect(options.length).toBeGreaterThan(0);
+            expect(options.length).toBeLessThan(50);
+        });
     });
 });
