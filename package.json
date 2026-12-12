@@ -23,5 +23,9 @@
     "openapi-typescript": {
       "typescript": "$typescript"
     }
+  },
+  "allowScripts": {
+    "@swc/core@1.16.30": true,
+    "fsevents@2.3.3": true
   }
 }
