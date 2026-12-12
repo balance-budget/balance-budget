@@ -190,6 +190,18 @@ describe('bank transaction inbox', () => {
         expect(row.getAttribute('aria-selected')).toBe('false');
     });
 
+    it('shows the bank account each row was imported from', async () => {
+        renderInbox({
+            bankTransactions: [bankTransaction('bt-1', 'ba-1')],
+            accounts: [checking, groceries],
+            bankAccounts: [ingChecking],
+        });
+
+        const row = await screen.findByRole('row', { name: 'Payment bt-1' });
+
+        expect(within(row).getByText('ING · NL01INGB0001234567')).toBeDefined();
+    });
+
     it('selects a row when the row itself is pressed', async () => {
         renderInbox({
             bankTransactions: [bankTransaction('bt-1', 'ba-1')],

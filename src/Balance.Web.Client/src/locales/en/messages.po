@@ -1285,6 +1285,12 @@ msgstr "Import statements"
 msgid "Imported {0}"
 msgstr "Imported {0}"
 
+msgid "Imported from"
+msgstr "Imported from"
+
+msgid "Imported from {label}"
+msgstr "Imported from {label}"
+
 msgid "Imported row this journal entry was categorized from."
 msgstr "Imported row this journal entry was categorized from."
 
