@@ -154,7 +154,9 @@ export function rowStatus(draft: RowDraft, deferredToSibling = false): RowStatus
 }
 
 /** The rows that must not be categorized because the other leg of the same
- *  self-transfer is in the same batch. Both legs resolve to each other's own
+ *  self-transfer is in the same batch, each mapped to the leg that will create
+ *  the entry — so a deferral can be released when its generating row is reset
+ *  or edited away. Both legs resolve to each other's own
  *  Account, so filling both and saving would create two JournalEntries for one
  *  movement. The earlier-dated leg creates the entry; its sibling is deferred
  *  and picks up an Attach hint once the save lands.
@@ -166,13 +168,13 @@ export function rowStatus(draft: RowDraft, deferredToSibling = false): RowStatus
 export function findDeferredSiblings(
     bts: readonly BankTransaction[],
     bankAccounts: readonly BankAccount[],
-): Set<BankTransactionId> {
+): Map<BankTransactionId, BankTransactionId> {
     const ownAccountByBankAccountId = new Map<string, AccountId | null>();
     for (const ba of bankAccounts) ownAccountByBankAccountId.set(ba.id, ba.accountId);
     const ownAccountOf = (bt: BankTransaction): AccountId | null =>
         ownAccountByBankAccountId.get(bt.bankAccountId) ?? null;
 
-    const deferred = new Set<BankTransactionId>();
+    const deferred = new Map<BankTransactionId, BankTransactionId>();
     const paired = new Set<BankTransactionId>();
     for (let i = 0; i < bts.length; i++) {
         const a = bts[i];
@@ -186,7 +188,9 @@ export function findDeferredSiblings(
             // Oldest-first is the inbox's own ordering, so the earlier leg is
             // the one the user would have worked first anyway. Ties fall to
             // list order, which keeps the choice deterministic.
-            deferred.add(b.bookingDate < a.bookingDate ? a.id : b.id);
+            const [generator, sibling] =
+                b.bookingDate < a.bookingDate ? ([b, a] as const) : ([a, b] as const);
+            deferred.set(sibling.id, generator.id);
             break;
         }
     }
@@ -220,6 +224,22 @@ function daysBetween(a: string, b: string): number {
                 parseDate(b).toDate(UTC_TIME_ZONE).getTime(),
         ) / MS_PER_DAY
     );
+}
+
+/** Drop every deferral that involves one of `ids`, on either end of the pair:
+ *  a row the user has just acted on is no longer waiting, and a row that was
+ *  going to create the entry no longer will. */
+export function releaseDeferrals(
+    deferredBy: Map<BankTransactionId, BankTransactionId>,
+    ids: readonly BankTransactionId[],
+): Map<BankTransactionId, BankTransactionId> {
+    const touched = new Set(ids);
+    const next = new Map<BankTransactionId, BankTransactionId>();
+    for (const [sibling, generator] of deferredBy) {
+        if (touched.has(sibling) || touched.has(generator)) continue;
+        next.set(sibling, generator);
+    }
+    return next.size === deferredBy.size ? deferredBy : next;
 }
 
 /** Distinct (case-insensitive) new-counterparty names across the given
