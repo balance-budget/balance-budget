@@ -391,6 +391,42 @@ internal sealed class BankTransactionAttachServiceTests : EndpointsTestsBase
     }
 
     [Test]
+    public async Task ComputeHintAsync_skips_an_entry_with_two_lines_that_could_match(
+        CancellationToken cancellationToken
+    )
+    {
+        // Two lines that could both claim the row is the ambiguity Attach validation refuses;
+        // the hint must skip the entry rather than fall over it.
+        await using var fixture = await SeedSelfTransferScenarioAsync(cancellationToken);
+        var journalEntryService =
+            fixture.Scope.ServiceProvider.GetRequiredService<IJournalEntryService>();
+
+        var ambiguous = await journalEntryService.CreateAsync(
+            new CreateJournalEntryInput(
+                Date: new DateOnly(2026, 5, 18),
+                Description: "Two equal legs on one entry",
+                CounterpartyId: null,
+                Lines:
+                [
+                    new CreateJournalLineInput(fixture.SavingsAccountId, 25000, null),
+                    new CreateJournalLineInput(fixture.SavingsAccountId, 25000, null),
+                    new CreateJournalLineInput(fixture.CurrentAccountAccountId, -50000, null),
+                ]
+            ),
+            cancellationToken
+        );
+        await Assert.That(ambiguous.IsSuccess).IsTrue();
+
+        var hint = await fixture.AttachService.ComputeHintAsync(
+            fixture.SiblingBtId,
+            cancellationToken
+        );
+
+        await Assert.That(hint).IsNotNull();
+        await Assert.That(hint!.Id).IsEqualTo(fixture.SelfTransferJeId);
+    }
+
+    [Test]
     public async Task ComputeHintAsync_returns_null_when_outside_3_day_window(
         CancellationToken cancellationToken
     )

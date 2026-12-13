@@ -606,13 +606,18 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
         var matches = new List<CandidateMatch>();
         foreach (var candidate in candidates)
         {
-            var l1 = candidate.Lines.SingleOrDefault(l =>
-                l.AccountId == bankSideAccountId
-                && l.ReconciliationStatus == ReconciliationStatus.Uncleared
-                && l.Amount == amount
-            );
-            if (l1 is null)
+            // Two lines that could both match is the same ambiguity Attach validation refuses,
+            // so the entry is no candidate either (and SingleOrDefault would throw on it).
+            var bankSideLines = candidate
+                .Lines.Where(l =>
+                    l.AccountId == bankSideAccountId
+                    && l.ReconciliationStatus == ReconciliationStatus.Uncleared
+                    && l.Amount == amount
+                )
+                .ToList();
+            if (bankSideLines.Count != 1)
                 continue;
+            var l1 = bankSideLines[0];
             if (!accounts.TryGetValue(l1.AccountId, out var l1Account))
                 continue;
             if (l1Account.CurrencyCode.Value != currency)
@@ -717,13 +722,18 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
         var matches = new List<CandidateMatch>();
         foreach (var candidate in candidates)
         {
-            var l1 = candidate.Lines.SingleOrDefault(l =>
-                l.AccountId == bankSideAccountId
-                && l.ReconciliationStatus == ReconciliationStatus.Uncleared
-                && l.Amount == amount
-            );
-            if (l1 is null)
+            // Two lines that could both match is the same ambiguity Attach validation refuses,
+            // so the entry is no candidate either (and SingleOrDefault would throw on it).
+            var bankSideLines = candidate
+                .Lines.Where(l =>
+                    l.AccountId == bankSideAccountId
+                    && l.ReconciliationStatus == ReconciliationStatus.Uncleared
+                    && l.Amount == amount
+                )
+                .ToList();
+            if (bankSideLines.Count != 1)
                 continue;
+            var l1 = bankSideLines[0];
             if (!accounts.TryGetValue(l1.AccountId, out var l1Account))
                 continue;
             if (l1Account.CurrencyCode.Value != currency)
