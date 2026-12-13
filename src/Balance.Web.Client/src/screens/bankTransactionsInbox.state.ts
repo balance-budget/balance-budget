@@ -16,7 +16,7 @@ import type { BankTransaction } from '../api/bankTransactions';
 import type { SuggestedCounterAccount } from '../api/counterparties';
 import type { components } from '../lib/api-types.gen';
 import type { AccountId, BankTransactionId, CounterpartyId, JournalEntryId } from '../lib/domain';
-import { resolveOpenContext } from './bankTransactionCategorize.state';
+import { resolveOpenContext } from '../lib/selfTransfer';
 
 type WireCategorizeRequest = components['schemas']['CategorizeBankTransactionRequest'];
 
@@ -50,22 +50,6 @@ export function isPristine(draft: RowDraft, prefill: RowDraft): boolean {
         draft.newCounterpartyName.trim() === prefill.newCounterpartyName.trim() &&
         draft.accountId === prefill.accountId
     );
-}
-
-/** IBAN-exact match against known BankAccount records. Mirrors the detail
- *  page's `resolveCounterpartyByIban`. Returns null when no link is known. */
-export function resolveCounterpartyByIban(
-    iban: string | null,
-    bankAccounts: readonly BankAccount[],
-): CounterpartyId | null {
-    if (!iban) return null;
-    const normalized = iban.replace(/\s+/g, '').toUpperCase();
-    for (const ba of bankAccounts) {
-        if (!ba.iban) continue;
-        if (ba.iban.replace(/\s+/g, '').toUpperCase() !== normalized) continue;
-        if (ba.counterpartyId !== null) return ba.counterpartyId;
-    }
-    return null;
 }
 
 /** Pick the best suggested counter-side account for a single-line bulk row,
@@ -116,7 +100,7 @@ export function buildSuggestionOverride(
         };
     }
 
-    const cpId = resolveCounterpartyByIban(bt.counterpartyAccountNumber, bankAccounts);
+    const cpId = context.kind === 'counterparty' ? context.counterpartyId : null;
     const suggestions = cpId !== null ? suggestionsByCpId.get(cpId) : undefined;
     const accountId =
         suggestions !== undefined

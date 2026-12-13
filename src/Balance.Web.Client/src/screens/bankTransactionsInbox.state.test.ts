@@ -23,7 +23,6 @@ import {
     isPristine,
     pickSuggestedAccountId,
     removeKeysFor,
-    resolveCounterpartyByIban,
     rowStatus,
     runAttachMatches,
     runSaveAll,
@@ -98,33 +97,6 @@ function expectNotNull<T>(value: T | null): T {
     if (value === null) throw new Error('expected non-null value');
     return value;
 }
-
-describe('resolveCounterpartyByIban', () => {
-    it('returns the CounterpartyId linked to a matching BankAccount IBAN (case/spaces insensitive)', () => {
-        const bankAccounts: BankAccount[] = [
-            {
-                id: baExternal,
-                type: 'Current',
-                iban: 'nl00 bank 1234 5678 90',
-                accountNumber: null,
-                cardIdentifier: null,
-                fundingBankAccountId: null,
-                bic: null,
-                bankName: null,
-                accountHolderName: null,
-                currencyCode: 'EUR',
-                importerKey: null,
-                accountId: null,
-                counterpartyId: cpA,
-            },
-        ];
-        expect(resolveCounterpartyByIban('NL00BANK1234567890', bankAccounts)).toBe(cpA);
-    });
-
-    it('returns null when no IBAN is supplied', () => {
-        expect(resolveCounterpartyByIban(null, [])).toBeNull();
-    });
-});
 
 describe('rowStatus', () => {
     it('returns empty when nothing is set', () => {
