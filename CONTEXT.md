@@ -219,8 +219,20 @@ The bank-side identifier a statement file reveals about the account it belongs t
 _Avoid_: account key, statement owner, IBAN (only one of several anchor forms).
 
 **Inbox**:
-The derived set of **BankTransactions** that have no referencing **JournalEntry** and no recorded **Dismissed** state — the starting point of the **Categorization flow**. *Derived*, not stored: the filter is `b.JournalEntryId IS NULL AND b.DismissedAt IS NULL`. Defaulted-sorted oldest-first so the user works the queue in statement order. Each Inbox row carries an optional **Attach hint** (`MatchingJournalEntryId`) when the **Attach predicate** uniquely identifies a **JournalEntry** the row should link to — a self-transfer, or a construction-phase **Loan payment** with an unsettled **Deposit settlement** leg (ADR-0037) — surfaces as a one-click `Attach` action alongside `Categorize` and `Dismiss`. Distinct from the full **BankTransaction** list view, which shows every imported row regardless of state.
+The derived set of **BankTransactions** that have no referencing **JournalEntry** and no recorded **Dismissed** state — the starting point of the **Categorization flow**. *Derived*, not stored: the filter is `b.JournalEntryId IS NULL AND b.DismissedAt IS NULL`. Defaulted-sorted oldest-first so the user works the queue in statement order. Each Inbox row carries an optional **Attach hint** (`MatchingJournalEntryId`) when the **Attach predicate** uniquely identifies a **JournalEntry** the row should link to — a self-transfer, or a construction-phase **Loan payment** with an unsettled **Deposit settlement** leg (ADR-0037) — surfaces as a one-click `Attach` action alongside `Categorize` and `Dismiss`. Distinct from the full **BankTransaction** list view, which shows every imported row regardless of state. When both legs of one **Self-transfer** sit in the Inbox, only one may be **Categorized**: the first creates the **JournalEntry**, and the other exits via **Attach** once that entry exists.
 _Avoid_: queue, unmatched list, pending imports.
+
+**Attach**:
+Linking an uncategorized **BankTransaction** to a **JournalEntry** that already exists — the exit the sibling leg of a **Self-transfer** takes, because its movement was recorded when the first leg was **Categorized**. Sets `BankTransaction.JournalEntryId` and flips the matching **JournalLine** from `Uncleared` to `Cleared`. Reversible via **Detach**. One movement is one **JournalEntry**: a row that can Attach is never **Categorized** (ADR-0041).
+_Avoid_: link, match (the verb — a row *matches* an entry, and then you Attach it), reconcile (reserved for **ReconciliationStatus**), merge.
+
+**Attach predicate**:
+The rule deciding whether a given **BankTransaction** may **Attach** to a given **JournalEntry** — amount, sign, date window, currency, and the self-transfer shape of the entry (the conditions are spelled out in ADR-0012). One rule serves two purposes: the **Inbox**'s **Attach hint** and the Attach endpoint's validation, so the badge never offers something the server refuses.
+_Avoid_: match rule, matcher, fuzzy match (the predicate is exact; near-misses go through the manual JE-picker).
+
+**Attach hint**:
+The **JournalEntry** the **Attach predicate** uniquely accepts for an **Inbox** row, surfaced on the row as a one-click **Attach** action. Shown only when exactly one entry qualifies — zero or several suppress it, because a silent wrong Attach is worse than no hint.
+_Avoid_: suggestion (reserved for the counterparty/account pre-fill the user applies on demand), match, candidate (that is the wider, user-widened JE-picker list).
 
 **Dismissed**:
 A terminal state of a **BankTransaction**, recorded as `DismissedAt` (UTC timestamp) plus `DismissedReason` (short free-text) on the row itself. Used when no **JournalEntry** should ever be created for the row and no existing **JournalEntry** is the right **Attach** target — e.g. a test transaction, a fee corrected elsewhere, a row the user explicitly chooses not to categorize. (The sibling of a self-transfer is handled via **Attach**, not Dismiss.) Reversible via undismiss — the row returns to the **Inbox**. User-applied metadata, *not* a mutation of bank-supplied fields; set and cleared only through a dedicated dismiss/undismiss action, never via PATCH or the **Categorization flow**.
