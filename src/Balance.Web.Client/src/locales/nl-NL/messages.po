@@ -77,6 +77,10 @@ msgstr "{0} · rente op {1}"
 msgid "{0} (new)"
 msgstr "{0} (nieuw)"
 
+#. placeholder {0}: matched.toString()
+msgid "{0} already match an entry"
+msgstr "{0} komen al overeen met een boeking"
+
 #. placeholder {0}: summary.attached.toString()
 #. placeholder {1}: summary.failed.toString()
 msgid "{0} attached, {1} failed."
@@ -121,6 +125,10 @@ msgstr "{0} keer gezien"
 msgid "{0} selected"
 msgstr "{0} geselecteerd"
 
+#. placeholder {0}: attachableCount.toString()
+msgid "{0} selected rows attach to the journal entry each one matches. You can detach a row afterwards."
+msgstr "{0} geselecteerde regels worden gekoppeld aan de boeking waarmee ze overeenkomen. Je kunt een regel daarna ontkoppelen."
+
 #. placeholder {0}: pending.toString()
 msgid "{0} still loading"
 msgstr "{0} worden nog geladen"
@@ -129,6 +137,10 @@ msgstr "{0} worden nog geladen"
 #. placeholder {1}: readyCount.toString()
 msgid "{0} unsaved · {1} ready"
 msgstr "{0} niet opgeslagen · {1} klaar"
+
+#. placeholder {0}: deferred.size.toString()
+msgid "{0} wait for the other leg to save"
+msgstr "{0} wachten tot de andere kant is opgeslagen"
 
 #. placeholder {0}: Math.abs(percent)
 msgid "{0}% vs Last month"
@@ -386,6 +398,9 @@ msgstr "Maximaal 200 tekens"
 
 msgid "Attach"
 msgstr "Koppelen"
+
+msgid "Attach matched rows?"
+msgstr "Overeenkomende regels koppelen?"
 
 msgid "Attach matches"
 msgstr "Matches koppelen"
@@ -1806,6 +1821,9 @@ msgstr "of scroll omlaag om een nieuwe journaalpost aan te maken."
 msgid "Other"
 msgstr "Overig"
 
+msgid "Other leg selected · attach this row after saving"
+msgstr "Andere kant geselecteerd · koppel deze regel na het opslaan"
+
 msgid "Others"
 msgstr "Anderen"
 
@@ -2448,6 +2466,9 @@ msgstr "Journaalpost bekijken"
 
 msgid "vs last month"
 msgstr "t.o.v. vorige maand"
+
+msgid "waiting"
+msgstr "wachten"
 
 msgid "We'll suggest recurring items as your history grows."
 msgstr "We stellen terugkerende posten voor naarmate je geschiedenis groeit."

@@ -30,6 +30,7 @@ import {
     buildSuggestionOverride,
     distinctRowCurrencies,
     emptyDraft,
+    findDeferredSiblings,
     isPristine,
     removeKeysFor,
     rowStatus,
@@ -97,12 +98,20 @@ export type InboxEditorModel = {
     overrides: Map<BankTransactionId, Partial<RowDraft>>;
     dismissDrafts: Map<BankTransactionId, string>;
     rowErrors: Map<BankTransactionId, string>;
+    /** Rows left empty on purpose because the other leg of the same
+     *  self-transfer is in the batch and will create the entry. */
+    deferredIds: Set<BankTransactionId>;
     counterpartyItems: ComboBoxItem<CounterpartyId | null>[];
     bankAccountsById: Map<string, BankAccount>;
     dirtyCount: number;
     selectionCount: number;
     bulkDismissOpen: boolean;
     setBulkDismissOpen: (open: boolean) => void;
+    /** Selected rows carrying an Attach hint. */
+    attachableCount: number;
+    attachMatchesOpen: boolean;
+    setAttachMatchesOpen: (open: boolean) => void;
+    confirmAttachMatches: () => void;
     discardOpen: boolean;
     setDiscardOpen: (open: boolean) => void;
     /** Navigation blocker (resolver form) — the render reads `status` and calls
@@ -167,6 +176,10 @@ export function useInboxEditor({
     // userOverrides — setting either side clears the other for that row.
     const [dismissDrafts, setDismissDrafts] = useState<Map<BankTransactionId, string>>(new Map());
     const [rowErrors, setRowErrors] = useState<Map<BankTransactionId, string>>(new Map());
+    // Rows Apply suggestions left empty on purpose: the other leg of the same
+    // self-transfer is in the batch and will create the entry, so this row
+    // exits via Attach instead. Cleared as soon as the user touches the row.
+    const [deferredIds, setDeferredIds] = useState<Set<BankTransactionId>>(new Set());
     // Optimistically hide rows we just saved — the BT query refetch will
     // exclude them once it lands, but we want them gone immediately so the
     // user sees the inbox shrink as Save-all ticks through.
@@ -288,6 +301,7 @@ export function useInboxEditor({
     // Stable identities: memoized inbox rows receive these directly.
     const patchDraft = useCallback((id: BankTransactionId, patch: Partial<RowDraft>) => {
         setRowErrors(prev => withoutKey(prev, id));
+        setDeferredIds(prev => withoutId(prev, id));
         // Mutual exclusion: editing the categorize picker clears the dismiss draft.
         setDismissDrafts(prev => withoutKey(prev, id));
         setUserOverrides(prev => {
@@ -302,6 +316,7 @@ export function useInboxEditor({
         setUserOverrides(prev => withoutKey(prev, id));
         setDismissDrafts(prev => withoutKey(prev, id));
         setRowErrors(prev => withoutKey(prev, id));
+        setDeferredIds(prev => withoutId(prev, id));
     }, []);
 
     // ── Selection ────────────────────────────────────────────────────────────
@@ -321,6 +336,7 @@ export function useInboxEditor({
         setUserOverrides(new Map());
         setDismissDrafts(new Map());
         setRowErrors(new Map());
+        setDeferredIds(new Set());
         setSelection(new Set());
     }
 
@@ -369,10 +385,23 @@ export function useInboxEditor({
         let cpOnly = 0;
         let pending = 0;
         let noMatch = 0;
+        let matched = 0;
+        // Both legs of one self-transfer in the same batch: only the earlier
+        // one may be categorized, or Save-all creates two entries for one
+        // movement. The sibling waits for its Attach hint.
+        const deferred = findDeferredSiblings(
+            visibleBts.filter(b => selection.has(b.id)),
+            bankAccounts,
+        );
         const patches = new Map<BankTransactionId, Partial<RowDraft>>();
         for (const id of targets) {
             const bt = visibleBts.find(b => b.id === id);
             if (!bt) continue;
+            if (bt.matchingJournalEntry !== null) {
+                matched += 1;
+                continue;
+            }
+            if (deferred.has(id)) continue;
             const ibanCpId = ibanResolvedCpByBt.get(id) ?? null;
             if (ibanCpId !== null && suggestionPendingByCpId.has(ibanCpId)) {
                 pending += 1;
@@ -407,10 +436,14 @@ export function useInboxEditor({
             setDismissDrafts(prev => removeKeysFor(prev, touched));
             setRowErrors(prev => removeKeysFor(prev, touched));
         }
+        setDeferredIds(deferred);
 
         const parts: string[] = [];
         if (filled > 0) parts.push(t`${filled.toString()} filled`);
         if (cpOnly > 0) parts.push(t`${cpOnly.toString()} got counterparty only`);
+        if (deferred.size > 0)
+            parts.push(t`${deferred.size.toString()} wait for the other leg to save`);
+        if (matched > 0) parts.push(t`${matched.toString()} already match an entry`);
         if (pending > 0) parts.push(t`${pending.toString()} still loading`);
         if (noMatch > 0) parts.push(t`${noMatch.toString()} had no suggestion`);
         const msg = parts.length > 0 ? parts.join(', ') : t`No suggestions to apply.`;
@@ -452,10 +485,14 @@ export function useInboxEditor({
         () =>
             visibleBts
                 .map(bt => bt.id)
-                .filter(id => dismissDrafts.has(id) || rowStatus(draftFor(id)) === 'ready'),
+                .filter(
+                    id =>
+                        dismissDrafts.has(id) ||
+                        rowStatus(draftFor(id), deferredIds.has(id)) === 'ready',
+                ),
         // draftFor depends on userOverrides + prefillByBt
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [visibleBts, userOverrides, dismissDrafts, prefillByBt],
+        [visibleBts, userOverrides, dismissDrafts, deferredIds, prefillByBt],
     );
 
     const dirtyCount = useMemo(() => {
@@ -475,6 +512,7 @@ export function useInboxEditor({
     const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
     const [discardOpen, setDiscardOpen] = useState(false);
     const [bulkDismissOpen, setBulkDismissOpen] = useState(false);
+    const [attachMatchesOpen, setAttachMatchesOpen] = useState(false);
 
     async function saveAll() {
         if (readyIds.length === 0) return;
@@ -555,6 +593,9 @@ export function useInboxEditor({
         if (attachableSelection.length === 0) return;
         setSaving(true);
         const summary = await runAttachMatches(attachableSelection, {
+            onProgress: (done, total) => {
+                setProgress({ done, total });
+            },
             attach: async (id, journalEntryId) => {
                 await postJson<WireJournalEntryDetail>(
                     `/api/bank-transactions/${id}/attach`,
@@ -562,12 +603,16 @@ export function useInboxEditor({
                     'attach bank transaction',
                 );
             },
+            // Mutual exclusion, as with bulk apply and bulk dismiss: the user
+            // asked to attach this row, so any categorize or dismiss draft on
+            // it is dropped.
             onRowResult: (id, outcome: SaveAllOutcome) => {
                 if (outcome.ok) {
                     setSavedIds(prev => new Set(prev).add(id));
                     setUserOverrides(prev => withoutKey(prev, id));
                     setDismissDrafts(prev => withoutKey(prev, id));
                     setRowErrors(prev => withoutKey(prev, id));
+                    setDeferredIds(prev => withoutId(prev, id));
                 } else {
                     setRowErrors(prev => new Map(prev).set(id, outcome.error));
                 }
@@ -579,6 +624,7 @@ export function useInboxEditor({
 
         setSavedIds(new Set());
         setSaving(false);
+        setProgress(null);
         toast.push(formatAttachToast(summary), summary.failed === 0 ? 'success' : 'error');
     }
 
@@ -612,7 +658,9 @@ export function useInboxEditor({
             applyBulk({ counterparty: bulkCounterparty, accountId: bulkAccountId });
         },
         onApplySuggestions: applyBulkSuggestions,
-        onAttachMatches: () => void attachMatches(),
+        onAttachMatches: () => {
+            setAttachMatchesOpen(true);
+        },
         onBulkDismiss: () => {
             setBulkDismissOpen(true);
         },
@@ -635,12 +683,17 @@ export function useInboxEditor({
         overrides: userOverrides,
         dismissDrafts,
         rowErrors,
+        deferredIds,
         counterpartyItems,
         bankAccountsById,
         dirtyCount,
         selectionCount,
         bulkDismissOpen,
         setBulkDismissOpen,
+        attachableCount: attachableSelection.length,
+        attachMatchesOpen,
+        setAttachMatchesOpen,
+        confirmAttachMatches: () => void attachMatches(),
         discardOpen,
         setDiscardOpen,
         blocker,
@@ -656,6 +709,13 @@ export function useInboxEditor({
 function withoutKey<K, V>(map: Map<K, V>, key: K): Map<K, V> {
     if (!map.has(key)) return map;
     const next = new Map(map);
+    next.delete(key);
+    return next;
+}
+
+function withoutId<K>(set: Set<K>, key: K): Set<K> {
+    if (!set.has(key)) return set;
+    const next = new Set(set);
     next.delete(key);
     return next;
 }

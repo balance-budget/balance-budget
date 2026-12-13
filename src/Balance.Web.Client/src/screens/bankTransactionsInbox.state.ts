@@ -9,6 +9,7 @@
  * date, and custom description are still the detail page's job.
  */
 
+import { parseDate } from '@internationalized/date';
 import { t } from '@lingui/core/macro';
 import type { Account } from '../api/accounts';
 import type { BankAccount } from '../api/bankAccounts';
@@ -16,9 +17,18 @@ import type { BankTransaction } from '../api/bankTransactions';
 import type { SuggestedCounterAccount } from '../api/counterparties';
 import type { components } from '../lib/api-types.gen';
 import type { AccountId, BankTransactionId, CounterpartyId, JournalEntryId } from '../lib/domain';
-import { resolveOpenContext } from '../lib/selfTransfer';
+import { resolveOpenContext, resolveOwnAccountByIban } from '../lib/selfTransfer';
 
 type WireCategorizeRequest = components['schemas']['CategorizeBankTransactionRequest'];
+
+/** The Attach predicate's date window (ADR 0012 condition 4). Sibling-leg
+ *  detection uses the same window: a pair the server would never hint at must
+ *  not be deferred here, or the deferred row waits for a hint that never
+ *  arrives. */
+const ATTACH_DATE_WINDOW_DAYS = 7;
+
+const UTC_TIME_ZONE = 'UTC';
+const MS_PER_DAY = 86_400_000;
 
 export type RowDraftMode = 'existing' | 'new';
 
@@ -32,6 +42,7 @@ export type RowDraft = {
 export type RowStatus =
     | 'ready' // both cells set (or self-transfer + account)
     | 'invalid' // partially filled in a way that won't pass server validation
+    | 'deferred' // the other leg of a selected self-transfer will create the entry
     | 'empty'; // nothing usefully filled
 
 export function emptyDraft(): RowDraft {
@@ -87,6 +98,11 @@ export function buildSuggestionOverride(
     accountsById: ReadonlyMap<AccountId, Account>,
     ownBankSideAccountId: AccountId | null,
 ): Partial<RowDraft> | null {
+    // A hinted row's only correct exit is Attach (ADR 0012); filling it would
+    // let Save-all create a second JournalEntry for a movement that already
+    // has one.
+    if (bt.matchingJournalEntry !== null) return null;
+
     const context = resolveOpenContext(bt.counterpartyAccountNumber, bankAccounts);
     if (context.kind === 'self-transfer') {
         const ownAccountId = context.prefilledAccountId;
@@ -121,7 +137,8 @@ export function buildSuggestionOverride(
     return patch;
 }
 
-export function rowStatus(draft: RowDraft): RowStatus {
+export function rowStatus(draft: RowDraft, deferredToSibling = false): RowStatus {
+    if (deferredToSibling) return 'deferred';
     const hasAccount = draft.accountId !== null;
     const hasNewName =
         draft.counterpartyMode === 'new' && draft.newCounterpartyName.trim().length > 0;
@@ -134,6 +151,75 @@ export function rowStatus(draft: RowDraft): RowStatus {
     if (hasAccount && (hasExistingCp || hasNewName || isSelfTransfer)) return 'ready';
     if (!hasAccount && !hasExistingCp && !hasNewName) return 'empty';
     return 'invalid';
+}
+
+/** The rows that must not be categorized because the other leg of the same
+ *  self-transfer is in the same batch. Both legs resolve to each other's own
+ *  Account, so filling both and saving would create two JournalEntries for one
+ *  movement. The earlier-dated leg creates the entry; its sibling is deferred
+ *  and picks up an Attach hint once the save lands.
+ *
+ *  The pair test mirrors the Attach predicate as far as the client can see it
+ *  (ADR 0012): equal magnitude, opposite sign, same currency, each row's
+ *  counterparty IBAN resolving to the other's bank-side Account, within the
+ *  attach date window. */
+export function findDeferredSiblings(
+    bts: readonly BankTransaction[],
+    bankAccounts: readonly BankAccount[],
+): Set<BankTransactionId> {
+    const ownAccountByBankAccountId = new Map<string, AccountId | null>();
+    for (const ba of bankAccounts) ownAccountByBankAccountId.set(ba.id, ba.accountId);
+    const ownAccountOf = (bt: BankTransaction): AccountId | null =>
+        ownAccountByBankAccountId.get(bt.bankAccountId) ?? null;
+
+    const deferred = new Set<BankTransactionId>();
+    const paired = new Set<BankTransactionId>();
+    for (let i = 0; i < bts.length; i++) {
+        const a = bts[i];
+        if (a === undefined || paired.has(a.id)) continue;
+        for (let j = i + 1; j < bts.length; j++) {
+            const b = bts[j];
+            if (b === undefined || paired.has(b.id)) continue;
+            if (!isSiblingLeg(a, b, bankAccounts, ownAccountOf)) continue;
+            paired.add(a.id);
+            paired.add(b.id);
+            // Oldest-first is the inbox's own ordering, so the earlier leg is
+            // the one the user would have worked first anyway. Ties fall to
+            // list order, which keeps the choice deterministic.
+            deferred.add(b.bookingDate < a.bookingDate ? a.id : b.id);
+            break;
+        }
+    }
+    return deferred;
+}
+
+function isSiblingLeg(
+    a: BankTransaction,
+    b: BankTransaction,
+    bankAccounts: readonly BankAccount[],
+    ownAccountOf: (bt: BankTransaction) => AccountId | null,
+): boolean {
+    if (a.money.currencyCode !== b.money.currencyCode) return false;
+    if (a.money.amount !== -b.money.amount) return false;
+    if (daysBetween(a.bookingDate, b.bookingDate) > ATTACH_DATE_WINDOW_DAYS) return false;
+
+    const aOwn = ownAccountOf(a);
+    const bOwn = ownAccountOf(b);
+    if (aOwn === null || bOwn === null || aOwn === bOwn) return false;
+
+    return (
+        resolveOwnAccountByIban(a.counterpartyAccountNumber, bankAccounts) === bOwn &&
+        resolveOwnAccountByIban(b.counterpartyAccountNumber, bankAccounts) === aOwn
+    );
+}
+
+function daysBetween(a: string, b: string): number {
+    return (
+        Math.abs(
+            parseDate(a).toDate(UTC_TIME_ZONE).getTime() -
+                parseDate(b).toDate(UTC_TIME_ZONE).getTime(),
+        ) / MS_PER_DAY
+    );
 }
 
 /** Distinct (case-insensitive) new-counterparty names across the given
@@ -334,6 +420,7 @@ export type AttachMatchesSummary = { attached: number; failed: number };
 export type AttachMatchesDeps = {
     attach: (id: BankTransactionId, journalEntryId: JournalEntryId) => Promise<void>;
     onRowResult?: (id: BankTransactionId, outcome: SaveAllOutcome) => void;
+    onProgress?: (done: number, total: number) => void;
 };
 
 /** The rows among `bts` that carry an Attach hint, paired with the hinted
@@ -361,6 +448,7 @@ export async function runAttachMatches(
 ): Promise<AttachMatchesSummary> {
     let attached = 0;
     let failed = 0;
+    deps.onProgress?.(0, rows.length);
     for (const row of rows) {
         try {
             await deps.attach(row.id, row.journalEntryId);
@@ -370,6 +458,7 @@ export async function runAttachMatches(
             failed += 1;
             deps.onRowResult?.(row.id, { ok: false, error: errorMessage(err) });
         }
+        deps.onProgress?.(attached + failed, rows.length);
     }
     return { attached, failed };
 }
