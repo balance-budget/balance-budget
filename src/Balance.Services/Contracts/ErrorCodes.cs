@@ -49,6 +49,8 @@ public static class ErrorCodes
     public const string BankTransactionAlreadyCategorized = "bank_transaction.already_categorized";
     public const string BankTransactionDismissed = "bank_transaction.dismissed";
     public const string BankTransactionNotAttached = "bank_transaction.not_attached";
+    public const string BankTransactionMatchesExistingEntry =
+        "bank_transaction.matches_existing_entry";
     public const string CategorizeCounterpartySelection = "categorize.counterparty_selection";
 
     // BankTransaction Attach (ADR 0012)
