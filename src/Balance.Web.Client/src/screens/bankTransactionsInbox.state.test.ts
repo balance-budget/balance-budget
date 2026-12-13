@@ -18,6 +18,7 @@ import {
     buildRowRequest,
     buildSuggestionOverride,
     findDeferredSiblings,
+    releaseDeferrals,
     collectNewCounterpartyNames,
     distinctRowCurrencies,
     emptyDraft,
@@ -395,15 +396,15 @@ describe('findDeferredSiblings', () => {
         counterpartyAccountNumber: ibanCurrent,
     });
 
-    it('defers the later leg when both sides of one transfer are in the batch', () => {
+    it('defers the later leg, pointing at the leg that will create the entry', () => {
         expect([...findDeferredSiblings([outgoing, incoming], bankAccounts)]).toEqual([
-            incoming.id,
+            [incoming.id, outgoing.id],
         ]);
     });
 
     it('defers the later leg regardless of list order', () => {
         expect([...findDeferredSiblings([incoming, outgoing], bankAccounts)]).toEqual([
-            incoming.id,
+            [incoming.id, outgoing.id],
         ]);
     });
 
@@ -433,7 +434,26 @@ describe('findDeferredSiblings', () => {
             bookingDate: '2026-05-22',
         };
         const deferred = findDeferredSiblings([outgoing, incoming, third], bankAccounts);
-        expect([...deferred]).toEqual([incoming.id]);
+        expect([...deferred.keys()]).toEqual([incoming.id]);
+    });
+});
+
+describe('releaseDeferrals', () => {
+    const generator = asBankTransactionId('bt000001-0000-0000-0000-000000000000');
+    const sibling = asBankTransactionId('bt000002-0000-0000-0000-000000000000');
+    const unrelated = asBankTransactionId('bt000003-0000-0000-0000-000000000000');
+    const deferredBy = new Map([[sibling, generator]]);
+
+    it('releases a deferral when its own row is touched', () => {
+        expect(releaseDeferrals(deferredBy, [sibling]).size).toBe(0);
+    });
+
+    it('releases a deferral when the row that would create the entry is touched', () => {
+        expect(releaseDeferrals(deferredBy, [generator]).size).toBe(0);
+    });
+
+    it('keeps deferrals that neither end of the pair is involved in', () => {
+        expect(releaseDeferrals(deferredBy, [unrelated])).toBe(deferredBy);
     });
 });
 

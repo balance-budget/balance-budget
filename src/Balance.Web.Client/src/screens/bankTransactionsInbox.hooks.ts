@@ -31,6 +31,7 @@ import {
     distinctRowCurrencies,
     emptyDraft,
     findDeferredSiblings,
+    releaseDeferrals,
     isPristine,
     removeKeysFor,
     rowStatus,
@@ -176,10 +177,14 @@ export function useInboxEditor({
     // userOverrides — setting either side clears the other for that row.
     const [dismissDrafts, setDismissDrafts] = useState<Map<BankTransactionId, string>>(new Map());
     const [rowErrors, setRowErrors] = useState<Map<BankTransactionId, string>>(new Map());
-    // Rows Apply suggestions left empty on purpose: the other leg of the same
-    // self-transfer is in the batch and will create the entry, so this row
-    // exits via Attach instead. Cleared as soon as the user touches the row.
-    const [deferredIds, setDeferredIds] = useState<Set<BankTransactionId>>(new Set());
+    // Rows Apply suggestions left empty on purpose, each mapped to the leg that
+    // will create the entry: the other leg of the same self-transfer is in the
+    // batch, so this row exits via Attach instead. A deferral is released when
+    // the user touches either end of the pair.
+    const [deferredBy, setDeferredBy] = useState<Map<BankTransactionId, BankTransactionId>>(
+        new Map(),
+    );
+    const deferredIds = useMemo(() => new Set(deferredBy.keys()), [deferredBy]);
     // Optimistically hide rows we just saved — the BT query refetch will
     // exclude them once it lands, but we want them gone immediately so the
     // user sees the inbox shrink as Save-all ticks through.
@@ -301,7 +306,7 @@ export function useInboxEditor({
     // Stable identities: memoized inbox rows receive these directly.
     const patchDraft = useCallback((id: BankTransactionId, patch: Partial<RowDraft>) => {
         setRowErrors(prev => withoutKey(prev, id));
-        setDeferredIds(prev => withoutId(prev, id));
+        setDeferredBy(prev => releaseDeferrals(prev, [id]));
         // Mutual exclusion: editing the categorize picker clears the dismiss draft.
         setDismissDrafts(prev => withoutKey(prev, id));
         setUserOverrides(prev => {
@@ -316,7 +321,7 @@ export function useInboxEditor({
         setUserOverrides(prev => withoutKey(prev, id));
         setDismissDrafts(prev => withoutKey(prev, id));
         setRowErrors(prev => withoutKey(prev, id));
-        setDeferredIds(prev => withoutId(prev, id));
+        setDeferredBy(prev => releaseDeferrals(prev, [id]));
     }, []);
 
     // ── Selection ────────────────────────────────────────────────────────────
@@ -336,7 +341,7 @@ export function useInboxEditor({
         setUserOverrides(new Map());
         setDismissDrafts(new Map());
         setRowErrors(new Map());
-        setDeferredIds(new Set());
+        setDeferredBy(new Map());
         setSelection(new Set());
     }
 
@@ -376,7 +381,7 @@ export function useInboxEditor({
         // user has said what this row is.
         setDismissDrafts(prev => removeKeysFor(prev, targets));
         setRowErrors(prev => removeKeysFor(prev, targets));
-        setDeferredIds(prev => withoutIds(prev, targets));
+        setDeferredBy(prev => releaseDeferrals(prev, targets));
     }
 
     function applyBulkSuggestions() {
@@ -442,8 +447,16 @@ export function useInboxEditor({
         }
         // A deferred row exits via Attach, not Dismiss (ADR 0012), so an older
         // dismiss draft on it would otherwise make Save-all dismiss the sibling.
-        setDismissDrafts(prev => removeKeysFor(prev, [...deferred]));
-        setDeferredIds(deferred);
+        setDismissDrafts(prev => removeKeysFor(prev, [...deferred.keys()]));
+        // Only this action's targets change: deferrals on rows outside the
+        // selection stand until their own pair is touched.
+        setDeferredBy(prev => {
+            const next = releaseDeferrals(prev, targets);
+            if (deferred.size === 0) return next;
+            const merged = new Map(next);
+            for (const [sibling, generator] of deferred) merged.set(sibling, generator);
+            return merged;
+        });
 
         const parts: string[] = [];
         if (filled > 0) parts.push(t`${filled.toString()} filled`);
@@ -463,7 +476,7 @@ export function useInboxEditor({
         if (trimmed.length === 0) return;
         const targets = visibleSelection();
         setDismissDrafts(prev => setBulkDismissDrafts(prev, targets, trimmed));
-        setDeferredIds(prev => withoutIds(prev, targets));
+        setDeferredBy(prev => releaseDeferrals(prev, targets));
         // Mutual exclusion: setting a dismiss draft clears any in-progress
         // categorize draft for that row.
         setUserOverrides(prev => removeKeysFor(prev, targets));
@@ -620,7 +633,7 @@ export function useInboxEditor({
                     setUserOverrides(prev => withoutKey(prev, id));
                     setDismissDrafts(prev => withoutKey(prev, id));
                     setRowErrors(prev => withoutKey(prev, id));
-                    setDeferredIds(prev => withoutId(prev, id));
+                    setDeferredBy(prev => releaseDeferrals(prev, [id]));
                 } else {
                     setRowErrors(prev => new Map(prev).set(id, outcome.error));
                 }
@@ -718,20 +731,6 @@ function withoutKey<K, V>(map: Map<K, V>, key: K): Map<K, V> {
     if (!map.has(key)) return map;
     const next = new Map(map);
     next.delete(key);
-    return next;
-}
-
-function withoutId<K>(set: Set<K>, key: K): Set<K> {
-    if (!set.has(key)) return set;
-    const next = new Set(set);
-    next.delete(key);
-    return next;
-}
-
-function withoutIds<K>(set: Set<K>, keys: readonly K[]): Set<K> {
-    if (!keys.some(k => set.has(k))) return set;
-    const next = new Set(set);
-    for (const key of keys) next.delete(key);
     return next;
 }
 
