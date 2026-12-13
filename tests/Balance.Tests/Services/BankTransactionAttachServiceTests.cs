@@ -354,6 +354,43 @@ internal sealed class BankTransactionAttachServiceTests : EndpointsTestsBase
     }
 
     [Test]
+    public async Task ComputeHintAsync_matches_a_counter_iban_written_with_spaces(
+        CancellationToken cancellationToken
+    )
+    {
+        // Nothing normalizes IBANs on the way into storage, so the sibling row can carry the
+        // grouped-in-fours lowercase form the bank printed. Matching normalizes both sides.
+        await using var fixture = await SeedSelfTransferScenarioAsync(cancellationToken);
+        var spaced = string.Join(
+            ' ',
+            fixture
+                .CurrentIban.Select(char.ToLowerInvariant)
+                .Chunk(4)
+                .Select(chunk => new string(chunk))
+        );
+
+        var sibling = await fixture.CreateOwnBtAsync(
+            fixture.SavingsAccountBankAccountId,
+            amount: 25000,
+            bookingDate: new DateOnly(2026, 5, 18),
+            counterpartyAccountNumber: spaced,
+            cancellationToken
+        );
+
+        var hint = await fixture.AttachService.ComputeHintAsync(sibling.Id, cancellationToken);
+
+        await Assert.That(hint).IsNotNull();
+        await Assert.That(hint!.Id).IsEqualTo(fixture.SelfTransferJeId);
+
+        var attach = await fixture.AttachService.AttachAsync(
+            sibling.Id,
+            fixture.SelfTransferJeId,
+            cancellationToken
+        );
+        await Assert.That(attach.IsSuccess).IsTrue();
+    }
+
+    [Test]
     public async Task ComputeHintAsync_returns_null_when_outside_3_day_window(
         CancellationToken cancellationToken
     )
