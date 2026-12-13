@@ -23,6 +23,7 @@ import {
     type CounterpartyId,
 } from '../lib/domain';
 import { getJson, postJson } from '../lib/http';
+import { resolveCounterpartyByIban } from '../lib/selfTransfer';
 import {
     applyBulkPatchToOverride,
     attachableRows,
@@ -31,7 +32,6 @@ import {
     emptyDraft,
     isPristine,
     removeKeysFor,
-    resolveCounterpartyByIban,
     rowStatus,
     runAttachMatches,
     runSaveAll,

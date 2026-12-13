@@ -51,6 +51,7 @@ import {
 } from '../lib/domain';
 import { handleFormError } from '../lib/formErrors';
 import { formatMoney } from '../lib/money';
+import { resolveOpenContext } from '../lib/selfTransfer';
 import {
     applySuggestionsToLines,
     buildRequest,
@@ -59,7 +60,6 @@ import {
     formatMagnitudeFor,
     initialForm,
     linesFromLoanProposal,
-    resolveOpenContext,
     type CategorizeFormState,
     type FieldErrors,
     type LineInput,

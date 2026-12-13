@@ -101,54 +101,6 @@ export function initialForm(args: {
 }
 
 /**
- * Resolve the "open BT" projection per ADR 0013 step 1 / step 2.
- *
- *   1. If the BT's CounterpartyAccountNumber exact-matches a BankAccount whose
- *      AccountId IS NOT NULL, this is a *self-transfer in progress*: the
- *      counter-side line is pre-filled with that own-Account and the form
- *      submits with CounterpartyId = null.
- *   2. Else if the matched BankAccount has CounterpartyId IS NOT NULL, the
- *      counterparty is identified and the suggestions effect supplies the
- *      last-used counter-side Account(s) (existing behavior).
- *   3. Otherwise (null IBAN, no match, or a BankAccount with neither side
- *      set) the resolver returns `none` and the form opens empty.
- *
- * Whitespace and casing are normalized before comparison to match the import
- * paths' lenient IBAN handling.
- */
-export type OpenContext =
-    | { kind: 'self-transfer'; prefilledAccountId: AccountId }
-    | { kind: 'counterparty'; counterpartyId: CounterpartyId }
-    | { kind: 'none' };
-
-export function resolveOpenContext(
-    counterpartyAccountNumber: string | null,
-    bankAccounts: readonly BankAccount[],
-): OpenContext {
-    if (counterpartyAccountNumber === null) return { kind: 'none' };
-    const normalized = counterpartyAccountNumber.replace(/\s+/g, '').toUpperCase();
-    if (normalized.length === 0) return { kind: 'none' };
-
-    // Two passes: self-transfer wins over a same-IBAN counterparty row if both
-    // exist (ADR 0010 keeps them mutually exclusive on one BankAccount, but
-    // we don't want the order of `bankAccounts` deciding which side wins).
-    let counterpartyCandidate: CounterpartyId | null = null;
-    for (const ba of bankAccounts) {
-        if (!ba.iban) continue;
-        if (ba.iban.replace(/\s+/g, '').toUpperCase() !== normalized) continue;
-        if (ba.accountId !== null) {
-            return { kind: 'self-transfer', prefilledAccountId: ba.accountId };
-        }
-        if (ba.counterpartyId !== null && counterpartyCandidate === null) {
-            counterpartyCandidate = ba.counterpartyId;
-        }
-    }
-    return counterpartyCandidate === null
-        ? { kind: 'none' }
-        : { kind: 'counterparty', counterpartyId: counterpartyCandidate };
-}
-
-/**
  * Pre-fill lines from the suggested counter-side accounts. When the suggestion
  * is a single account, the full BT magnitude is used. For splits, the prior
  * proportions are scaled to the current BT magnitude (e.g. a prior 70/30
