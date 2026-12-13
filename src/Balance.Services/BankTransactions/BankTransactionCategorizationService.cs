@@ -13,6 +13,7 @@ internal sealed class BankTransactionCategorizationService : IBankTransactionCat
     private readonly IBankAccountService _bankAccountService;
     private readonly ICounterpartyService _counterpartyService;
     private readonly IJournalEntryService _journalEntryService;
+    private readonly IBankTransactionAttachService _attachService;
     private readonly TimeProvider _timeProvider;
 
     public BankTransactionCategorizationService(
@@ -20,6 +21,7 @@ internal sealed class BankTransactionCategorizationService : IBankTransactionCat
         IBankAccountService bankAccountService,
         ICounterpartyService counterpartyService,
         IJournalEntryService journalEntryService,
+        IBankTransactionAttachService attachService,
         TimeProvider timeProvider
     )
     {
@@ -27,6 +29,7 @@ internal sealed class BankTransactionCategorizationService : IBankTransactionCat
         _bankAccountService = bankAccountService;
         _counterpartyService = counterpartyService;
         _journalEntryService = journalEntryService;
+        _attachService = attachService;
         _timeProvider = timeProvider;
     }
 
@@ -74,6 +77,19 @@ internal sealed class BankTransactionCategorizationService : IBankTransactionCat
             return new InvariantError(
                 ErrorCodes.BankTransactionRequiresOwnAccount,
                 "BankTransaction must originate from a BankAccount that owns an Account."
+            );
+        }
+
+        // One movement, one JournalEntry (ADR 0041): a uniquely-matched BT belongs to the
+        // entry the other statement already produced, so creating a second one would double
+        // the money and strand the first entry's Uncleared line. The conflict clears itself
+        // once that Uncleared line is claimed, so there is no override flag.
+        var hint = await _attachService.ComputeHintAsync(id, cancellationToken);
+        if (hint is not null)
+        {
+            return new ConflictError(
+                ErrorCodes.BankTransactionMatchesExistingEntry,
+                $"BankTransaction matches JournalEntry {hint.Id.Value} on {hint.Date:O}; attach it instead of creating a second entry."
             );
         }
 

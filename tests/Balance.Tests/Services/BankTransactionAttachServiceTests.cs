@@ -259,6 +259,85 @@ internal sealed class BankTransactionAttachServiceTests : EndpointsTestsBase
     }
 
     [Test]
+    public async Task CategorizeAsync_rejects_a_bt_that_matches_an_existing_entry(
+        CancellationToken cancellationToken
+    )
+    {
+        await using var fixture = await SeedSelfTransferScenarioAsync(cancellationToken);
+
+        var categorize = await fixture.CategorizationService.CategorizeAsync(
+            fixture.SiblingBtId,
+            new CategorizeBankTransactionInput(
+                CounterpartyId: null,
+                NewCounterparty: null,
+                Date: new DateOnly(2026, 5, 18),
+                Description: "Duplicate self-transfer",
+                Lines:
+                [
+                    new CategorizeBankTransactionLineInput(
+                        fixture.CurrentAccountAccountId,
+                        -25000,
+                        null
+                    ),
+                ]
+            ),
+            cancellationToken
+        );
+
+        await Assert.That(categorize.IsFailure).IsTrue();
+        await Assert.That(categorize.Error).IsTypeOf<ConflictError>();
+        var conflict = (ConflictError)categorize.Error!;
+        await Assert.That(conflict.Code).IsEqualTo(ErrorCodes.BankTransactionMatchesExistingEntry);
+    }
+
+    [Test]
+    public async Task CategorizeAsync_succeeds_once_the_matched_entry_is_claimed(
+        CancellationToken cancellationToken
+    )
+    {
+        // The conflict is self-clearing, which is why categorize carries no override flag
+        // (ADR 0041): a genuine second movement stops matching as soon as the first one
+        // attaches and takes the entry's only Uncleared line.
+        await using var fixture = await SeedSelfTransferScenarioAsync(cancellationToken);
+
+        var duplicate = await fixture.CreateOwnBtAsync(
+            fixture.SavingsAccountBankAccountId,
+            amount: 25000,
+            bookingDate: new DateOnly(2026, 5, 18),
+            counterpartyAccountNumber: fixture.CurrentIban,
+            cancellationToken
+        );
+
+        var attach = await fixture.AttachService.AttachAsync(
+            fixture.SiblingBtId,
+            fixture.SelfTransferJeId,
+            cancellationToken
+        );
+        await Assert.That(attach.IsSuccess).IsTrue();
+
+        var categorize = await fixture.CategorizationService.CategorizeAsync(
+            duplicate.Id,
+            new CategorizeBankTransactionInput(
+                CounterpartyId: null,
+                NewCounterparty: null,
+                Date: new DateOnly(2026, 5, 18),
+                Description: "Second transfer the same week",
+                Lines:
+                [
+                    new CategorizeBankTransactionLineInput(
+                        fixture.CurrentAccountAccountId,
+                        -25000,
+                        null
+                    ),
+                ]
+            ),
+            cancellationToken
+        );
+
+        await Assert.That(categorize.IsSuccess).IsTrue();
+    }
+
+    [Test]
     public async Task ComputeHintAsync_returns_unique_match_inside_window(
         CancellationToken cancellationToken
     )
@@ -533,6 +612,7 @@ internal sealed class BankTransactionAttachServiceTests : EndpointsTestsBase
             attachService,
             currentBank.Id,
             savingsBank.Id,
+            currentAccount.Id,
             savingsAccount.Id,
             savingsIban,
             currentIban,
@@ -548,6 +628,7 @@ internal sealed class BankTransactionAttachServiceTests : EndpointsTestsBase
         IBankTransactionAttachService AttachService,
         BankAccountId CurrentAccountBankAccountId,
         BankAccountId SavingsAccountBankAccountId,
+        AccountId CurrentAccountAccountId,
         AccountId SavingsAccountId,
         string SavingsIban,
         string CurrentIban,
