@@ -372,9 +372,11 @@ export function useInboxEditor({
             return next;
         });
         // Mutual exclusion: bulk-applying a CP / Account clears any dismiss draft
-        // on those rows (issue #86).
+        // on those rows (issue #86), and takes a row out of its deferral — the
+        // user has said what this row is.
         setDismissDrafts(prev => removeKeysFor(prev, targets));
         setRowErrors(prev => removeKeysFor(prev, targets));
+        setDeferredIds(prev => withoutIds(prev, targets));
     }
 
     function applyBulkSuggestions() {
@@ -388,9 +390,11 @@ export function useInboxEditor({
         let matched = 0;
         // Both legs of one self-transfer in the same batch: only the earlier
         // one may be categorized, or Save-all creates two entries for one
-        // movement. The sibling waits for its Attach hint.
+        // movement. The sibling waits for its Attach hint. Hinted rows are left
+        // out: they already have their entry, so they create nothing for a
+        // deferred row to attach to.
         const deferred = findDeferredSiblings(
-            visibleBts.filter(b => selection.has(b.id)),
+            visibleBts.filter(b => selection.has(b.id) && b.matchingJournalEntry === null),
             bankAccounts,
         );
         const patches = new Map<BankTransactionId, Partial<RowDraft>>();
@@ -436,6 +440,9 @@ export function useInboxEditor({
             setDismissDrafts(prev => removeKeysFor(prev, touched));
             setRowErrors(prev => removeKeysFor(prev, touched));
         }
+        // A deferred row exits via Attach, not Dismiss (ADR 0012), so an older
+        // dismiss draft on it would otherwise make Save-all dismiss the sibling.
+        setDismissDrafts(prev => removeKeysFor(prev, [...deferred]));
         setDeferredIds(deferred);
 
         const parts: string[] = [];
@@ -456,6 +463,7 @@ export function useInboxEditor({
         if (trimmed.length === 0) return;
         const targets = visibleSelection();
         setDismissDrafts(prev => setBulkDismissDrafts(prev, targets, trimmed));
+        setDeferredIds(prev => withoutIds(prev, targets));
         // Mutual exclusion: setting a dismiss draft clears any in-progress
         // categorize draft for that row.
         setUserOverrides(prev => removeKeysFor(prev, targets));
@@ -717,6 +725,13 @@ function withoutId<K>(set: Set<K>, key: K): Set<K> {
     if (!set.has(key)) return set;
     const next = new Set(set);
     next.delete(key);
+    return next;
+}
+
+function withoutIds<K>(set: Set<K>, keys: readonly K[]): Set<K> {
+    if (!keys.some(k => set.has(k))) return set;
+    const next = new Set(set);
+    for (const key of keys) next.delete(key);
     return next;
 }
 
