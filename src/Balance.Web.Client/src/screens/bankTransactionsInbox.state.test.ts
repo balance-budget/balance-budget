@@ -17,6 +17,7 @@ import {
     attachableRows,
     buildRowRequest,
     buildSuggestionOverride,
+    findDeferredSiblings,
     collectNewCounterpartyNames,
     distinctRowCurrencies,
     emptyDraft,
@@ -101,6 +102,10 @@ function expectNotNull<T>(value: T | null): T {
 describe('rowStatus', () => {
     it('returns empty when nothing is set', () => {
         expect(rowStatus(emptyDraft())).toBe('empty');
+    });
+
+    it('returns deferred for a row whose sibling leg will create the entry', () => {
+        expect(rowStatus(emptyDraft(), true)).toBe('deferred');
     });
 
     it('returns ready when an existing counterparty and account are set', () => {
@@ -323,6 +328,112 @@ describe('buildSuggestionOverride', () => {
             accCurrent,
         );
         expect(patch).toBeNull();
+    });
+
+    it('skips a row that already matches a journal entry, so Save cannot duplicate it', () => {
+        const accountsById = new Map<AccountId, Account>([[accSavings, account(accSavings)]]);
+        const patch = buildSuggestionOverride(
+            bt({
+                matchingJournalEntry: {
+                    id: asJournalEntryId('e0000001-0000-0000-0000-000000000000'),
+                    date: '2026-05-20',
+                    description: null,
+                    otherAccountId: accSavings,
+                    otherAccountName: 'Savings',
+                },
+            }),
+            [ownSavingsBankAccount],
+            new Map(),
+            accountsById,
+            accCurrent,
+        );
+        expect(patch).toBeNull();
+    });
+});
+
+describe('findDeferredSiblings', () => {
+    const baSavings = asBankAccountId('b3333333-3333-3333-3333-333333333333');
+    const ibanCurrent = 'NL00BANK1111111111';
+    const ibanSavings = 'NL00BANK2222222222';
+
+    const ownCurrent: BankAccount = {
+        id: baCurrent,
+        type: 'Current',
+        iban: ibanCurrent,
+        accountNumber: null,
+        cardIdentifier: null,
+        fundingBankAccountId: null,
+        bic: null,
+        bankName: null,
+        accountHolderName: null,
+        currencyCode: 'EUR',
+        importerKey: null,
+        accountId: accCurrent,
+        counterpartyId: null,
+    };
+    const ownSavings: BankAccount = {
+        ...ownCurrent,
+        id: baSavings,
+        type: 'Savings',
+        iban: ibanSavings,
+        accountId: accSavings,
+    };
+    const bankAccounts = [ownCurrent, ownSavings];
+
+    const outgoing = bt({
+        id: asBankTransactionId('bt000001-0000-0000-0000-000000000000'),
+        bankAccountId: baCurrent,
+        bookingDate: '2026-05-20',
+        money: { amount: -25_000, currencyCode: 'EUR' },
+        counterpartyAccountNumber: ibanSavings,
+    });
+    const incoming = bt({
+        id: asBankTransactionId('bt000002-0000-0000-0000-000000000000'),
+        bankAccountId: baSavings,
+        bookingDate: '2026-05-21',
+        money: { amount: 25_000, currencyCode: 'EUR' },
+        counterpartyAccountNumber: ibanCurrent,
+    });
+
+    it('defers the later leg when both sides of one transfer are in the batch', () => {
+        expect([...findDeferredSiblings([outgoing, incoming], bankAccounts)]).toEqual([
+            incoming.id,
+        ]);
+    });
+
+    it('defers the later leg regardless of list order', () => {
+        expect([...findDeferredSiblings([incoming, outgoing], bankAccounts)]).toEqual([
+            incoming.id,
+        ]);
+    });
+
+    it('defers nothing when only one leg is in the batch', () => {
+        expect(findDeferredSiblings([outgoing], bankAccounts).size).toBe(0);
+    });
+
+    it('defers nothing outside the attach date window', () => {
+        const late = { ...incoming, bookingDate: '2026-05-30' };
+        expect(findDeferredSiblings([outgoing, late], bankAccounts).size).toBe(0);
+    });
+
+    it('defers nothing when the amounts are not equal and opposite', () => {
+        const other = { ...incoming, money: { amount: 25_001, currencyCode: 'EUR' } };
+        expect(findDeferredSiblings([outgoing, other], bankAccounts).size).toBe(0);
+    });
+
+    it('defers nothing when the rows do not point at each other', () => {
+        const elsewhere = { ...incoming, counterpartyAccountNumber: 'NL00BANK9999999999' };
+        expect(findDeferredSiblings([outgoing, elsewhere], bankAccounts).size).toBe(0);
+    });
+
+    it('pairs each leg once, leaving a third unmatched row alone', () => {
+        const third = {
+            ...incoming,
+            id: asBankTransactionId('bt000003-0000-0000-0000-000000000000'),
+            bookingDate: '2026-05-22',
+        };
+        const deferred = findDeferredSiblings([outgoing, incoming, third], bankAccounts);
+        expect([...deferred]).toEqual([incoming.id]);
     });
 });
 
@@ -969,5 +1080,26 @@ describe('runAttachMatches', () => {
         expect(summary).toEqual({ attached: 2, failed: 1 });
         expect(results.get(id2)).toEqual({ ok: false, error: 'Already attached' });
         expect(results.get(id3)).toEqual({ ok: true });
+    });
+
+    it('reports progress per row', async () => {
+        const seen: [number, number][] = [];
+        await runAttachMatches(
+            [
+                { id: id1, journalEntryId: je },
+                { id: id2, journalEntryId: je },
+            ],
+            {
+                attach: () => Promise.resolve(),
+                onProgress: (done, total) => {
+                    seen.push([done, total]);
+                },
+            },
+        );
+        expect(seen).toEqual([
+            [0, 2],
+            [1, 2],
+            [2, 2],
+        ]);
     });
 });

@@ -13,7 +13,6 @@ import { t } from '@lingui/core/macro';
 import type { components } from '../lib/api-types.gen';
 import type { AccountId, CounterpartyId, LoanPartId } from '../lib/domain';
 import { parseMoney } from '../lib/money';
-import type { BankAccount } from '../api/bankAccounts';
 import type { SuggestedCounterAccount } from '../api/counterparties';
 import type { LoanProposal } from '../api/loans';
 

@@ -77,6 +77,10 @@ msgstr "{0} · {1} 的利息"
 msgid "{0} (new)"
 msgstr "{0}（新增）"
 
+#. placeholder {0}: matched.toString()
+msgid "{0} already match an entry"
+msgstr "{0} 筆已對應到分錄"
+
 #. placeholder {0}: summary.attached.toString()
 #. placeholder {1}: summary.failed.toString()
 msgid "{0} attached, {1} failed."
@@ -121,6 +125,10 @@ msgstr "已出現 {0} 次"
 msgid "{0} selected"
 msgstr "已選取 {0} 筆"
 
+#. placeholder {0}: attachableCount.toString()
+msgid "{0} selected rows attach to the journal entry each one matches. You can detach a row afterwards."
+msgstr "{0} 筆選取的列將附加到各自對應的分錄。之後仍可取消附加。"
+
 #. placeholder {0}: pending.toString()
 msgid "{0} still loading"
 msgstr "{0} 筆仍在載入中"
@@ -129,6 +137,10 @@ msgstr "{0} 筆仍在載入中"
 #. placeholder {1}: readyCount.toString()
 msgid "{0} unsaved · {1} ready"
 msgstr "{0} 筆未儲存 · {1} 筆就緒"
+
+#. placeholder {0}: deferred.size.toString()
+msgid "{0} wait for the other leg to save"
+msgstr "{0} 筆等待另一邊儲存"
 
 #. placeholder {0}: Math.abs(percent)
 msgid "{0}% vs Last month"
@@ -386,6 +398,9 @@ msgstr "最多 200 個字元"
 
 msgid "Attach"
 msgstr "附加"
+
+msgid "Attach matched rows?"
+msgstr "附加已對應的列？"
 
 msgid "Attach matches"
 msgstr "附加相符項目"
@@ -1806,6 +1821,9 @@ msgstr "或向下捲動以建立新的日記帳分錄。"
 msgid "Other"
 msgstr "其他"
 
+msgid "Other leg selected · attach this row after saving"
+msgstr "已選取另一邊 · 儲存後再附加此列"
+
 msgid "Others"
 msgstr "其他"
 
@@ -2448,6 +2466,9 @@ msgstr "檢視日記帳分錄"
 
 msgid "vs last month"
 msgstr "與上個月相比"
+
+msgid "waiting"
+msgstr "等待中"
 
 msgid "We'll suggest recurring items as your history grows."
 msgstr "隨著你歷史紀錄的增加，我們會建議你可能有哪些經常性支出項目。"

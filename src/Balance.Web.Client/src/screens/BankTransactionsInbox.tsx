@@ -632,12 +632,17 @@ function InboxEditorReady({
         overrides,
         dismissDrafts,
         rowErrors,
+        deferredIds,
         counterpartyItems,
         bankAccountsById,
         dirtyCount,
         selectionCount,
         bulkDismissOpen,
         setBulkDismissOpen,
+        attachableCount,
+        attachMatchesOpen,
+        setAttachMatchesOpen,
+        confirmAttachMatches,
         discardOpen,
         setDiscardOpen,
         blocker,
@@ -699,7 +704,14 @@ function InboxEditorReady({
                     // would go stale without invalidating the cache here. Every row is
                     // re-rendered on invalidation; the memoized InboxRow bails out for
                     // the rows whose own props didn't change.
-                    dependencies={[prefillByBt, overrides, dismissDrafts, rowErrors, saving]}
+                    dependencies={[
+                        prefillByBt,
+                        overrides,
+                        dismissDrafts,
+                        rowErrors,
+                        deferredIds,
+                        saving,
+                    ]}
                 >
                     {bt => (
                         <InboxRow
@@ -709,6 +721,7 @@ function InboxEditorReady({
                             override={overrides.get(bt.id)}
                             dismissDraft={dismissDrafts.get(bt.id) ?? null}
                             error={rowErrors.get(bt.id) ?? null}
+                            deferred={deferredIds.has(bt.id)}
                             counterpartyItems={counterpartyItems}
 
                             catalog={catalog}
@@ -768,6 +781,20 @@ function InboxEditorReady({
                 }
                 confirmLabel={t`Discard`}
                 variant="destructive"
+            />
+
+            <ConfirmDialog
+                open={attachMatchesOpen}
+                onClose={() => {
+                    setAttachMatchesOpen(false);
+                }}
+                onConfirm={() => {
+                    setAttachMatchesOpen(false);
+                    confirmAttachMatches();
+                }}
+                title={t`Attach matched rows?`}
+                message={t`${attachableCount.toString()} selected rows attach to the journal entry each one matches. You can detach a row afterwards.`}
+                confirmLabel={t`Attach`}
             />
 
             {blocker.status === 'blocked' && (
@@ -1040,6 +1067,7 @@ const InboxRow = memo(function InboxRow({
     override,
     dismissDraft,
     error,
+    deferred,
     counterpartyItems,
     catalog,
     saving,
@@ -1053,6 +1081,7 @@ const InboxRow = memo(function InboxRow({
     override: Partial<RowDraft> | undefined;
     dismissDraft: string | null;
     error: string | null;
+    deferred: boolean;
     counterpartyItems: ComboBoxItem<CounterpartyId | null>[];
     catalog: CurrencyCatalog;
     saving: boolean;
@@ -1061,7 +1090,7 @@ const InboxRow = memo(function InboxRow({
     onDismiss: (bt: BankTransaction) => void;
 }) {
     const draft = useMemo(() => ({ ...prefill, ...override }), [prefill, override]);
-    const status = rowStatus(draft);
+    const status = rowStatus(draft, deferred);
     const willDismiss = dismissDraft !== null;
     const pristine = !willDismiss && (override === undefined || isPristine(draft, prefill));
     const patchRow = (patch: Partial<RowDraft>) => {
@@ -1109,6 +1138,7 @@ const InboxRow = memo(function InboxRow({
                 {bankTransaction.matchingJournalEntry && (
                     <AttachHintBadge hint={bankTransaction.matchingJournalEntry} />
                 )}
+                {deferred && !bankTransaction.matchingJournalEntry && <DeferredSiblingBadge />}
                 {bankTransaction.loanPaymentHint && (
                     <LoanPaymentHintBadge
                         bankTransactionId={bankTransaction.id}
@@ -1166,9 +1196,27 @@ function StatusIndicator({ status }: { status: RowStatus }) {
             </span>
         );
     }
+    if (status === 'deferred') {
+        return (
+            <span className="text-xs text-fg-3 tabular-nums inline-flex items-center gap-1">
+                <span aria-hidden>●</span> <Trans>waiting</Trans>
+            </span>
+        );
+    }
     return (
         <span className="text-xs text-fg-3 tabular-nums inline-flex items-center gap-1">
             <span aria-hidden>—</span>
+        </span>
+    );
+}
+
+/** The other leg of this self-transfer is in the same batch and will create
+ *  the entry; this row attaches to it afterwards. */
+function DeferredSiblingBadge() {
+    return (
+        <span className="text-xs text-fg-3 mt-1 inline-flex items-center gap-1 min-w-0">
+            <Icon name="link" size={11} strokeWidth={2} className="shrink-0" />
+            <Trans>Other leg selected · attach this row after saving</Trans>
         </span>
     );
 }
