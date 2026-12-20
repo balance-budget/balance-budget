@@ -13,38 +13,35 @@ internal sealed class BankAccountConfiguration : IEntityTypeConfiguration<BankAc
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        builder.ToTable(
-            "BankAccounts",
-            t =>
-            {
-                t.HasCheckConstraint(
-                    "CK_BankAccounts_OwnershipXor",
-                    "(\"AccountId\" IS NULL) <> (\"CounterpartyId\" IS NULL)"
-                );
-                t.HasCheckConstraint(
-                    "CK_BankAccounts_IdentifierByType",
-                    "(\"Type\" = 'Current' AND \"Iban\" IS NOT NULL)"
-                        + " OR (\"Type\" = 'Savings' AND (\"Iban\" IS NOT NULL OR \"AccountNumber\" IS NOT NULL))"
-                        + " OR (\"Type\" = 'Card' AND \"CardIdentifier\" IS NOT NULL)"
-                );
-                t.HasCheckConstraint(
-                    "CK_BankAccounts_CardOwnedOnly",
-                    "\"Type\" <> 'Card' OR \"AccountId\" IS NOT NULL"
-                );
-                t.HasCheckConstraint(
-                    "CK_BankAccounts_CurrencyRequiredWhenOwned",
-                    "\"AccountId\" IS NULL OR \"CurrencyCode\" IS NOT NULL"
-                );
-                // A Funding account is only meaningful for a Card, and nothing settles against
-                // itself (ADR 0038). The referenced row being a Current account you own is
-                // enforced in the service layer, which can report it as a validation error.
-                t.HasCheckConstraint(
-                    "CK_BankAccounts_FundingCardOnly",
-                    "\"FundingBankAccountId\" IS NULL"
-                        + " OR (\"Type\" = 'Card' AND \"FundingBankAccountId\" <> \"Id\")"
-                );
-            }
-        );
+        builder.ToTable("BankAccounts", t =>
+        {
+            t.HasCheckConstraint(
+                "CK_BankAccounts_OwnershipXor",
+                "(\"AccountId\" IS NULL) <> (\"CounterpartyId\" IS NULL)"
+            );
+            t.HasCheckConstraint(
+                "CK_BankAccounts_IdentifierByType",
+                "(\"Type\" = 'Current' AND \"Iban\" IS NOT NULL)"
+                    + " OR (\"Type\" = 'Savings' AND (\"Iban\" IS NOT NULL OR \"AccountNumber\" IS NOT NULL))"
+                    + " OR (\"Type\" = 'Card' AND \"CardIdentifier\" IS NOT NULL)"
+            );
+            t.HasCheckConstraint(
+                "CK_BankAccounts_CardOwnedOnly",
+                "\"Type\" <> 'Card' OR \"AccountId\" IS NOT NULL"
+            );
+            t.HasCheckConstraint(
+                "CK_BankAccounts_CurrencyRequiredWhenOwned",
+                "\"AccountId\" IS NULL OR \"CurrencyCode\" IS NOT NULL"
+            );
+            // A Funding account is only meaningful for a Card, and nothing settles against
+            // itself (ADR 0038). The referenced row being a Current account you own is
+            // enforced in the service layer, which can report it as a validation error.
+            t.HasCheckConstraint(
+                "CK_BankAccounts_FundingCardOnly",
+                "\"FundingBankAccountId\" IS NULL"
+                    + " OR (\"Type\" = 'Card' AND \"FundingBankAccountId\" <> \"Id\")"
+            );
+        });
 
         builder.HasKey(b => b.Id);
 

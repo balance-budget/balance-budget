@@ -32,17 +32,16 @@ internal sealed class OpenApiSchemaTests : EndpointsTestsBase
     public async Task Patch_account_endpoint_references_per_target_schema()
     {
         var document = await GetOpenApiDocumentAsync();
-        var schemaRef =
-            document
-                .RootElement.GetProperty("paths")
-                .GetProperty("/api/accounts/{id}")
-                .GetProperty("patch")
-                .GetProperty("requestBody")
-                .GetProperty("content")
-                .GetProperty("application/json-patch+json")
-                .GetProperty("schema")
-                .GetProperty("$ref")
-                .GetString()
+        var schemaRef = document
+            .RootElement.GetProperty("paths")
+            .GetProperty("/api/accounts/{id}")
+            .GetProperty("patch")
+            .GetProperty("requestBody")
+            .GetProperty("content")
+            .GetProperty("application/json-patch+json")
+            .GetProperty("schema")
+            .GetProperty("$ref")
+            .GetString()
             ?? string.Empty;
 
         await Assert

@@ -356,10 +356,10 @@ internal sealed class AccountService : IAccountService
         var nodes = await LoadNodesAsync(cancellationToken);
         var ids = AccountTree.DescendantsAndSelf(nodes, id).ToList();
         return await _dbContext
-                .JournalLines.AsNoTracking()
-                .Where(l => ids.Contains(l.AccountId))
-                .Select(l => (long?)l.Amount)
-                .SumAsync(cancellationToken)
+            .JournalLines.AsNoTracking()
+            .Where(l => ids.Contains(l.AccountId))
+            .Select(l => (long?)l.Amount)
+            .SumAsync(cancellationToken)
             ?? 0L;
     }
 

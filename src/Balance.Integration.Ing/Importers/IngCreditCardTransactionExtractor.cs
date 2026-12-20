@@ -182,10 +182,9 @@ internal sealed class IngCreditCardTransactionExtractor : IBankTransactionExtrac
         // Overeenkomstnummer in the CSV filename, which resolves against a card whose
         // AccountNumber records it. The filename stays a fallback, never an authority: preferring
         // it would strand cards that have no AccountNumber set.
-        var anchor =
-            statement
-                .Rows.Select(row => Normalize(row.CardNumber))
-                .FirstOrDefault(c => c.Length > 0)
+        var anchor = statement
+            .Rows.Select(row => Normalize(row.CardNumber))
+            .FirstOrDefault(c => c.Length > 0)
             ?? IngAnchor.FromCreditCardFilename(file.FileName);
 
         return string.IsNullOrEmpty(anchor) ? null : new ImportIdentity(Key, SupportedType, anchor);

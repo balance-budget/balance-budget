@@ -39,46 +39,39 @@ internal static class ServiceCollectionAuthExtensions
                 options.DefaultAuthenticateScheme = AuthSchemes.Selector;
                 options.DefaultChallengeScheme = AuthSchemes.Selector;
             })
-            .AddPolicyScheme(
-                AuthSchemes.Selector,
-                "Selector",
-                policy =>
+            .AddPolicyScheme(AuthSchemes.Selector, "Selector", policy =>
+            {
+                policy.ForwardDefaultSelector = static context =>
                 {
-                    policy.ForwardDefaultSelector = static context =>
+                    if (
+                        context.Request.Headers.TryGetValue("Authorization", out var header)
+                        && header.ToString() is { } value
+                        && value.StartsWith("Bearer ", StringComparison.Ordinal)
+                        && value
+                            .AsSpan(7)
+                            .TrimStart()
+                            .StartsWith(AuthSchemes.ApiTokenPrefix, StringComparison.Ordinal)
+                    )
                     {
-                        if (
-                            context.Request.Headers.TryGetValue("Authorization", out var header)
-                            && header.ToString() is { } value
-                            && value.StartsWith("Bearer ", StringComparison.Ordinal)
-                            && value
-                                .AsSpan(7)
-                                .TrimStart()
-                                .StartsWith(AuthSchemes.ApiTokenPrefix, StringComparison.Ordinal)
-                        )
-                        {
-                            return AuthSchemes.ApiToken;
-                        }
-                        return IdentityConstants.ApplicationScheme;
-                    };
-                }
-            )
-            .AddCookie(
-                IdentityConstants.ApplicationScheme,
-                cookie =>
-                {
-                    cookie.Cookie.Name = AuthSchemes.CookieName;
-                    cookie.Cookie.HttpOnly = true;
-                    cookie.Cookie.SameSite = SameSiteMode.Strict;
-                    // Secure in production (ADR 0016); SameAsRequest in dev so the plain-HTTP
-                    // localhost host still sets the cookie.
-                    cookie.Cookie.SecurePolicy = environment.IsProduction()
-                        ? CookieSecurePolicy.Always
-                        : CookieSecurePolicy.SameAsRequest;
-                    cookie.ExpireTimeSpan = TimeSpan.FromDays(30);
-                    cookie.SlidingExpiration = true;
-                    cookie.Events = CookieAuthenticationEvents();
-                }
-            )
+                        return AuthSchemes.ApiToken;
+                    }
+                    return IdentityConstants.ApplicationScheme;
+                };
+            })
+            .AddCookie(IdentityConstants.ApplicationScheme, cookie =>
+            {
+                cookie.Cookie.Name = AuthSchemes.CookieName;
+                cookie.Cookie.HttpOnly = true;
+                cookie.Cookie.SameSite = SameSiteMode.Strict;
+                // Secure in production (ADR 0016); SameAsRequest in dev so the plain-HTTP
+                // localhost host still sets the cookie.
+                cookie.Cookie.SecurePolicy = environment.IsProduction()
+                    ? CookieSecurePolicy.Always
+                    : CookieSecurePolicy.SameAsRequest;
+                cookie.ExpireTimeSpan = TimeSpan.FromDays(30);
+                cookie.SlidingExpiration = true;
+                cookie.Events = CookieAuthenticationEvents();
+            })
             .AddScheme<AuthenticationSchemeOptions, ApiTokenAuthenticationHandler>(
                 AuthSchemes.ApiToken,
                 _ => { }

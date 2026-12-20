@@ -12,18 +12,15 @@ internal sealed class BankTransactionConfiguration : IEntityTypeConfiguration<Ba
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        builder.ToTable(
-            "BankTransactions",
-            t =>
-            {
-                t.HasCheckConstraint("CK_BankTransactions_Amount_NonZero", "\"Amount\" <> 0");
-                t.HasCheckConstraint(
-                    "CK_BankTransactions_Dismissed_Pair",
-                    "(\"DismissedAt\" IS NULL AND \"DismissedReason\" IS NULL) "
-                        + "OR (\"DismissedAt\" IS NOT NULL AND \"DismissedReason\" IS NOT NULL)"
-                );
-            }
-        );
+        builder.ToTable("BankTransactions", t =>
+        {
+            t.HasCheckConstraint("CK_BankTransactions_Amount_NonZero", "\"Amount\" <> 0");
+            t.HasCheckConstraint(
+                "CK_BankTransactions_Dismissed_Pair",
+                "(\"DismissedAt\" IS NULL AND \"DismissedReason\" IS NULL) "
+                    + "OR (\"DismissedAt\" IS NOT NULL AND \"DismissedReason\" IS NOT NULL)"
+            );
+        });
 
         builder.HasKey(b => b.Id);
 

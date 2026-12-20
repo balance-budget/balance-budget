@@ -604,8 +604,8 @@ internal sealed class ConstructionDepositTests : EndpointsTestsBase
                 .CreateAsyncScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<BalanceDbContext>();
             return await dbContext
-                    .JournalLines.Where(l => l.AccountId == DepositAccountId)
-                    .SumAsync(l => (long?)l.Amount, cancellationToken)
+                .JournalLines.Where(l => l.AccountId == DepositAccountId)
+                .SumAsync(l => (long?)l.Amount, cancellationToken)
                 ?? 0L;
         }
 

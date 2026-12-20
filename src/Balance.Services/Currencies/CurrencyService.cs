@@ -28,23 +28,19 @@ internal sealed class CurrencyService : ICurrencyService
         // Cache only the rarely-changing base rows (code/name/scale/symbol). Usage counts depend on
         // Accounts/BankAccounts, which mutate far more often than the currency catalog, so they are
         // computed fresh on every call and overlaid — never cached, to keep the delete guard honest.
-        var cached =
-            await _cache.GetOrCreateAsync(
-                ListCacheKey,
-                async entry =>
-                {
-                    entry.AbsoluteExpirationRelativeToNow = CacheTtl;
-                    var currencies = await _dbContext
-                        .Currencies.AsNoTracking()
-                        .OrderBy(c => c.Code)
-                        .ToListAsync(cancellationToken);
-                    IReadOnlyList<CurrencyOutput> outputs =
-                    [
-                        .. currencies.Select(CurrencyOutput.FromEntity),
-                    ];
-                    return outputs;
-                }
-            ) ?? [];
+        var cached = await _cache.GetOrCreateAsync(ListCacheKey, async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = CacheTtl;
+            var currencies = await _dbContext
+                .Currencies.AsNoTracking()
+                .OrderBy(c => c.Code)
+                .ToListAsync(cancellationToken);
+            IReadOnlyList<CurrencyOutput> outputs =
+            [
+                .. currencies.Select(CurrencyOutput.FromEntity),
+            ];
+            return outputs;
+        }) ?? [];
 
         var accountCounts = await _dbContext
             .Accounts.AsNoTracking()
@@ -78,17 +74,14 @@ internal sealed class CurrencyService : ICurrencyService
         CancellationToken cancellationToken
     )
     {
-        var output = await _cache.GetOrCreateAsync(
-            CacheKey(code),
-            async entry =>
-            {
-                entry.AbsoluteExpirationRelativeToNow = CacheTtl;
-                var currency = await _dbContext
-                    .Currencies.AsNoTracking()
-                    .FirstOrDefaultAsync(c => c.Code == code, cancellationToken);
-                return currency is null ? null : CurrencyOutput.FromEntity(currency);
-            }
-        );
+        var output = await _cache.GetOrCreateAsync(CacheKey(code), async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = CacheTtl;
+            var currency = await _dbContext
+                .Currencies.AsNoTracking()
+                .FirstOrDefaultAsync(c => c.Code == code, cancellationToken);
+            return currency is null ? null : CurrencyOutput.FromEntity(currency);
+        });
         return output is null ? new NotFoundError("Currency", code.Value) : output;
     }
 

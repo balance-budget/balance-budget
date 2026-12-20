@@ -12,16 +12,13 @@ internal sealed class BankTransactionMetadataValueConfiguration
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        builder.ToTable(
-            "BankTransactionMetadataValues",
-            t =>
-            {
-                t.HasCheckConstraint(
-                    "CK_BankTransactionMetadataValues_Value_Exactly_One",
-                    "(\"StringValue\" IS NULL) <> (\"IntegerValue\" IS NULL)"
-                );
-            }
-        );
+        builder.ToTable("BankTransactionMetadataValues", t =>
+        {
+            t.HasCheckConstraint(
+                "CK_BankTransactionMetadataValues_Value_Exactly_One",
+                "(\"StringValue\" IS NULL) <> (\"IntegerValue\" IS NULL)"
+            );
+        });
 
         builder.HasKey(v => new { v.BankTransactionId, v.KeyId });
 

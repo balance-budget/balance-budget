@@ -334,180 +334,146 @@ internal static class DevelopmentSeedData
                 // something to point at — at its net amount, the figure the bank actually charges.
                 if (m > 0)
                 {
-                    OnDay(
-                        monthStart,
-                        1,
-                        d =>
-                            LoanPayment(
-                                checkingBank,
-                                checking,
-                                lender,
-                                lenderIban,
-                                d,
-                                depositInterest,
-                                depositOffset,
-                                new LoanLineSpec(part1, mortgagePart1.Id, part1Principal),
-                                new LoanLineSpec(part1, mortgageInterest.Id, part1Interest),
-                                new LoanLineSpec(part2, mortgageInterest.Id, part2Interest)
-                            )
+                    OnDay(monthStart, 1, d =>
+                        LoanPayment(
+                            checkingBank,
+                            checking,
+                            lender,
+                            lenderIban,
+                            d,
+                            depositInterest,
+                            depositOffset,
+                            new LoanLineSpec(part1, mortgagePart1.Id, part1Principal),
+                            new LoanLineSpec(part1, mortgageInterest.Id, part1Interest),
+                            new LoanLineSpec(part2, mortgageInterest.Id, part2Interest)
+                        )
                     );
                 }
                 else
                 {
-                    OnDay(
-                        monthStart,
-                        1,
-                        d =>
-                            Inbox(
-                                checkingBank,
-                                d,
-                                -(grossTotal - depositOffset),
-                                "Mortgage payment",
-                                lender.Name,
-                                lenderIban
-                            )
+                    OnDay(monthStart, 1, d =>
+                        Inbox(
+                            checkingBank,
+                            d,
+                            -(grossTotal - depositOffset),
+                            "Mortgage payment",
+                            lender.Name,
+                            lenderIban
+                        )
                     );
                 }
 
                 foreach (var s in monthly)
-                    OnDay(
-                        monthStart,
-                        s.Day,
-                        d =>
-                            Categorized(
-                                checkingBank,
-                                checking,
-                                s.Contra,
-                                s.Counterparty,
-                                s.Amount,
-                                s.Description,
-                                d
-                            )
+                    OnDay(monthStart, s.Day, d =>
+                        Categorized(
+                            checkingBank,
+                            checking,
+                            s.Contra,
+                            s.Counterparty,
+                            s.Amount,
+                            s.Description,
+                            d
+                        )
                     );
 
                 foreach (var p in periodic)
                     if (p.When(monthStart.Month))
-                        OnDay(
-                            monthStart,
-                            p.Day,
-                            d =>
-                                Categorized(
-                                    checkingBank,
-                                    checking,
-                                    p.Contra,
-                                    p.Counterparty,
-                                    p.Amount,
-                                    p.Description,
-                                    d
-                                )
+                        OnDay(monthStart, p.Day, d =>
+                            Categorized(
+                                checkingBank,
+                                checking,
+                                p.Contra,
+                                p.Counterparty,
+                                p.Amount,
+                                p.Description,
+                                d
+                            )
                         );
 
                 // Revolving credit card: a purchase on the card (no bank import) and its repayment
                 // from checking, so the card balance oscillates around zero across the month.
-                OnDay(
-                    monthStart,
-                    15,
-                    d => Cash(shopping, creditCard, onlineStore, 3_900, "Card purchase", d)
+                OnDay(monthStart, 15, d =>
+                    Cash(shopping, creditCard, onlineStore, 3_900, "Card purchase", d)
                 );
-                OnDay(
-                    monthStart,
-                    27,
-                    d =>
-                        Categorized(
-                            checkingBank,
-                            checking,
-                            creditCard,
-                            creditCardCo,
-                            -3_900,
-                            "Credit card payment",
-                            d
-                        )
+                OnDay(monthStart, 27, d =>
+                    Categorized(
+                        checkingBank,
+                        checking,
+                        creditCard,
+                        creditCardCo,
+                        -3_900,
+                        "Credit card payment",
+                        d
+                    )
                 );
 
                 // Cash entry: a real posting with no imported BankTransaction — stays Uncleared.
-                OnDay(
-                    monthStart,
-                    17,
-                    d => Cash(checking, publicTransport, transitCo, -1_990, "Train ticket", d)
+                OnDay(monthStart, 17, d =>
+                    Cash(checking, publicTransport, transitCo, -1_990, "Train ticket", d)
                 );
 
                 // Income, attached on import (debit-positive on the asset side). Sized to roughly
                 // cover checking's committed monthly outflows — mortgage, the savings sweep,
                 // investing and the recurring bills — so the lean checking balance holds steady
                 // month to month; the lumpy annual costs are funded from Savings instead.
-                OnDay(
-                    monthStart,
-                    25,
-                    d =>
-                        Categorized(
-                            checkingBank,
-                            checking,
-                            salary,
-                            employer,
-                            315_000,
-                            "Monthly salary",
-                            d,
-                            reconciled
-                        )
+                OnDay(monthStart, 25, d =>
+                    Categorized(
+                        checkingBank,
+                        checking,
+                        salary,
+                        employer,
+                        315_000,
+                        "Monthly salary",
+                        d,
+                        reconciled
+                    )
                 );
 
                 // Self-transfer: both sibling bank rows present, both legs Cleared.
-                OnDay(
-                    monthStart,
-                    28,
-                    d => SelfTransfer(checkingBank, checking, savingsBank, savings, 100_000, d)
+                OnDay(monthStart, 28, d =>
+                    SelfTransfer(checkingBank, checking, savingsBank, savings, 100_000, d)
                 );
 
                 // Each July a top-up the other way — Savings → Checking — funds the summer holiday,
                 // so the lean checking balance does not crater the month the holiday lands.
                 if (monthStart.Month == 7)
-                    OnDay(
-                        monthStart,
-                        1,
-                        d =>
-                            SelfTransfer(
-                                savingsBank,
-                                savings,
-                                checkingBank,
-                                checking,
-                                180_000,
-                                d,
-                                "Transfer to checking",
-                                "Holiday fund"
-                            )
+                    OnDay(monthStart, 1, d =>
+                        SelfTransfer(
+                            savingsBank,
+                            savings,
+                            checkingBank,
+                            checking,
+                            180_000,
+                            d,
+                            "Transfer to checking",
+                            "Holiday fund"
+                        )
                     );
 
                 // Quarterly savings interest — a cash posting on the savings side.
                 if (monthStart.Month % 3 == 0)
-                    OnDay(
-                        monthStart,
-                        2,
-                        d => Cash(savings, interest, null, 250, "Savings interest", d)
+                    OnDay(monthStart, 2, d =>
+                        Cash(savings, interest, null, 250, "Savings interest", d)
                     );
 
                 // Quarterly portfolio revaluation against Unrealized Gains — mostly growth with
                 // one losing quarter so both directions appear. Hand entries, no bank import.
                 if (monthStart.Month % 3 == 0)
-                    OnDay(
-                        monthStart,
-                        30,
-                        d =>
-                            Cash(
-                                investments,
-                                unrealizedGains,
-                                null,
-                                PortfolioRevaluation(monthStart.Month),
-                                "Portfolio revaluation",
-                                d
-                            )
+                    OnDay(monthStart, 30, d =>
+                        Cash(
+                            investments,
+                            unrealizedGains,
+                            null,
+                            PortfolioRevaluation(monthStart.Month),
+                            "Portfolio revaluation",
+                            d
+                        )
                     );
 
                 // Annual WOZ-style home revaluation — once a year, like the municipal assessment.
                 if (monthStart.Month == 2)
-                    OnDay(
-                        monthStart,
-                        20,
-                        d => Cash(home, unrealizedGains, null, 1_200_000, "WOZ revaluation", d)
+                    OnDay(monthStart, 20, d =>
+                        Cash(home, unrealizedGains, null, 1_200_000, "WOZ revaluation", d)
                     );
 
                 // Construction deposit draws (ADR-0026): the lender pays a contractor directly as
@@ -516,18 +482,15 @@ internal static class DevelopmentSeedData
                 // deposit from €40,000 to €13,000, so the deposit-interest offset shrinks with it.
                 if (m is 9 or 6 or 3)
                 {
-                    OnDay(
-                        monthStart,
-                        9,
-                        d =>
-                            Cash(
-                                home,
-                                constructionDeposit,
-                                null,
-                                900_000,
-                                "Construction deposit draw",
-                                d
-                            )
+                    OnDay(monthStart, 9, d =>
+                        Cash(
+                            home,
+                            constructionDeposit,
+                            null,
+                            900_000,
+                            "Construction deposit draw",
+                            d
+                        )
                     );
                     depositBalance -= 900_000;
                 }

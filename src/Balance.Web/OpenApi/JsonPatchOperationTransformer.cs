@@ -54,8 +54,7 @@ internal sealed class JsonPatchOperationTransformer : IOpenApiOperationTransform
             return;
 
         var components = document.Components ?? (document.Components = new OpenApiComponents());
-        var schemas =
-            components.Schemas
+        var schemas = components.Schemas
             ?? (
                 components.Schemas = new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal)
             );
@@ -82,8 +81,7 @@ internal sealed class JsonPatchOperationTransformer : IOpenApiOperationTransform
             .Where(p => p.CanWrite && p.GetCustomAttribute<JsonIgnoreAttribute>() is null)
             .Select(p =>
             {
-                var name =
-                    p.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name
+                var name = p.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name
                     ?? JsonNamingPolicy.CamelCase.ConvertName(p.Name);
                 return "/" + name;
             })

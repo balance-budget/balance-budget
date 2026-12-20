@@ -20,14 +20,12 @@ internal sealed class IngNoteParser : IIngNoteParser
         (["Pasvolgnr", "Card sequence no."], (n, v) => n.CardSequence = CardSequence.TryParse(v)),
         (["Transactie", "Transaction"], (n, v) => n.Transaction = v),
         (["Term"], (n, v) => n.Term = v),
-        (
-            ["Valuta", "Currency"],
-            (n, v) => n.ForeignCurrencyAmount = CurrencyAmount.TryParse(v, Culture)
+        (["Valuta", "Currency"], (n, v) =>
+            n.ForeignCurrencyAmount = CurrencyAmount.TryParse(v, Culture)
         ),
         (["Koers", "Rate"], SetForeignCurrencyRate),
-        (
-            ["Opslag", "Mark-up"],
-            (n, v) => n.ForeignCurrencyMarkUp = CurrencyAmount.TryParse(v, Culture)
+        (["Opslag", "Mark-up"], (n, v) =>
+            n.ForeignCurrencyMarkUp = CurrencyAmount.TryParse(v, Culture)
         ),
         (["Kosten", "Fee"], (n, v) => n.ForeignCurrencyFee = CurrencyAmount.TryParse(v, Culture)),
         (["Valutadatum", "Value date"], SetValueDate),

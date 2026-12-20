@@ -741,10 +741,9 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
 
             // The counter-side name for the hint: the loan interest/principal line (attributed)
             // best names the payment; fall back to any other line.
-            var counterLine =
-                candidate.Lines.FirstOrDefault(l =>
-                    l.Id != l1.Id && accounts.ContainsKey(l.AccountId)
-                ) ?? candidate.Lines.FirstOrDefault(l => l.Id != l1.Id);
+            var counterLine = candidate.Lines.FirstOrDefault(l =>
+                l.Id != l1.Id && accounts.ContainsKey(l.AccountId)
+            ) ?? candidate.Lines.FirstOrDefault(l => l.Id != l1.Id);
             if (counterLine is null)
                 continue;
 

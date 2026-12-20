@@ -24,9 +24,8 @@ internal static class DbContextOptionsBuilderExtensions
                 )
                 .UseBulkInsertSqlite(),
             DatabaseProvider.Postgres => builder
-                .UseNpgsql(
-                    DisablePostgresGssEncryption(options.ConnectionString),
-                    x => x.MigrationsAssembly("Balance.Data.PostgreSql")
+                .UseNpgsql(DisablePostgresGssEncryption(options.ConnectionString), x =>
+                    x.MigrationsAssembly("Balance.Data.PostgreSql")
                 )
                 .UseBulkInsertPostgreSql(),
             _ => throw new UnreachableException($"Unknown DatabaseProvider '{options.Provider}'."),

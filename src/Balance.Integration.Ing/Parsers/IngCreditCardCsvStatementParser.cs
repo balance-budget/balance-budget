@@ -61,8 +61,7 @@ internal sealed class IngCreditCardCsvStatementParser : IIngCreditCardStatementP
     {
         ArgumentNullException.ThrowIfNull(source);
 
-        var dialect =
-            await DetectDialectAsync(source.Stream, cancellationToken)
+        var dialect = await DetectDialectAsync(source.Stream, cancellationToken)
             ?? throw new InvalidOperationException(
                 "This file does not carry an ING credit-card CSV header."
             );

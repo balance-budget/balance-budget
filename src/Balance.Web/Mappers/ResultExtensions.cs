@@ -50,9 +50,8 @@ internal static class ResultExtensions
         UnprocessableEntity<ProblemDetails>,
         ValidationProblem
     > ToCreated<T>(this Result<T> result, Func<T, string> locationFactory) =>
-        Map(
-            result,
-            value => TypedResults.Created(new Uri(locationFactory(value), UriKind.Relative), value)
+        Map(result, value =>
+            TypedResults.Created(new Uri(locationFactory(value), UriKind.Relative), value)
         );
 
     /// <summary>

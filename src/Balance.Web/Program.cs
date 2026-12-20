@@ -90,14 +90,11 @@ api.MapHealthChecks(
     .AllowAnonymous();
 
 api.MapOpenApi().AllowAnonymous();
-api.MapScalarApiReference(
-        "/docs",
-        options =>
-        {
-            options.WithOpenApiRoutePattern("/api/openapi/{documentName}.json");
-            options.WithTitle("Balance API");
-        }
-    )
+api.MapScalarApiReference("/docs", options =>
+    {
+        options.WithOpenApiRoutePattern("/api/openapi/{documentName}.json");
+        options.WithTitle("Balance API");
+    })
     .AllowAnonymous();
 
 api.MapAuth();

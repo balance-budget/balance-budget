@@ -36,8 +36,8 @@ internal static class ServiceCollectionExtensions
         {
             options.CustomizeProblemDetails = context =>
             {
-                context.ProblemDetails.Instance ??=
-                    Activity.Current?.Id ?? context.HttpContext.TraceIdentifier;
+                context.ProblemDetails.Instance ??= Activity.Current?.Id
+                    ?? context.HttpContext.TraceIdentifier;
                 if (context.ProblemDetails.Status is { } status)
                 {
                     context.ProblemDetails.Type ??= $"https://httpstatuses.com/{status}";

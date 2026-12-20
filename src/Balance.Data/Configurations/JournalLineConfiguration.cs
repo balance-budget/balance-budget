@@ -12,13 +12,10 @@ internal sealed class JournalLineConfiguration : IEntityTypeConfiguration<Journa
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        builder.ToTable(
-            "JournalLines",
-            t =>
-            {
-                t.HasCheckConstraint("CK_JournalLines_Amount_NonZero", "\"Amount\" <> 0");
-            }
-        );
+        builder.ToTable("JournalLines", t =>
+        {
+            t.HasCheckConstraint("CK_JournalLines_Amount_NonZero", "\"Amount\" <> 0");
+        });
 
         builder.HasKey(l => l.Id);
 

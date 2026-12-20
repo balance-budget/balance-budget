@@ -47,10 +47,11 @@ namespace Balance.Data.PostgreSql.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "PK_BankTransactionMetadataValues",
-                        x => new { x.BankTransactionId, x.KeyId }
-                    );
+                    table.PrimaryKey("PK_BankTransactionMetadataValues", x => new
+                    {
+                        x.BankTransactionId,
+                        x.KeyId,
+                    });
                     table.CheckConstraint(
                         "CK_BankTransactionMetadataValues_Value_Exactly_One",
                         "(\"StringValue\" IS NULL) <> (\"IntegerValue\" IS NULL)"

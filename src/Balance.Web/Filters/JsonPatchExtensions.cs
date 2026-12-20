@@ -23,17 +23,14 @@ internal static class JsonPatchExtensions
         ArgumentNullException.ThrowIfNull(snapshot);
 
         Dictionary<string, string[]>? applyErrors = null;
-        patch.ApplyTo(
-            snapshot,
-            error =>
-            {
-                applyErrors ??= new Dictionary<string, string[]>(StringComparer.Ordinal);
-                var path = error.Operation?.path ?? string.Empty;
-                applyErrors[path] = applyErrors.TryGetValue(path, out var existing)
-                    ? [.. existing, error.ErrorMessage]
-                    : [error.ErrorMessage];
-            }
-        );
+        patch.ApplyTo(snapshot, error =>
+        {
+            applyErrors ??= new Dictionary<string, string[]>(StringComparer.Ordinal);
+            var path = error.Operation?.path ?? string.Empty;
+            applyErrors[path] = applyErrors.TryGetValue(path, out var existing)
+                ? [.. existing, error.ErrorMessage]
+                : [error.ErrorMessage];
+        });
 
         if (applyErrors is not null)
         {

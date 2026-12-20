@@ -51,20 +51,17 @@ internal sealed class IngNotePrefixScanner<TNote>
         if (string.IsNullOrWhiteSpace(note))
             return null;
 
-        var leftover = _pattern.Replace(
-            note,
-            match =>
-            {
-                var prefix = match.Groups["prefix"].Value;
-                var value = Trim(match.Groups["value"].Value);
+        var leftover = _pattern.Replace(note, match =>
+        {
+            var prefix = match.Groups["prefix"].Value;
+            var value = Trim(match.Groups["value"].Value);
 
-                if (value.Length == 0 || !_setters.TryGetValue(prefix, out var setter))
-                    return string.Empty;
-
-                setter(target, value);
+            if (value.Length == 0 || !_setters.TryGetValue(prefix, out var setter))
                 return string.Empty;
-            }
-        );
+
+            setter(target, value);
+            return string.Empty;
+        });
 
         return string.IsNullOrWhiteSpace(leftover) ? null : Trim(leftover);
     }
