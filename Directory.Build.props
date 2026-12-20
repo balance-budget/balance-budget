@@ -13,5 +13,6 @@
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     <TargetFramework>net11.0</TargetFramework>
     <UseArtifactsOutput>true</UseArtifactsOutput>
+    <Features>$(Features);runtime-async=on</Features>
   </PropertyGroup>
 </Project>
