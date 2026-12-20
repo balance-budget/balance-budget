@@ -34,8 +34,8 @@
     <PackageVersion Include="Quartz" Version="4.10.0" />
     <PackageVersion Include="Scalar.AspNetCore" Version="3.6.0" />
     <PackageVersion Include="StronglyTypedId" Version="1.0.0-beta08" />
-    <PackageVersion Include="TUnit" Version="1.95.7" />
-    <PackageVersion Include="TUnit.AspNetCore" Version="1.95.7" />
-    <PackageVersion Include="TUnit.Mocks" Version="1.95.7" />
+    <PackageVersion Include="TUnit" Version="1.95.9" />
+    <PackageVersion Include="TUnit.AspNetCore" Version="1.95.9" />
+    <PackageVersion Include="TUnit.Mocks" Version="1.95.9" />
   </ItemGroup>
 </Project>
