@@ -31,11 +31,11 @@
     <PackageVersion Include="PdfPig" Version="0.1.16" />
     <PackageVersion Include="PhenX.EntityFrameworkCore.BulkInsert.PostgreSql" Version="0.6.0" />
     <PackageVersion Include="PhenX.EntityFrameworkCore.BulkInsert.Sqlite" Version="0.6.0" />
-    <PackageVersion Include="Quartz" Version="4.10.0" />
+    <PackageVersion Include="Quartz" Version="4.10.1" />
     <PackageVersion Include="Scalar.AspNetCore" Version="3.6.0" />
     <PackageVersion Include="StronglyTypedId" Version="1.0.0-beta08" />
-    <PackageVersion Include="TUnit" Version="1.95.9" />
-    <PackageVersion Include="TUnit.AspNetCore" Version="1.95.9" />
-    <PackageVersion Include="TUnit.Mocks" Version="1.95.9" />
+    <PackageVersion Include="TUnit" Version="1.95.10" />
+    <PackageVersion Include="TUnit.AspNetCore" Version="1.95.10" />
+    <PackageVersion Include="TUnit.Mocks" Version="1.95.10" />
   </ItemGroup>
 </Project>
