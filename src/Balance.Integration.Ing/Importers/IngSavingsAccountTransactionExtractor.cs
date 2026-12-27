@@ -1,6 +1,7 @@
 using Balance.Data.Entities;
 using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
+using Balance.Data.Helpers;
 using Balance.Integration.Ing.Contracts;
 using Balance.Integration.Ing.Helpers;
 using Balance.Integration.Ing.Models.BankAccount;
@@ -260,16 +261,10 @@ internal sealed class IngSavingsAccountTransactionExtractor : IBankTransactionEx
     }
 
     // ING savings statements quote the account number with separators (e.g. "D 595-90523");
-    // the current-account side emits the same number contiguous (e.g. "D59590523"). Strip
-    // spaces and dashes and uppercase so both forms compare equal — keeping the ADR 0012
-    // self-transfer Attach symmetric across the current- and savings-account imports.
+    // the current-account side emits the same number contiguous (e.g. "D59590523"). Both
+    // compare equal in canonical form.
     private static string NormalizeAccount(string? value) =>
-        value is null
-            ? string.Empty
-            : value
-                .Replace(" ", "", StringComparison.Ordinal)
-                .Replace("-", "", StringComparison.Ordinal)
-                .ToUpperInvariant();
+        BankAccountIdentifiers.Normalize(value) ?? string.Empty;
 
     private static string? NullIfBlank(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value;

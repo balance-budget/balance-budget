@@ -2,6 +2,7 @@ using System.Globalization;
 using Balance.Data.Entities;
 using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
+using Balance.Data.Helpers;
 using Balance.Integration.Ing.Contracts;
 using Balance.Integration.Ing.Helpers;
 using Balance.Integration.Ing.Models.CreditCard;
@@ -367,9 +368,7 @@ internal sealed class IngCreditCardTransactionExtractor : IBankTransactionExtrac
         amount is null ? null : (long)decimal.Round(amount.Value * 100m);
 
     private static string Normalize(string? value) =>
-        value is null
-            ? string.Empty
-            : value.Replace(" ", "", StringComparison.Ordinal).ToUpperInvariant();
+        BankAccountIdentifiers.Normalize(value) ?? string.Empty;
 
     private static string? NullIfBlank(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value;

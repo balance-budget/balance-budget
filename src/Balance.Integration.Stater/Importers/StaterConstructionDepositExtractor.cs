@@ -1,6 +1,7 @@
 using Balance.Data.Entities;
 using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
+using Balance.Data.Helpers;
 using Balance.Integration.Pdf;
 using Balance.Integration.Stater.Contracts;
 using Balance.Integration.Stater.Models;
@@ -161,7 +162,5 @@ internal sealed class StaterConstructionDepositExtractor : IBankTransactionExtra
     }
 
     private static string Normalize(string? value) =>
-        value is null
-            ? string.Empty
-            : value.Replace(" ", "", StringComparison.Ordinal).ToUpperInvariant();
+        BankAccountIdentifiers.Normalize(value) ?? string.Empty;
 }
