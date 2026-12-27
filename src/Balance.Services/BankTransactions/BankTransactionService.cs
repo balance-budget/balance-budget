@@ -75,12 +75,25 @@ internal sealed class BankTransactionService : IBankTransactionService
             _ => filtered.OrderByDescending(b => b.BookingDate).ThenByDescending(b => b.CreatedAt),
         };
 
-        var rows = await ordered
+        var page = await ordered
             .AsNoTracking()
             .Skip(skip)
             .Take(take)
             .Select(BankTransactionProjections.ToOutput)
             .ToListAsync(cancellationToken);
+
+        var counterSides = await CounterSideBankAccounts.LoadAsync(
+            _dbContext,
+            page.Select(r => r.CounterpartyAccountNumber),
+            cancellationToken
+        );
+        var rows = page.Select(r =>
+                r with
+                {
+                    CounterSideBankAccount = counterSides.For(r.CounterpartyAccountNumber),
+                }
+            )
+            .ToList();
 
         // The Inbox hint is the only filter where a MatchingJournalEntry is meaningful (other
         // filters either show already-categorized rows or dismissed rows). Compute the predicate
@@ -171,7 +184,18 @@ internal sealed class BankTransactionService : IBankTransactionService
             .Where(b => b.Id == id)
             .Select(BankTransactionProjections.ToDetailOutput)
             .FirstOrDefaultAsync(cancellationToken);
-        return output is null ? new NotFoundError("BankTransaction", id.Value.ToString()) : output;
+        if (output is null)
+            return new NotFoundError("BankTransaction", id.Value.ToString());
+
+        var counterSides = await CounterSideBankAccounts.LoadAsync(
+            _dbContext,
+            [output.CounterpartyAccountNumber],
+            cancellationToken
+        );
+        return output with
+        {
+            CounterSideBankAccount = counterSides.For(output.CounterpartyAccountNumber),
+        };
     }
 
     public async Task<Result<BankTransactionOutput>> CreateAsync(
@@ -238,7 +262,7 @@ internal sealed class BankTransactionService : IBankTransactionService
         if (saveResult.IsFailure)
             return saveResult.Error;
 
-        return ToOutput(bankTransaction);
+        return await ToOutputAsync(bankTransaction, cancellationToken);
     }
 
     private static string BuildManualRawSource(CreateBankTransactionInput input) =>
@@ -311,7 +335,7 @@ internal sealed class BankTransactionService : IBankTransactionService
         if (saveResult.IsFailure)
             return saveResult.Error;
 
-        return ToOutput(bankTransaction);
+        return await ToOutputAsync(bankTransaction, cancellationToken);
     }
 
     public async Task<Result<BankTransactionOutput>> UndismissAsync(
@@ -344,9 +368,22 @@ internal sealed class BankTransactionService : IBankTransactionService
         if (saveResult.IsFailure)
             return saveResult.Error;
 
-        return ToOutput(bankTransaction);
+        return await ToOutputAsync(bankTransaction, cancellationToken);
     }
 
-    private static BankTransactionOutput ToOutput(BankTransaction bankTransaction) =>
-        BankTransactionProjections.ToOutputInMemory(bankTransaction);
+    private async Task<BankTransactionOutput> ToOutputAsync(
+        BankTransaction bankTransaction,
+        CancellationToken cancellationToken
+    )
+    {
+        var counterSides = await CounterSideBankAccounts.LoadAsync(
+            _dbContext,
+            [bankTransaction.CounterpartyAccountNumber],
+            cancellationToken
+        );
+        return BankTransactionProjections.ToOutputInMemory(bankTransaction) with
+        {
+            CounterSideBankAccount = counterSides.For(bankTransaction.CounterpartyAccountNumber),
+        };
+    }
 }

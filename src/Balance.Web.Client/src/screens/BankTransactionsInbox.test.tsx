@@ -79,6 +79,7 @@ function bankTransaction(id: string, bankAccountId: string): BankTransaction {
         dismissedReason: null,
         matchingJournalEntry: null,
         loanPaymentHint: null,
+        counterSideBankAccount: null,
     };
 }
 

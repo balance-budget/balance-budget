@@ -4,11 +4,13 @@ import {
     asAccountId,
     asBankAccountId,
     asBankTransactionId,
+    asCounterpartyId,
     asJournalEntryId,
     asLoanId,
     type AccountId,
     type BankAccountId,
     type BankTransactionId,
+    type CounterpartyId,
     type JournalEntryId,
     type LoanId,
 } from '../lib/domain';
@@ -29,6 +31,7 @@ type WireJournalEntry = components['schemas']['JournalEntryOutput'];
 type WireJournalEntryDetail = components['schemas']['JournalEntryDetailOutput'];
 type WireAttachHint = components['schemas']['AttachHintOutput'];
 type WireAttachCandidate = components['schemas']['AttachCandidateOutput'];
+type WireCounterSideBankAccount = components['schemas']['CounterSideBankAccountOutput'];
 
 // Mirrors the BankTransactionListFilter enum on the server. The wire type
 // allows null (openapi-typescript marks query-string enums as nullable), so we
@@ -63,6 +66,15 @@ export type BankTransaction = {
     dismissedReason: string | null;
     matchingJournalEntry: AttachHint | null;
     loanPaymentHint: LoanPaymentHint | null;
+    counterSideBankAccount: CounterSideBankAccount | null;
+};
+
+/** The BankAccount the row's counterparty account number resolves to (ADR-0042).
+ *  Exactly one of `accountId` (one of yours) and `counterpartyId` is set. */
+export type CounterSideBankAccount = {
+    id: BankAccountId;
+    accountId: AccountId | null;
+    counterpartyId: CounterpartyId | null;
 };
 
 export type AttachHint = {
@@ -134,6 +146,17 @@ function toBankTransaction(wire: WireBankTransaction): BankTransaction {
                   loanName: wire.loanPaymentHint.loanName,
               }
             : null,
+        counterSideBankAccount: wire.counterSideBankAccount
+            ? toCounterSideBankAccount(wire.counterSideBankAccount)
+            : null,
+    };
+}
+
+function toCounterSideBankAccount(wire: WireCounterSideBankAccount): CounterSideBankAccount {
+    return {
+        id: asBankAccountId(wire.id),
+        accountId: wire.accountId ? asAccountId(wire.accountId) : null,
+        counterpartyId: wire.counterpartyId ? asCounterpartyId(wire.counterpartyId) : null,
     };
 }
 

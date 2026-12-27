@@ -25,7 +25,8 @@ public sealed record BankTransactionOutput(
     DateTime CreatedAt,
     DateTime UpdatedAt,
     AttachHintOutput? MatchingJournalEntry = null,
-    LoanPaymentHintOutput? LoanPaymentHint = null
+    LoanPaymentHintOutput? LoanPaymentHint = null,
+    CounterSideBankAccountOutput? CounterSideBankAccount = null
 );
 
 /// <summary>

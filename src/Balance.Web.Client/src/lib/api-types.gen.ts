@@ -1053,6 +1053,7 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             metadata: components["schemas"]["BankTransactionMetadataEntryOutput"][];
+            counterSideBankAccount?: null | components["schemas"]["CounterSideBankAccountOutput"];
         };
         /** Format: uuid */
         BankTransactionId: string;
@@ -1094,6 +1095,7 @@ export interface components {
             updatedAt: string;
             matchingJournalEntry?: null | components["schemas"]["AttachHintOutput"];
             loanPaymentHint?: null | components["schemas"]["LoanPaymentHintOutput"];
+            counterSideBankAccount?: null | components["schemas"]["CounterSideBankAccountOutput"];
         };
         /** @enum {unknown} */
         Cadence: "Once" | "Weekly" | "Monthly" | "Quarterly" | "Yearly";
@@ -1125,6 +1127,11 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        CounterSideBankAccountOutput: {
+            id: components["schemas"]["BankAccountId"];
+            accountId: null | components["schemas"]["AccountId"];
+            counterpartyId: null | components["schemas"]["CounterpartyId"];
         };
         CreateAccountRequest: {
             name: string;

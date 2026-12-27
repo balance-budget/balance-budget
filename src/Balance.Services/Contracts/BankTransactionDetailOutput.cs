@@ -31,5 +31,6 @@ public sealed record BankTransactionDetailOutput(
     string? DismissedReason,
     DateTime CreatedAt,
     DateTime UpdatedAt,
-    IReadOnlyList<BankTransactionMetadataEntryOutput> Metadata
+    IReadOnlyList<BankTransactionMetadataEntryOutput> Metadata,
+    CounterSideBankAccountOutput? CounterSideBankAccount = null
 );
