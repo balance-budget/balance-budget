@@ -391,6 +391,108 @@ internal sealed class BankTransactionAttachServiceTests : EndpointsTestsBase
     }
 
     [Test]
+    public async Task AttachAsync_matches_the_counter_side_by_card_identifier(
+        CancellationToken cancellationToken
+    )
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var currentIban = $"NL03ATCH{NextDigits(10)}";
+        var cardIdentifier = $"************{NextDigits(4)}";
+        var (currentAccountId, currentBankId) = await CreateOwnBankAccountAsync(
+            services,
+            AccountType.Asset,
+            BankAccountType.Current,
+            iban: currentIban,
+            cancellationToken: cancellationToken
+        );
+        var (_, cardBankId) = await CreateOwnBankAccountAsync(
+            services,
+            AccountType.Liability,
+            BankAccountType.Card,
+            cardIdentifier: cardIdentifier,
+            cancellationToken: cancellationToken
+        );
+
+        // The card row names the current account by IBAN (its Funding account) and is
+        // categorized first.
+        var entryId = await CategorizeSelfTransferAsync(
+            services,
+            cardBankId,
+            amount: 99837,
+            counterpartyAccountNumber: currentIban,
+            counterAccountId: currentAccountId,
+            cancellationToken
+        );
+
+        // The current-account row names the card only by a masked card number.
+        var currentBt = await CreateBtAsync(
+            services,
+            currentBankId,
+            amount: -99837,
+            counterpartyAccountNumber: $"****.****.****.{cardIdentifier[^4..]}",
+            cancellationToken
+        );
+
+        var attachService = services.GetRequiredService<IBankTransactionAttachService>();
+        var hint = await attachService.ComputeHintAsync(currentBt.Id, cancellationToken);
+        await Assert.That(hint).IsNotNull();
+        await Assert.That(hint!.Id).IsEqualTo(entryId);
+
+        var attach = await attachService.AttachAsync(currentBt.Id, entryId, cancellationToken);
+        await Assert.That(attach.IsSuccess).IsTrue();
+    }
+
+    [Test]
+    public async Task ComputeHintAsync_matches_the_counter_side_by_account_number(
+        CancellationToken cancellationToken
+    )
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var currentIban = $"NL04ATCH{NextDigits(10)}";
+        var savingsNumber = $"D{NextDigits(8)}";
+        var (currentAccountId, currentBankId) = await CreateOwnBankAccountAsync(
+            services,
+            AccountType.Asset,
+            BankAccountType.Current,
+            iban: currentIban,
+            cancellationToken: cancellationToken
+        );
+        // Stored the way ING's savings statement prints it.
+        var (_, savingsBankId) = await CreateOwnBankAccountAsync(
+            services,
+            AccountType.Asset,
+            BankAccountType.Savings,
+            accountNumber: $"{savingsNumber[..1]} {savingsNumber[1..4]}-{savingsNumber[4..]}",
+            cancellationToken: cancellationToken
+        );
+
+        var entryId = await CategorizeSelfTransferAsync(
+            services,
+            savingsBankId,
+            amount: 50000,
+            counterpartyAccountNumber: currentIban,
+            counterAccountId: currentAccountId,
+            cancellationToken
+        );
+        var currentBt = await CreateBtAsync(
+            services,
+            currentBankId,
+            amount: -50000,
+            counterpartyAccountNumber: savingsNumber,
+            cancellationToken
+        );
+
+        var hint = await services
+            .GetRequiredService<IBankTransactionAttachService>()
+            .ComputeHintAsync(currentBt.Id, cancellationToken);
+
+        await Assert.That(hint).IsNotNull();
+        await Assert.That(hint!.Id).IsEqualTo(entryId);
+    }
+
+    [Test]
     public async Task ComputeHintAsync_skips_an_entry_with_two_lines_that_could_match(
         CancellationToken cancellationToken
     )
@@ -734,6 +836,110 @@ internal sealed class BankTransactionAttachServiceTests : EndpointsTestsBase
             await Assert.That(result.IsSuccess).IsTrue();
             return result.Value!;
         }
+    }
+
+    private static async Task<(
+        AccountId AccountId,
+        BankAccountId BankAccountId
+    )> CreateOwnBankAccountAsync(
+        IServiceProvider services,
+        AccountType accountType,
+        BankAccountType bankAccountType,
+        string? iban = null,
+        string? accountNumber = null,
+        string? cardIdentifier = null,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var account = (
+            await services
+                .GetRequiredService<IAccountService>()
+                .CreateAsync(
+                    $"{bankAccountType}-attach-{Guid.NewGuid():N}",
+                    accountType,
+                    new CurrencyCode("EUR"),
+                    cancellationToken
+                )
+        ).Value!;
+        var bankAccount = (
+            await services
+                .GetRequiredService<IBankAccountService>()
+                .CreateAsync(
+                    new CreateBankAccountInput(
+                        Type: bankAccountType,
+                        Iban: iban,
+                        AccountNumber: accountNumber,
+                        CardIdentifier: cardIdentifier,
+                        FundingBankAccountId: null,
+                        Bic: null,
+                        BankName: null,
+                        AccountHolderName: null,
+                        CurrencyCode: new CurrencyCode("EUR"),
+                        ImporterKey: null,
+                        AccountId: account.Id,
+                        CounterpartyId: null
+                    ),
+                    cancellationToken
+                )
+        ).Value!;
+        return (account.Id, bankAccount.Id);
+    }
+
+    private static async Task<BankTransactionOutput> CreateBtAsync(
+        IServiceProvider services,
+        BankAccountId bankAccountId,
+        long amount,
+        string counterpartyAccountNumber,
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await services
+                .GetRequiredService<IBankTransactionService>()
+                .CreateAsync(
+                    new CreateBankTransactionInput(
+                        BankAccountId: bankAccountId,
+                        BookingDate: new DateOnly(2026, 7, 7),
+                        Amount: amount,
+                        CurrencyCode: new CurrencyCode("EUR"),
+                        Description: $"Transfer-{Guid.NewGuid():N}",
+                        CounterpartyName: null,
+                        CounterpartyAccountNumber: counterpartyAccountNumber
+                    ),
+                    cancellationToken
+                )
+        ).Value!;
+
+    private static async Task<JournalEntryId> CategorizeSelfTransferAsync(
+        IServiceProvider services,
+        BankAccountId bankAccountId,
+        long amount,
+        string counterpartyAccountNumber,
+        AccountId counterAccountId,
+        CancellationToken cancellationToken
+    )
+    {
+        var bt = await CreateBtAsync(
+            services,
+            bankAccountId,
+            amount,
+            counterpartyAccountNumber,
+            cancellationToken
+        );
+        var entry = await services
+            .GetRequiredService<IBankTransactionCategorizationService>()
+            .CategorizeAsync(
+                bt.Id,
+                new CategorizeBankTransactionInput(
+                    CounterpartyId: null,
+                    NewCounterparty: null,
+                    Date: bt.BookingDate,
+                    Description: "Self-transfer",
+                    Lines: [new CategorizeBankTransactionLineInput(counterAccountId, -amount, null)]
+                ),
+                cancellationToken
+            );
+        await Assert.That(entry.IsSuccess).IsTrue();
+        return entry.Value!.Id;
     }
 
     private static string NextDigits(int length)
