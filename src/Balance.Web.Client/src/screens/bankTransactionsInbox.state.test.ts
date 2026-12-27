@@ -69,6 +69,7 @@ function bt(overrides: Partial<BankTransaction> = {}): BankTransaction {
         dismissedReason: null,
         matchingJournalEntry: null,
         loanPaymentHint: null,
+        counterSideBankAccount: null,
         ...overrides,
     };
 }

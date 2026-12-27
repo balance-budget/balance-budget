@@ -13,7 +13,8 @@ internal static class BankTransactionProjections
     /// <summary>
     /// BankTransaction -> BankTransactionOutput. Used directly as an EF projection by the list
     /// query and, compiled, by the in-memory mappers (Create / Dismiss / Undismiss). The Inbox
-    /// <c>MatchingJournalEntry</c> hint is layered on afterward, not part of this shape.
+    /// hints and the <c>CounterSideBankAccount</c> are layered on afterward, not part of this
+    /// shape.
     /// </summary>
     public static readonly Expression<Func<BankTransaction, BankTransactionOutput>> ToOutput =
         b => new BankTransactionOutput(
@@ -48,7 +49,7 @@ internal static class BankTransactionProjections
 
     /// <summary>
     /// BankTransaction -> BankTransactionDetailOutput (adds the ordered metadata bag). Used as a
-    /// top-level EF projection by Get. NOTE: <c>JournalEntryService.ProjectDetailOutput</c>
+    /// top-level EF projection by Get; the <c>CounterSideBankAccount</c> is layered on afterward. NOTE: <c>JournalEntryService.ProjectDetailOutput</c>
     /// constructs the same record inline inside its JournalEntry projection because EF cannot
     /// invoke a captured expression inside a nested Select — keep the two value-mappings in sync
     /// (the positional record means any field add/remove breaks both at compile time).

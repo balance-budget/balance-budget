@@ -5,6 +5,7 @@ using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
 using Balance.Data.Helpers;
 using Balance.Services.Accounts;
+using Balance.Services.BankTransactions;
 using Balance.Services.Contracts;
 using Balance.Services.Helpers;
 using Balance.Services.Loans;
@@ -91,6 +92,7 @@ internal sealed class JournalEntryService : IJournalEntryService
         var query = _dbContext.JournalEntries.AsNoTracking().Where(e => e.Id == id);
         var output = await ProjectDetailOutput(_dbContext, query)
             .FirstOrDefaultAsync(cancellationToken);
+        output = await WithCounterSideAsync(output, cancellationToken);
         if (output is null)
             return new NotFoundError("JournalEntry", id.Value.ToString());
         return output;
@@ -619,6 +621,7 @@ internal sealed class JournalEntryService : IJournalEntryService
         var query = _dbContext.JournalEntries.AsNoTracking().Where(e => e.Id == id);
         var output = await ProjectDetailOutput(_dbContext, query)
             .FirstOrDefaultAsync(cancellationToken);
+        output = await WithCounterSideAsync(output, cancellationToken);
         if (output is null)
         {
             throw new InvalidOperationException(
@@ -664,6 +667,33 @@ internal sealed class JournalEntryService : IJournalEntryService
             e.UpdatedAt,
             db.BankTransactions.Any(b => b.JournalEntryId == e.Id)
         ));
+    }
+
+    private async Task<JournalEntryDetailOutput?> WithCounterSideAsync(
+        JournalEntryDetailOutput? output,
+        CancellationToken cancellationToken
+    )
+    {
+        if (output is null || output.BankTransactions.Count == 0)
+            return output;
+
+        var counterSides = await CounterSideBankAccounts.LoadAsync(
+            _dbContext,
+            output.BankTransactions.Select(b => b.CounterpartyAccountNumber),
+            cancellationToken
+        );
+        return output with
+        {
+            BankTransactions =
+            [
+                .. output.BankTransactions.Select(b =>
+                    b with
+                    {
+                        CounterSideBankAccount = counterSides.For(b.CounterpartyAccountNumber),
+                    }
+                ),
+            ],
+        };
     }
 
     /// <summary>

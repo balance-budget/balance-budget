@@ -135,6 +135,40 @@ internal sealed class BankTransactionAttachEndpointsTests : EndpointsTestsBase
     }
 
     [Test]
+    public async Task List_and_detail_surface_the_counter_side_bank_account(
+        CancellationToken cancellationToken
+    )
+    {
+        using var client = Factory.CreateClient();
+        var scenario = await SeedSelfTransferScenarioAsync(client);
+
+        using var list = await client.GetAsync(
+            new Uri("/api/bank-transactions?filter=Inbox&take=200", UriKind.Relative),
+            cancellationToken
+        );
+        var paged = await list.Content.ReadFromJsonAsync<PagedDto<BankTransactionWithHintDto>>(
+            cancellationToken
+        );
+        var siblingRow = paged!.Items.Single(r => r.Id == scenario.SiblingBtId);
+        await Assert.That(siblingRow.CounterSideBankAccount).IsNotNull();
+        await Assert
+            .That(siblingRow.CounterSideBankAccount!.AccountId)
+            .IsEqualTo(scenario.CurrentAccountId);
+        await Assert.That(siblingRow.CounterSideBankAccount.CounterpartyId).IsNull();
+
+        using var detail = await client.GetAsync(
+            new Uri($"/api/bank-transactions/{scenario.SiblingBtId}", UriKind.Relative),
+            cancellationToken
+        );
+        var detailDto = await detail.Content.ReadFromJsonAsync<BankTransactionWithHintDto>(
+            cancellationToken
+        );
+        await Assert
+            .That(detailDto!.CounterSideBankAccount?.AccountId)
+            .IsEqualTo(scenario.CurrentAccountId);
+    }
+
+    [Test]
     public async Task AttachCandidates_returns_structural_matches_in_widened_window(
         CancellationToken cancellationToken
     )
@@ -285,8 +319,11 @@ internal sealed record SelfTransferScenarioDto(
 internal sealed record BankTransactionWithHintDto(
     Guid Id,
     Guid? JournalEntryId,
-    AttachHintDto? MatchingJournalEntry
+    AttachHintDto? MatchingJournalEntry,
+    CounterSideBankAccountDto? CounterSideBankAccount
 );
+
+internal sealed record CounterSideBankAccountDto(Guid Id, Guid? AccountId, Guid? CounterpartyId);
 
 internal sealed record AttachHintDto(
     Guid Id,
