@@ -23,7 +23,6 @@ import {
     type CounterpartyId,
 } from '../lib/domain';
 import { getJson, postJson } from '../lib/http';
-import { resolveCounterpartyByIban } from '../lib/selfTransfer';
 import {
     applyBulkPatchToOverride,
     attachableRows,
@@ -196,19 +195,19 @@ export function useInboxEditor({
     );
 
     // Inbox-suggestion-gating amendment to ADR 0013: rows render pristine —
-    // no IBAN→counterparty pre-fill, no last-used-account pre-fill. The
-    // IBAN-resolved cp is still computed here so the suggestion queries can
+    // no counterparty pre-fill, no last-used-account pre-fill. The resolved
+    // cp is still computed here so the suggestion queries can
     // pre-warm the cache for the user's eventual "Apply suggestions" click.
-    const ibanResolvedCpByBt = useMemo(() => {
+    const resolvedCpByBt = useMemo(() => {
         const m = new Map<BankTransactionId, CounterpartyId | null>();
         for (const bt of visibleBts) {
-            m.set(bt.id, resolveCounterpartyByIban(bt.counterpartyAccountNumber, bankAccounts));
+            m.set(bt.id, bt.counterSideBankAccount?.counterpartyId ?? null);
         }
         return m;
-    }, [visibleBts, bankAccounts]);
+    }, [visibleBts]);
 
     // The cp we fire the suggestion query for, per row: user override wins,
-    // otherwise the IBAN-resolved cp. Self-transfer (null) skips the fetch.
+    // otherwise the resolved cp. Self-transfer (null) skips the fetch.
     const cpIdByBt = useMemo(() => {
         const m = new Map<BankTransactionId, CounterpartyId | null>();
         for (const bt of visibleBts) {
@@ -219,12 +218,12 @@ export function useInboxEditor({
             } else if (override && 'counterpartyId' in override) {
                 cpId = override.counterpartyId ?? null;
             } else {
-                cpId = ibanResolvedCpByBt.get(bt.id) ?? null;
+                cpId = resolvedCpByBt.get(bt.id) ?? null;
             }
             m.set(bt.id, cpId);
         }
         return m;
-    }, [visibleBts, userOverrides, ibanResolvedCpByBt]);
+    }, [visibleBts, userOverrides, resolvedCpByBt]);
 
     // Dedupe to unique non-null cpIds — multiple rows often share the same
     // counterparty, and useQueries warns "Duplicate Queries found" (and churns
@@ -411,19 +410,13 @@ export function useInboxEditor({
                 continue;
             }
             if (deferred.has(id)) continue;
-            const ibanCpId = ibanResolvedCpByBt.get(id) ?? null;
-            if (ibanCpId !== null && suggestionPendingByCpId.has(ibanCpId)) {
+            const resolvedCpId = resolvedCpByBt.get(id) ?? null;
+            if (resolvedCpId !== null && suggestionPendingByCpId.has(resolvedCpId)) {
                 pending += 1;
                 continue;
             }
             const ownBankSide = bankAccountsById.get(bt.bankAccountId)?.accountId ?? null;
-            const patch = buildSuggestionOverride(
-                bt,
-                bankAccounts,
-                suggestionsByCpId,
-                accountsById,
-                ownBankSide,
-            );
+            const patch = buildSuggestionOverride(bt, suggestionsByCpId, accountsById, ownBankSide);
             if (patch === null) {
                 noMatch += 1;
                 continue;

@@ -210,31 +210,21 @@ describe('collectNewCounterpartyNames', () => {
 });
 
 describe('buildSuggestionOverride', () => {
-    const externalBankAccount: BankAccount = {
-        id: baExternal,
-        type: 'Current',
-        iban: 'NL00BANK1234567890',
-        accountNumber: null,
-        cardIdentifier: null,
-        fundingBankAccountId: null,
-        bic: null,
-        bankName: null,
-        accountHolderName: null,
-        currencyCode: 'EUR',
-        importerKey: null,
-        accountId: null,
-        counterpartyId: cpB,
+    const toCounterparty = { id: baExternal, accountId: null, counterpartyId: cpB };
+    const toOwnSavings = {
+        id: asBankAccountId('b3333333-3333-3333-3333-333333333333'),
+        accountId: accSavings,
+        counterpartyId: null,
     };
 
-    it('returns null when neither IBAN matches a CP nor a suggestion is available', () => {
-        const patch = buildSuggestionOverride(bt(), [], new Map(), new Map(), null);
+    it('returns null when the row has no counter-side bank account', () => {
+        const patch = buildSuggestionOverride(bt(), new Map(), new Map(), null);
         expect(patch).toBeNull();
     });
 
-    it('produces a CP-only patch when the IBAN matches but no account suggestion exists', () => {
+    it('produces a CP-only patch when the counterparty has no account suggestion', () => {
         const patch = buildSuggestionOverride(
-            bt(),
-            [externalBankAccount],
+            bt({ counterSideBankAccount: toCounterparty }),
             new Map(),
             new Map(),
             null,
@@ -246,14 +236,13 @@ describe('buildSuggestionOverride', () => {
         });
     });
 
-    it('combines the IBAN-matched CP with the picked last-used account', () => {
+    it('combines the resolved CP with the picked last-used account', () => {
         const suggestions = new Map<CounterpartyId, readonly SuggestedCounterAccount[]>([
             [cpB, [{ accountId: accGroceries, amount: -100 }]],
         ]);
         const accountsById = new Map<AccountId, Account>([[accGroceries, account(accGroceries)]]);
         const patch = buildSuggestionOverride(
-            bt(),
-            [externalBankAccount],
+            bt({ counterSideBankAccount: toCounterparty }),
             suggestions,
             accountsById,
             null,
@@ -266,21 +255,12 @@ describe('buildSuggestionOverride', () => {
         });
     });
 
-    const ownSavingsBankAccount: BankAccount = {
-        ...externalBankAccount,
-        type: 'Savings',
-        iban: 'NL00BANK1234567890',
-        accountId: accSavings,
-        counterpartyId: null,
-    };
-
-    it('fills a self-transfer when the IBAN belongs to one of your own bank accounts', () => {
+    it('fills a self-transfer when the counter-side bank account is one of yours', () => {
         const accountsById = new Map<AccountId, Account>([
             [accSavings, account(accSavings, { type: 'Asset' })],
         ]);
         const patch = buildSuggestionOverride(
-            bt({ counterpartyAccountNumber: 'nl00 bank 1234 5678 90' }),
-            [ownSavingsBankAccount],
+            bt({ counterSideBankAccount: toOwnSavings }),
             new Map(),
             accountsById,
             accCurrent,
@@ -293,24 +273,10 @@ describe('buildSuggestionOverride', () => {
         });
     });
 
-    it('prefers the self-transfer over a counterparty sharing the same IBAN', () => {
-        const accountsById = new Map<AccountId, Account>([[accSavings, account(accSavings)]]);
-        const patch = buildSuggestionOverride(
-            bt(),
-            [externalBankAccount, ownSavingsBankAccount],
-            new Map(),
-            accountsById,
-            accCurrent,
-        );
-        expect(patch?.accountId).toBe(accSavings);
-        expect(patch?.counterpartyId).toBeNull();
-    });
-
     it("skips a self-transfer onto the row's own bank-side account", () => {
         const accountsById = new Map<AccountId, Account>([[accSavings, account(accSavings)]]);
         const patch = buildSuggestionOverride(
-            bt(),
-            [ownSavingsBankAccount],
+            bt({ counterSideBankAccount: toOwnSavings }),
             new Map(),
             accountsById,
             accSavings,
@@ -323,8 +289,7 @@ describe('buildSuggestionOverride', () => {
             [accSavings, account(accSavings, { currencyCode: 'USD' })],
         ]);
         const patch = buildSuggestionOverride(
-            bt(),
-            [ownSavingsBankAccount],
+            bt({ counterSideBankAccount: toOwnSavings }),
             new Map(),
             accountsById,
             accCurrent,
@@ -336,6 +301,7 @@ describe('buildSuggestionOverride', () => {
         const accountsById = new Map<AccountId, Account>([[accSavings, account(accSavings)]]);
         const patch = buildSuggestionOverride(
             bt({
+                counterSideBankAccount: toOwnSavings,
                 matchingJournalEntry: {
                     id: asJournalEntryId('e0000001-0000-0000-0000-000000000000'),
                     date: '2026-05-20',
@@ -344,7 +310,6 @@ describe('buildSuggestionOverride', () => {
                     otherAccountName: 'Savings',
                 },
             }),
-            [ownSavingsBankAccount],
             new Map(),
             accountsById,
             accCurrent,
@@ -355,13 +320,11 @@ describe('buildSuggestionOverride', () => {
 
 describe('findDeferredSiblings', () => {
     const baSavings = asBankAccountId('b3333333-3333-3333-3333-333333333333');
-    const ibanCurrent = 'NL00BANK1111111111';
-    const ibanSavings = 'NL00BANK2222222222';
 
     const ownCurrent: BankAccount = {
         id: baCurrent,
         type: 'Current',
-        iban: ibanCurrent,
+        iban: 'NL00BANK1111111111',
         accountNumber: null,
         cardIdentifier: null,
         fundingBankAccountId: null,
@@ -377,7 +340,8 @@ describe('findDeferredSiblings', () => {
         ...ownCurrent,
         id: baSavings,
         type: 'Savings',
-        iban: ibanSavings,
+        iban: null,
+        accountNumber: 'D12345678',
         accountId: accSavings,
     };
     const bankAccounts = [ownCurrent, ownSavings];
@@ -387,14 +351,16 @@ describe('findDeferredSiblings', () => {
         bankAccountId: baCurrent,
         bookingDate: '2026-05-20',
         money: { amount: -25_000, currencyCode: 'EUR' },
-        counterpartyAccountNumber: ibanSavings,
+        counterpartyAccountNumber: 'D12345678',
+        counterSideBankAccount: { id: baSavings, accountId: accSavings, counterpartyId: null },
     });
     const incoming = bt({
         id: asBankTransactionId('bt000002-0000-0000-0000-000000000000'),
         bankAccountId: baSavings,
         bookingDate: '2026-05-21',
         money: { amount: 25_000, currencyCode: 'EUR' },
-        counterpartyAccountNumber: ibanCurrent,
+        counterpartyAccountNumber: 'NL00BANK1111111111',
+        counterSideBankAccount: { id: baCurrent, accountId: accCurrent, counterpartyId: null },
     });
 
     it('defers the later leg, pointing at the leg that will create the entry', () => {
@@ -424,7 +390,7 @@ describe('findDeferredSiblings', () => {
     });
 
     it('defers nothing when the rows do not point at each other', () => {
-        const elsewhere = { ...incoming, counterpartyAccountNumber: 'NL00BANK9999999999' };
+        const elsewhere = { ...incoming, counterSideBankAccount: null };
         expect(findDeferredSiblings([outgoing, elsewhere], bankAccounts).size).toBe(0);
     });
 

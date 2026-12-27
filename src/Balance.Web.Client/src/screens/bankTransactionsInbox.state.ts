@@ -17,7 +17,7 @@ import type { BankTransaction } from '../api/bankTransactions';
 import type { SuggestedCounterAccount } from '../api/counterparties';
 import type { components } from '../lib/api-types.gen';
 import type { AccountId, BankTransactionId, CounterpartyId, JournalEntryId } from '../lib/domain';
-import { resolveOpenContext, resolveOwnAccountByIban } from '../lib/selfTransfer';
+import { resolveOpenContext } from '../lib/selfTransfer';
 
 type WireCategorizeRequest = components['schemas']['CategorizeBankTransactionRequest'];
 
@@ -83,17 +83,16 @@ export function pickSuggestedAccountId(
 }
 
 /** Build the per-row user-override patch produced by the "Apply suggestions"
- *  action. An IBAN that belongs to one of your own BankAccounts makes the row a
+ *  action. A Counter-side BankAccount that is one of your own makes the row a
  *  self-transfer (ADR 0013(e)): the counter-side is that own Account and the
- *  counterparty stays null. Otherwise the IBAN→Counterparty exact match plus
- *  the last-used-Account heuristic fill the row. Returns null when nothing
+ *  counterparty stays null. Otherwise its Counterparty plus the
+ *  last-used-Account heuristic fill the row. Returns null when nothing
  *  useful was found, so the caller can skip the row.
  *
  *  Per the inbox-suggestion-gating amendment to ADR 0013, this is only called
  *  on user demand — not at render time. */
 export function buildSuggestionOverride(
     bt: BankTransaction,
-    bankAccounts: readonly BankAccount[],
     suggestionsByCpId: ReadonlyMap<CounterpartyId, readonly SuggestedCounterAccount[]>,
     accountsById: ReadonlyMap<AccountId, Account>,
     ownBankSideAccountId: AccountId | null,
@@ -103,7 +102,7 @@ export function buildSuggestionOverride(
     // has one.
     if (bt.matchingJournalEntry !== null) return null;
 
-    const context = resolveOpenContext(bt.counterpartyAccountNumber, bankAccounts);
+    const context = resolveOpenContext(bt.counterSideBankAccount);
     if (context.kind === 'self-transfer') {
         const ownAccountId = context.prefilledAccountId;
         if (ownAccountId === ownBankSideAccountId) return null;
@@ -163,7 +162,7 @@ export function rowStatus(draft: RowDraft, deferredToSibling = false): RowStatus
  *
  *  The pair test mirrors the Attach predicate as far as the client can see it
  *  (ADR 0012): equal magnitude, opposite sign, same currency, each row's
- *  counterparty IBAN resolving to the other's bank-side Account, within the
+ *  Counter-side BankAccount on the other's bank-side Account, within the
  *  attach date window. */
 export function findDeferredSiblings(
     bts: readonly BankTransaction[],
@@ -182,7 +181,7 @@ export function findDeferredSiblings(
         for (let j = i + 1; j < bts.length; j++) {
             const b = bts[j];
             if (b === undefined || paired.has(b.id)) continue;
-            if (!isSiblingLeg(a, b, bankAccounts, ownAccountOf)) continue;
+            if (!isSiblingLeg(a, b, ownAccountOf)) continue;
             paired.add(a.id);
             paired.add(b.id);
             // Oldest-first is the inbox's own ordering, so the earlier leg is
@@ -200,7 +199,6 @@ export function findDeferredSiblings(
 function isSiblingLeg(
     a: BankTransaction,
     b: BankTransaction,
-    bankAccounts: readonly BankAccount[],
     ownAccountOf: (bt: BankTransaction) => AccountId | null,
 ): boolean {
     if (a.money.currencyCode !== b.money.currencyCode) return false;
@@ -212,8 +210,7 @@ function isSiblingLeg(
     if (aOwn === null || bOwn === null || aOwn === bOwn) return false;
 
     return (
-        resolveOwnAccountByIban(a.counterpartyAccountNumber, bankAccounts) === bOwn &&
-        resolveOwnAccountByIban(b.counterpartyAccountNumber, bankAccounts) === aOwn
+        a.counterSideBankAccount?.accountId === bOwn && b.counterSideBankAccount?.accountId === aOwn
     );
 }
 
@@ -347,8 +344,8 @@ export type SaveAllSummary = {
  * 2. Per row, *sequentially*: call `categorize`. Sequential rather than
  *    parallel is required because the categorize service inserts a
  *    counterparty-side BankAccount keyed on `CounterpartyAccountNumber` and
- *    multiple rows sharing the same IBAN would race the `UNIQUE(Iban)` index,
- *    producing `ConflictError` on all but the first.
+ *    multiple rows sharing the same account number would race the unique
+ *    identifier key, producing `ConflictError` on all but the first.
  *
  * Failure of any individual row does not abort the remainder.
  */
