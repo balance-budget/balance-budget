@@ -405,8 +405,8 @@ function StateChip({ bankTransaction }: { bankTransaction: BankTransaction }) {
 
 function CounterpartyCell({ bankTransaction }: { bankTransaction: BankTransaction }) {
     const name = bankTransaction.counterpartyName;
-    const iban = bankTransaction.counterpartyAccountNumber;
-    if (!name && !iban) {
+    const accountNumber = bankTransaction.counterpartyAccountNumber;
+    if (!name && !accountNumber) {
         return <span className="text-xs text-fg-3">—</span>;
     }
     return (
@@ -414,9 +414,9 @@ function CounterpartyCell({ bankTransaction }: { bankTransaction: BankTransactio
             <span className="text-xs text-fg-2 truncate" title={name ?? undefined}>
                 {name ?? '—'}
             </span>
-            {iban && (
-                <span className="text-xs text-fg-3 truncate tabular-nums" title={iban}>
-                    {iban}
+            {accountNumber && (
+                <span className="text-xs text-fg-3 truncate tabular-nums" title={accountNumber}>
+                    {accountNumber}
                 </span>
             )}
         </div>
@@ -958,7 +958,7 @@ function ActionBar({
                             <Trans>Apply to {selectionCount.toString()} selected</Trans>
                         </button>
                         <TooltipHint
-                            hint={t`Fill the selected rows by IBAN. Transfers to your own accounts get that account; other rows get the matched counterparty and its last-used account.`}
+                            hint={t`Fill the selected rows by account number. Transfers to your own accounts get that account; other rows get the matched counterparty and its last-used account.`}
                         >
                             <Button
                                 onPress={onApplySuggestions}

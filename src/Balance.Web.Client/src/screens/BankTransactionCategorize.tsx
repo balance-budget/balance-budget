@@ -191,8 +191,8 @@ function CategorizeForm({
     const navigate = useNavigate();
 
     const openContext = useMemo(
-        () => resolveOpenContext(bt.counterpartyAccountNumber, bankAccounts),
-        [bt.counterpartyAccountNumber, bankAccounts],
+        () => resolveOpenContext(bt.counterSideBankAccount),
+        [bt.counterSideBankAccount],
     );
     const resolvedCounterpartyId =
         openContext.kind === 'counterparty' ? openContext.counterpartyId : null;
