@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Balance.Data;
 using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
@@ -116,6 +117,70 @@ internal sealed class BankTransactionCategorizationServiceTests : EndpointsTests
         await Assert.That(linkedBankAccount.AccountId).IsNull();
         await Assert.That(linkedBankAccount.CurrencyCode).IsNull();
         await Assert.That(result.Value!.CounterpartyId).IsEqualTo(counterparty.Id);
+    }
+
+    [Test]
+    public async Task CategorizeAsync_does_not_duplicate_a_bank_account_written_differently(
+        CancellationToken cancellationToken
+    )
+    {
+        await using var fixture = await SeedAsync(cancellationToken);
+        var groceries = await fixture.CreateAccountAsync(
+            "Groceries-spaced",
+            AccountType.Expense,
+            cancellationToken
+        );
+        var counterparty = (
+            await fixture.CounterpartyService.CreateAsync(
+                $"AH-spaced-{Guid.NewGuid():N}",
+                cancellationToken
+            )
+        ).Value!;
+        var counterpartyIban = $"NL69INGB{NextDigits(10)}";
+
+        async Task CategorizeAsync(string counterpartyAccountNumber)
+        {
+            var bankTransaction = await fixture.CreateBankTransactionAsync(
+                amount: -(1000 + RandomNumberGenerator.GetInt32(1, 100_000)),
+                counterpartyAccountNumber,
+                cancellationToken
+            );
+            var result = await fixture.CategorizationService.CategorizeAsync(
+                bankTransaction.Id,
+                new CategorizeBankTransactionInput(
+                    CounterpartyId: counterparty.Id,
+                    NewCounterparty: null,
+                    Date: bankTransaction.BookingDate,
+                    Description: null,
+                    Lines:
+                    [
+                        new CategorizeBankTransactionLineInput(
+                            groceries.Id,
+                            -bankTransaction.Money.Amount,
+                            null
+                        ),
+                    ]
+                ),
+                cancellationToken
+            );
+            await Assert.That(result.IsSuccess).IsTrue();
+        }
+
+        await CategorizeAsync(counterpartyIban);
+        await CategorizeAsync(
+            string.Join(
+                ' ',
+                counterpartyIban.Select(char.ToLowerInvariant).Chunk(4).Select(c => new string(c))
+            )
+        );
+
+        using var verifyScope = Factory.Services.CreateScope();
+        var dbContext = verifyScope.ServiceProvider.GetRequiredService<BalanceDbContext>();
+        var bankAccountCount = await dbContext.BankAccounts.CountAsync(
+            b => b.CounterpartyId == counterparty.Id,
+            cancellationToken
+        );
+        await Assert.That(bankAccountCount).IsEqualTo(1);
     }
 
     [Test]

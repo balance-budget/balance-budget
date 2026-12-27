@@ -491,7 +491,7 @@ internal sealed class AccountEndpointsTests : EndpointsTestsBase
     {
         using var client = Factory.CreateClient();
         var account = await CreateAccountAsync(client, $"Single-{Guid.NewGuid():N}", "Asset");
-        var accountNumber = $"AN{Guid.NewGuid():N}";
+        var accountNumber = $"AN{Guid.NewGuid():N}".ToUpperInvariant();
         var bankRequest = new CreateBankAccountRequestDto(
             Iban: null,
             AccountNumber: accountNumber,

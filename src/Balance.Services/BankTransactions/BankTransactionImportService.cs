@@ -1,6 +1,7 @@
 using Balance.Data;
 using Balance.Data.Entities;
 using Balance.Data.Entities.Ids;
+using Balance.Data.Helpers;
 using Balance.Services.Contracts;
 using Balance.Services.Helpers;
 using Microsoft.EntityFrameworkCore;
@@ -190,7 +191,8 @@ internal sealed class BankTransactionImportService : IBankTransactionImportServi
 
     // The extractor returns unsaved entities without timestamps (persistence is the orchestrator's
     // concern). BankTransaction's BaseEntity uses init-only Id/CreatedAt, so we reconstruct rather
-    // than mutate.
+    // than mutate. The counterparty account number is stored in canonical form so it matches a
+    // BankAccountIdentifier by equality (ADR 0042).
     private static BankTransaction Stamp(BankTransaction row, DateTime now) =>
         new()
         {
@@ -200,7 +202,9 @@ internal sealed class BankTransactionImportService : IBankTransactionImportServi
             Money = row.Money,
             Description = row.Description,
             CounterpartyName = row.CounterpartyName,
-            CounterpartyAccountNumber = row.CounterpartyAccountNumber,
+            CounterpartyAccountNumber = BankAccountIdentifiers.Normalize(
+                row.CounterpartyAccountNumber
+            ),
             RawSource = row.RawSource,
             RowHash = row.RowHash,
             ValueDate = row.ValueDate,

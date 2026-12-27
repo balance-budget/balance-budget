@@ -166,9 +166,9 @@ internal sealed class BankAccountService : IBankAccountService
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        var iban = input.Iban.TrimToNull();
-        var accountNumber = input.AccountNumber.TrimToNull();
-        var cardIdentifier = input.CardIdentifier.TrimToNull();
+        var iban = BankAccountIdentifiers.Normalize(input.Iban);
+        var accountNumber = BankAccountIdentifiers.Normalize(input.AccountNumber);
+        var cardIdentifier = BankAccountIdentifiers.Normalize(input.CardIdentifier);
         var bic = input.Bic.TrimToNull();
         var bankName = input.BankName.TrimToNull();
         var accountHolderName = input.AccountHolderName.TrimToNull();
@@ -214,9 +214,13 @@ internal sealed class BankAccountService : IBankAccountService
         if (fundingCheck.IsFailure)
             return fundingCheck.Error;
 
-        var ibanCheck = await EnsureIbanAvailableAsync(iban, excludingId: null, cancellationToken);
-        if (ibanCheck.IsFailure)
-            return ibanCheck.Error;
+        var identifierCheck = await EnsureIdentifiersAvailableAsync(
+            [iban, accountNumber, cardIdentifier],
+            excludingId: null,
+            cancellationToken
+        );
+        if (identifierCheck.IsFailure)
+            return identifierCheck.Error;
 
         var slotCheck = await EnsureAccountSlotAvailableAsync(
             input.AccountId,
@@ -271,9 +275,9 @@ internal sealed class BankAccountService : IBankAccountService
             return new NotFoundError("BankAccount", id.Value.ToString());
         }
 
-        var iban = input.Iban.TrimToNull();
-        var accountNumber = input.AccountNumber.TrimToNull();
-        var cardIdentifier = input.CardIdentifier.TrimToNull();
+        var iban = BankAccountIdentifiers.Normalize(input.Iban);
+        var accountNumber = BankAccountIdentifiers.Normalize(input.AccountNumber);
+        var cardIdentifier = BankAccountIdentifiers.Normalize(input.CardIdentifier);
         var bic = input.Bic.TrimToNull();
         var bankName = input.BankName.TrimToNull();
         var accountHolderName = input.AccountHolderName.TrimToNull();
@@ -319,9 +323,13 @@ internal sealed class BankAccountService : IBankAccountService
         if (fundingCheck.IsFailure)
             return fundingCheck.Error;
 
-        var ibanCheck = await EnsureIbanAvailableAsync(iban, excludingId: id, cancellationToken);
-        if (ibanCheck.IsFailure)
-            return ibanCheck.Error;
+        var identifierCheck = await EnsureIdentifiersAvailableAsync(
+            [iban, accountNumber, cardIdentifier],
+            excludingId: id,
+            cancellationToken
+        );
+        if (identifierCheck.IsFailure)
+            return identifierCheck.Error;
 
         var slotCheck = await EnsureAccountSlotAvailableAsync(
             input.AccountId,
@@ -567,26 +575,42 @@ internal sealed class BankAccountService : IBankAccountService
         return Result.Success;
     }
 
-    private async Task<Result> EnsureIbanAvailableAsync(
-        string? iban,
+    // The unique indexes refuse a value repeated within one column; this also refuses one repeated
+    // across columns (ADR 0042), and names the value instead of a generic uniqueness conflict.
+    private async Task<Result> EnsureIdentifiersAvailableAsync(
+        IReadOnlyList<string?> identifiers,
         BankAccountId? excludingId,
         CancellationToken cancellationToken
     )
     {
-        if (iban is null)
-        {
+        var values = identifiers.OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+        if (values.Count == 0)
             return Result.Success;
-        }
 
-        var taken = await _dbContext.BankAccounts.AnyAsync(
-            b => b.Iban == iban && (excludingId == null || b.Id != excludingId),
-            cancellationToken
+        var holders = await _dbContext
+            .BankAccounts.Where(b => excludingId == null || b.Id != excludingId)
+            .Where(b =>
+                values.Contains(b.Iban!)
+                || values.Contains(b.AccountNumber!)
+                || values.Contains(b.CardIdentifier!)
+            )
+            .Select(b => new
+            {
+                b.Iban,
+                b.AccountNumber,
+                b.CardIdentifier,
+            })
+            .ToListAsync(cancellationToken);
+        var taken = values.FirstOrDefault(value =>
+            holders.Any(h =>
+                h.Iban == value || h.AccountNumber == value || h.CardIdentifier == value
+            )
         );
-        if (taken)
+        if (taken is not null)
         {
             return new ConflictError(
-                ErrorCodes.BankAccountIbanTaken,
-                $"A BankAccount with IBAN '{iban}' already exists."
+                ErrorCodes.BankAccountIdentifierTaken,
+                $"Another BankAccount already uses '{taken}'."
             );
         }
 
