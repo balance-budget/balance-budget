@@ -4,6 +4,7 @@ using System.Text;
 using Balance.Data.Entities;
 using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
+using Balance.Data.Helpers;
 using Balance.Integration.Ing.Contracts;
 using Balance.Integration.Ing.Helpers;
 using Balance.Integration.Ing.Models.BankAccount;
@@ -373,9 +374,7 @@ internal sealed class IngBankTransactionExtractor : IBankTransactionExtractor
     }
 
     private static string Normalize(string? value) =>
-        value is null
-            ? string.Empty
-            : value.Replace(" ", "", StringComparison.Ordinal).ToUpperInvariant();
+        BankAccountIdentifiers.Normalize(value) ?? string.Empty;
 
     private static string? FirstNonBlank(string? a, string? b)
     {

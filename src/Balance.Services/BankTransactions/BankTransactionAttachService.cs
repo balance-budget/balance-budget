@@ -2,6 +2,7 @@ using Balance.Data;
 using Balance.Data.Entities;
 using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
+using Balance.Data.Helpers;
 using Balance.Services.Contracts;
 using Balance.Services.Helpers;
 using Microsoft.EntityFrameworkCore;
@@ -393,11 +394,14 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
                 );
             }
 
-            var counterIban = bankTransaction.CounterpartyAccountNumber;
+            var counterIban = BankAccountIdentifiers.Normalize(
+                bankTransaction.CounterpartyAccountNumber
+            );
             var hasCounterLine = entry.Lines.Any(l =>
                 l.Id != l1.Id
                 && bankAccountsByAccountId.TryGetValue(l.AccountId, out var ba)
-                && IbanMatching.Matches(ba.Iban, counterIban)
+                && counterIban is not null
+                && BankAccountIdentifiers.Normalize(ba.Iban) == counterIban
             );
             if (!hasCounterLine)
             {
@@ -545,7 +549,9 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
         var maxDate = bankTransaction.BookingDate.AddDays(dateWindowDays);
         var amount = bankTransaction.Money.Amount;
         var currency = bankTransaction.Money.CurrencyCode.Value;
-        var counterIban = IbanMatching.Normalize(bankTransaction.CounterpartyAccountNumber);
+        var counterIban = BankAccountIdentifiers.Normalize(
+            bankTransaction.CounterpartyAccountNumber
+        );
 
         // Candidate entries: date in window, no counterparty, with an Uncleared line on the
         // bank-side Account of the right amount. The structural own-Account guard is refined in
@@ -564,7 +570,7 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
             );
 
         // The strict hint's counter-IBAN condition is applied in memory below: IBANs are stored
-        // however the bank wrote them, so matching normalizes both sides (see IbanMatching),
+        // however the bank wrote them, so matching normalizes both sides (see BankAccountIdentifiers),
         // which SQL can't do without a culture-sensitive UPPER. The date + amount + Uncleared
         // filters above already cut the candidate set to a handful.
 
@@ -631,7 +637,8 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
                 ? candidate.Lines.FirstOrDefault(l =>
                     l.Id != l1.Id
                     && bankAccountsByAccountId.TryGetValue(l.AccountId, out var ba)
-                    && IbanMatching.Matches(ba.Iban, counterIban)
+                    && counterIban is not null
+                    && BankAccountIdentifiers.Normalize(ba.Iban) == counterIban
                 )
                 : candidate.Lines.FirstOrDefault(l => l.Id != l1.Id);
             if (counterLine is null)

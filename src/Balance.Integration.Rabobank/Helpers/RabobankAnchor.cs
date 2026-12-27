@@ -1,13 +1,13 @@
+using Balance.Data.Helpers;
+
 namespace Balance.Integration.Rabobank.Helpers;
 
 // Account-anchor helpers shared by the Rabobank extractors' detection probes (ADR 0034).
-// Normalization matches what ExtractAsync compares against (spaces stripped, upper-cased).
+// Anchors use the canonical identifier form BankAccounts are stored in.
 internal static class RabobankAnchor
 {
     public static string Normalize(string? value) =>
-        value is null
-            ? string.Empty
-            : value.Replace(" ", "", StringComparison.Ordinal).ToUpperInvariant();
+        BankAccountIdentifiers.Normalize(value) ?? string.Empty;
 
     // Rabobank reveals only the last four digits of a card; they are padded to a 16-character mask
     // so the CardIdentifier reads like a masked card number.

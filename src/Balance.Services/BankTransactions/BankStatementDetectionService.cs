@@ -1,5 +1,6 @@
 using Balance.Data;
 using Balance.Data.Entities;
+using Balance.Data.Helpers;
 using Balance.Services.Contracts;
 using Microsoft.EntityFrameworkCore;
 
@@ -64,11 +65,17 @@ internal sealed class BankStatementDetectionService : IBankStatementDetectionSer
         // IBAN / account number / card identifier. The unique owned-identifier indexes (ADR 0034)
         // make more than one match impossible in practice, but we still guard for it.
         var anchor = anchors.First();
+        var normalizedAnchors = anchors
+            .Select(BankAccountIdentifiers.Normalize)
+            .OfType<string>()
+            .ToHashSet(StringComparer.Ordinal);
         var matches = ownedAccounts
             .Where(account =>
-                anchors.Contains(Normalize(account.Iban))
-                || anchors.Contains(Normalize(account.AccountNumber))
-                || anchors.Contains(Normalize(account.CardIdentifier))
+                new[] { account.Iban, account.AccountNumber, account.CardIdentifier }
+                    .Select(BankAccountIdentifiers.Normalize)
+                    .Any(identifier =>
+                        identifier is not null && normalizedAnchors.Contains(identifier)
+                    )
             )
             .ToList();
 
@@ -116,10 +123,4 @@ internal sealed class BankStatementDetectionService : IBankStatementDetectionSer
         string? anchor,
         Data.Entities.Ids.BankAccountId? bankAccountId = null
     ) => new(file.FileName, status, bankAccountId, anchor, 0, 0, null);
-
-    // Match the ING extractors' anchor normalization: strip spaces, upper-case.
-    private static string Normalize(string? value) =>
-        value is null
-            ? string.Empty
-            : value.Replace(" ", "", StringComparison.Ordinal).ToUpperInvariant();
 }
