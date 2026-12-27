@@ -224,7 +224,9 @@ internal sealed class BankTransactionService : IBankTransactionService
             Money = new Money(input.Amount, input.CurrencyCode),
             Description = input.Description,
             CounterpartyName = input.CounterpartyName,
-            CounterpartyAccountNumber = input.CounterpartyAccountNumber,
+            CounterpartyAccountNumber = BankAccountIdentifiers.Normalize(
+                input.CounterpartyAccountNumber
+            ),
             RawSource = rawSource,
             RowHash = rowHash,
             CreatedAt = now,

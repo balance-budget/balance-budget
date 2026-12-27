@@ -112,21 +112,21 @@ internal sealed class BankAccountConfiguration : IEntityTypeConfiguration<BankAc
             .HasFilter("\"Iban\" IS NOT NULL")
             .HasDatabaseName("IX_BankAccounts_Iban");
 
-        // Statement detection (ADR 0034) resolves a file's account anchor to a single own
-        // BankAccount. Scope uniqueness to owned accounts (AccountId IS NOT NULL) so an ambiguous
-        // anchor match is structurally impossible, mirroring the Iban index above. Counterparty
-        // BankAccounts are never import targets and may legitimately repeat these identifiers.
+        // Identifiers are stored in canonical form (ADR 0042), so each column's unique index also
+        // catches the same identifier written two ways. They cover every owner: a value two
+        // BankAccounts share could never resolve as a Counter-side BankAccount. A value repeated
+        // across columns is refused by the service layer.
         builder
             .HasIndex(b => b.AccountNumber)
             .IsUnique()
-            .HasFilter("\"AccountNumber\" IS NOT NULL AND \"AccountId\" IS NOT NULL")
-            .HasDatabaseName("IX_BankAccounts_AccountNumber_Owned");
+            .HasFilter("\"AccountNumber\" IS NOT NULL")
+            .HasDatabaseName("IX_BankAccounts_AccountNumber");
 
         builder
             .HasIndex(b => b.CardIdentifier)
             .IsUnique()
-            .HasFilter("\"CardIdentifier\" IS NOT NULL AND \"AccountId\" IS NOT NULL")
-            .HasDatabaseName("IX_BankAccounts_CardIdentifier_Owned");
+            .HasFilter("\"CardIdentifier\" IS NOT NULL")
+            .HasDatabaseName("IX_BankAccounts_CardIdentifier");
 
         builder
             .HasIndex(b => b.AccountId)

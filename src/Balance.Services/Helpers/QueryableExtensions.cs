@@ -1,3 +1,4 @@
+using Balance.Data.Entities;
 using Balance.Services.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query;
@@ -6,6 +7,18 @@ namespace Balance.Services.Helpers;
 
 internal static class QueryableExtensions
 {
+    /// <summary>
+    /// The BankAccounts carrying <paramref name="identifier"/>, a canonical identifier, in any of
+    /// their three identifier columns (ADR 0042).
+    /// </summary>
+    public static IQueryable<BankAccount> WithIdentifier(
+        this IQueryable<BankAccount> source,
+        string identifier
+    ) =>
+        source.Where(b =>
+            b.Iban == identifier || b.AccountNumber == identifier || b.CardIdentifier == identifier
+        );
+
     public static Task<Result<int>> ExecuteDeleteAndCatchAsync<TSource>(
         this IQueryable<TSource> source,
         CancellationToken cancellationToken

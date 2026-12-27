@@ -30,7 +30,7 @@ public static class ErrorCodes
     public const string CounterpartyNameEmpty = "counterparty.name_empty";
 
     // BankAccount
-    public const string BankAccountIbanTaken = "bank_account.iban_taken";
+    public const string BankAccountIdentifierTaken = "bank_account.identifier_taken";
     public const string BankAccountSlotTaken = "bank_account.slot_taken";
     public const string BankAccountOwnershipXor = "bank_account.ownership_xor";
     public const string BankAccountIdentifierMissing = "bank_account.identifier_missing";

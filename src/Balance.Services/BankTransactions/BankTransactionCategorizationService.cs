@@ -229,10 +229,9 @@ internal sealed class BankTransactionCategorizationService : IBankTransactionCat
         CancellationToken cancellationToken
     )
     {
-        var existing = await _dbContext.BankAccounts.AnyAsync(
-            b => b.Iban == iban,
-            cancellationToken
-        );
+        var existing = await _dbContext
+            .BankAccounts.WithIdentifier(iban)
+            .AnyAsync(cancellationToken);
         if (existing)
             return Result.Success;
 

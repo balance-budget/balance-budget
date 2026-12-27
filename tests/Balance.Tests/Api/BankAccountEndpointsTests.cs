@@ -411,6 +411,102 @@ internal sealed class BankAccountEndpointsTests : EndpointsTestsBase
     }
 
     [Test]
+    public async Task CreateBankAccount_account_number_written_differently_returns_409()
+    {
+        using var client = Factory.CreateClient();
+        var firstAccount = await CreateAccountAsync(client, "Dup-Number-Spaced-1");
+        var secondAccount = await CreateAccountAsync(client, "Dup-Number-Spaced-2");
+        await CreateBankAccountAsync(client, SavingsRequest("D 595-90523", firstAccount.Id));
+
+        using var response = await client.PostAsJsonAsync(
+            new Uri("/api/bank-accounts", UriKind.Relative),
+            SavingsRequest("d59590523", secondAccount.Id)
+        );
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetailsDto>();
+        await Assert.That(problem!.Code).IsEqualTo("bank_account.identifier_taken");
+    }
+
+    [Test]
+    public async Task CreateBankAccount_account_number_matching_another_iban_returns_409()
+    {
+        using var client = Factory.CreateClient();
+        var account = await CreateAccountAsync(client, "Dup-Cross-Column");
+        var counterparty = await CreateCounterpartyAsync(client, "Dup-Cross-Column-Cp");
+        await CreateBankAccountAsync(
+            client,
+            NewRequest("NL12ABNA0000012121", accountId: account.Id, currencyCode: "EUR")
+        );
+
+        using var response = await client.PostAsJsonAsync(
+            new Uri("/api/bank-accounts", UriKind.Relative),
+            new CreateBankAccountRequestDto(
+                Iban: "NL13ABNA0000013131",
+                AccountNumber: "NL12 ABNA 0000 0121 21",
+                Bic: null,
+                BankName: null,
+                AccountHolderName: null,
+                CurrencyCode: null,
+                AccountId: null,
+                CounterpartyId: counterparty.Id
+            )
+        );
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetailsDto>();
+        await Assert.That(problem!.Code).IsEqualTo("bank_account.identifier_taken");
+    }
+
+    [Test]
+    public async Task UpdateBankAccount_to_another_accounts_identifier_returns_409()
+    {
+        using var client = Factory.CreateClient();
+        var first = await CreateCounterpartyAsync(client, "Dup-Update-Cp-1");
+        var second = await CreateCounterpartyAsync(client, "Dup-Update-Cp-2");
+        await CreateBankAccountAsync(
+            client,
+            NewRequest("NL14ABNA0000014141", counterpartyId: first.Id)
+        );
+        var other = await CreateBankAccountAsync(
+            client,
+            NewRequest("NL15ABNA0000015151", counterpartyId: second.Id)
+        );
+
+        using var response = await client.PatchAsJsonPatchAsync(
+            new Uri($"/api/bank-accounts/{other.Id}", UriKind.Relative),
+            [JsonPatchHelpers.Replace("/accountNumber", "NL14-ABNA-0000-0141-41")]
+        );
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetailsDto>();
+        await Assert.That(problem!.Code).IsEqualTo("bank_account.identifier_taken");
+    }
+
+    [Test]
+    public async Task Updating_or_deleting_a_bank_account_frees_its_old_identifiers()
+    {
+        using var client = Factory.CreateClient();
+        var first = await CreateAccountAsync(client, "Freed-Identifier-1");
+        var second = await CreateAccountAsync(client, "Freed-Identifier-2");
+        var third = await CreateAccountAsync(client, "Freed-Identifier-3");
+        var original = await CreateBankAccountAsync(client, SavingsRequest("F1-000001", first.Id));
+
+        using var patch = await client.PatchAsJsonPatchAsync(
+            new Uri($"/api/bank-accounts/{original.Id}", UriKind.Relative),
+            [JsonPatchHelpers.Replace("/accountNumber", "F1-000002")]
+        );
+        await Assert.That(patch.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await CreateBankAccountAsync(client, SavingsRequest("F1-000001", second.Id));
+
+        using var delete = await client.DeleteAsync(
+            new Uri($"/api/bank-accounts/{original.Id}", UriKind.Relative)
+        );
+        await Assert.That(delete.IsSuccessStatusCode).IsTrue();
+        await CreateBankAccountAsync(client, SavingsRequest("F1-000002", third.Id));
+    }
+
+    [Test]
     public async Task CreateBankAccount_duplicate_account_returns_409()
     {
         using var client = Factory.CreateClient();
@@ -769,6 +865,22 @@ internal sealed class BankAccountEndpointsTests : EndpointsTestsBase
             CurrencyCode: currencyCode,
             AccountId: accountId,
             CounterpartyId: counterpartyId
+        );
+
+    private static CreateBankAccountRequestDto SavingsRequest(
+        string accountNumber,
+        Guid accountId
+    ) =>
+        new(
+            Iban: null,
+            AccountNumber: accountNumber,
+            Bic: null,
+            BankName: null,
+            AccountHolderName: null,
+            CurrencyCode: "EUR",
+            AccountId: accountId,
+            CounterpartyId: null,
+            Type: "Savings"
         );
 
     private static async Task<BankAccountDto> CreateBankAccountAsync(
