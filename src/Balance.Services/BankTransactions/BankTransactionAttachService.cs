@@ -2,7 +2,6 @@ using Balance.Data;
 using Balance.Data.Entities;
 using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
-using Balance.Data.Helpers;
 using Balance.Services.Contracts;
 using Balance.Services.Helpers;
 using Microsoft.EntityFrameworkCore;
@@ -384,8 +383,8 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
                 }
             }
 
-            // (3) there exists L2 on the same JE whose Account has a backing BankAccount with Iban
-            // == BT.CounterpartyAccountNumber.
+            // (3) there exists L2 on the same JE on the Account behind the BT's Counter-side
+            // BankAccount, which must be one of your own.
             if (string.IsNullOrWhiteSpace(bankTransaction.CounterpartyAccountNumber))
             {
                 return new InvariantError(
@@ -394,20 +393,18 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
                 );
             }
 
-            var counterIban = BankAccountIdentifiers.Normalize(
-                bankTransaction.CounterpartyAccountNumber
+            var counterAccountId = await FindCounterSideAccountIdAsync(
+                bankTransaction,
+                cancellationToken
             );
             var hasCounterLine = entry.Lines.Any(l =>
-                l.Id != l1.Id
-                && bankAccountsByAccountId.TryGetValue(l.AccountId, out var ba)
-                && counterIban is not null
-                && BankAccountIdentifiers.Normalize(ba.Iban) == counterIban
+                l.Id != l1.Id && counterAccountId is not null && l.AccountId == counterAccountId
             );
             if (!hasCounterLine)
             {
                 return new InvariantError(
                     ErrorCodes.AttachPredicateFailed,
-                    "JournalEntry has no line on an Account backed by a BankAccount with the BT's CounterpartyAccountNumber."
+                    "JournalEntry has no line on the own Account the BT's CounterpartyAccountNumber names."
                 );
             }
         }
@@ -459,7 +456,7 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
                     bankTransaction,
                     bankSideAccountId,
                     dateWindowDays,
-                    requireCounterIbanMatch: true,
+                    requireCounterSideMatch: true,
                     cancellationToken
                 )
             );
@@ -487,8 +484,8 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
     /// <summary>
     /// Manual-picker variant of <see cref="FindMatchingEntriesAsync"/>: keeps the structural
     /// conditions (own-Account-only, currency match, available Uncleared bank-side slot) but
-    /// drops the strict-counter-IBAN match — the user wants to see entries even when their IBAN
-    /// parsing missed. The date window is the user's choice; results are ordered by date proximity.
+    /// drops the strict counter-side match — the user wants to see entries even when the row's
+    /// CounterpartyAccountNumber names no own BankAccount. The date window is the user's choice; results are ordered by date proximity.
     /// </summary>
     private async Task<IReadOnlyList<AttachCandidateOutput>> FindCandidateEntriesAsync(
         BankTransaction bankTransaction,
@@ -501,7 +498,7 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
             bankTransaction,
             bankSideAccountId,
             dateWindowDays,
-            requireCounterIbanMatch: false,
+            requireCounterSideMatch: false,
             cancellationToken
         );
         matches = matches
@@ -541,7 +538,7 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
         BankTransaction bankTransaction,
         AccountId bankSideAccountId,
         int dateWindowDays,
-        bool requireCounterIbanMatch,
+        bool requireCounterSideMatch,
         CancellationToken cancellationToken
     )
     {
@@ -549,9 +546,11 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
         var maxDate = bankTransaction.BookingDate.AddDays(dateWindowDays);
         var amount = bankTransaction.Money.Amount;
         var currency = bankTransaction.Money.CurrencyCode.Value;
-        var counterIban = BankAccountIdentifiers.Normalize(
-            bankTransaction.CounterpartyAccountNumber
-        );
+        var counterAccountId = requireCounterSideMatch
+            ? await FindCounterSideAccountIdAsync(bankTransaction, cancellationToken)
+            : null;
+        if (requireCounterSideMatch && counterAccountId is null)
+            return [];
 
         // Candidate entries: date in window, no counterparty, with an Uncleared line on the
         // bank-side Account of the right amount. The structural own-Account guard is refined in
@@ -569,10 +568,10 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
                 )
             );
 
-        // The strict hint's counter-IBAN condition is applied in memory below: IBANs are stored
-        // however the bank wrote them, so matching normalizes both sides (see BankAccountIdentifiers),
-        // which SQL can't do without a culture-sensitive UPPER. The date + amount + Uncleared
-        // filters above already cut the candidate set to a handful.
+        // Strict hint only: the entry must also carry a line on the own Account behind the BT's
+        // Counter-side BankAccount. The picker drops this so near-misses still surface.
+        if (requireCounterSideMatch)
+            query = query.Where(e => e.Lines.Any(l => l.AccountId == counterAccountId));
 
         var candidates = await query
             .Select(e => new
@@ -633,12 +632,9 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
             if (candidate.Lines.Any(l => !bankAccountsByAccountId.ContainsKey(l.AccountId)))
                 continue;
 
-            var counterLine = requireCounterIbanMatch
+            var counterLine = requireCounterSideMatch
                 ? candidate.Lines.FirstOrDefault(l =>
-                    l.Id != l1.Id
-                    && bankAccountsByAccountId.TryGetValue(l.AccountId, out var ba)
-                    && counterIban is not null
-                    && BankAccountIdentifiers.Normalize(ba.Iban) == counterIban
+                    l.Id != l1.Id && l.AccountId == counterAccountId
                 )
                 : candidate.Lines.FirstOrDefault(l => l.Id != l1.Id);
             if (counterLine is null)
@@ -657,6 +653,25 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
             );
         }
         return matches;
+    }
+
+    /// <summary>
+    /// The own Account behind the BT's Counter-side BankAccount (ADR 0042): the BankAccount carrying
+    /// the stored, canonical CounterpartyAccountNumber. Null when there is none or it belongs to a
+    /// Counterparty.
+    /// </summary>
+    private async Task<AccountId?> FindCounterSideAccountIdAsync(
+        BankTransaction bankTransaction,
+        CancellationToken cancellationToken
+    )
+    {
+        if (bankTransaction.CounterpartyAccountNumber is not { } counterpartyAccountNumber)
+            return null;
+
+        return await _dbContext
+            .BankAccounts.WithIdentifier(counterpartyAccountNumber)
+            .Select(b => b.AccountId)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     /// <summary>
