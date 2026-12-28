@@ -10,14 +10,14 @@
       "rollForward": false
     },
     "dotnet-ef": {
-      "version": "10.0.16",
+      "version": "11.0.1",
       "commands": [
         "dotnet-ef"
       ],
       "rollForward": false
     },
     "csharp-ls": {
-      "version": "0.30.0",
+      "version": "0.24.0",
       "commands": [
         "csharp-ls"
       ],
