@@ -134,7 +134,7 @@ Never put a `Version=` attribute on a `PackageReference` — central package man
 
 ## Troubleshooting
 
-- **`CSharpier check` fails in CI but works locally.** You probably forgot to run `dotnet tool restore` after pulling. The lock file in `dotnet-tools.json` pins CSharpier `1.2.6`.
+- **`CSharpier check` fails in CI but works locally.** You probably forgot to run `dotnet tool restore` after pulling. The tools manifest in `.config/dotnet-tools.json` pins the CSharpier version.
 - **`The database path '…' is not writeable`.** `DbPathHelper` could not create or write to the SQLite data directory. In a container, mount `/data` as a writable volume; locally, check `%LOCALAPPDATA%/balance-budget` permissions.
 - **`appsettings.json` not picked up when running from source.** `MapConfigurationSources` only patches paths in `Development` and `ContainerFastMode`. If you've changed the environment to something else, copy the file alongside the host binary or extend the helper.
 - **EF migration commands complain about the provider.** The `-- --Database:Provider <X>` block at the end of the `dotnet ef` command is required so the runtime config selects the matching `UseProvider` branch when EF builds the design-time model.

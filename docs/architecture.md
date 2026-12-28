@@ -189,7 +189,7 @@ ExceptionHandler → StatusCodePages → ForwardedHeaders → DefaultFiles → R
   - `UseArtifactsOutput=true` — all build output goes under `/artifacts/`, gitignored.
 - `Directory.Packages.props` — centralized package versions (`ManagePackageVersionsCentrally=true`).
 - `global.json` — pins SDK `10.0.300` with `rollForward=latestMinor`, registers `Microsoft.Testing.Platform` as the test runner.
-- `dotnet-tools.json` — CSharpier `1.2.6` as the project-local formatter.
+- `.config/dotnet-tools.json` — local tools manifest (CSharpier, `dotnet-ef`). Lives under `.config/` so Dependabot's `nuget` ecosystem picks it up.
 - `.editorconfig` — minimal; disables `CA2007` (no `ConfigureAwait` on tasks in app code).
 - CI (`.github/workflows/build-and-test.yml`):
   1. `dotnet tool restore`
