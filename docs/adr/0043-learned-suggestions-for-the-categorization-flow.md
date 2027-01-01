@@ -24,7 +24,8 @@ The Categorization flow used to suggest a counter-side Account only when the Cou
 - **Candidates:** only Postable, non-Loan-managed Accounts in the BankTransaction's Currency.
 - **No Suggestion** for a row that has an Attach hint or a loan hint (ADR-0041).
 - **Training:** a Quartz job on a nightly cron, plus a _Train now_ action in Settings. There is no automatic trigger after imports or categorization, and no training at startup. Confirmations made since the last training only take effect at the next one, which is acceptable because imports are weekly or monthly.
-- **Model storage:** the ML.NET model is saved in ML.NET's own zip format in the app's data directory and served through `PredictionEnginePool.FromFile(..., watchForChanges: true)`. It is a rebuildable cache, not domain data. An unreadable or incompatible file is treated as "no model".
+- **Model storage:** the ML.NET model is saved in ML.NET's own zip format in the app's data directory and served through `PredictionEnginePool.FromFile(..., watchForChanges: true)`. It is a rebuildable cache, not domain data. An unreadable or incompatible file is treated as "no model". The calibrated cutoffs, the training time, and the row count live in a single-row table in the database: the artifact on disk, its metadata beside the ledger.
+- **Neighbor index:** not persisted. It is built in memory on first use after startup and rebuilt whenever the training job runs. After a restart it can include confirmations newer than the ML.NET model, which only makes Counterparty Suggestions slightly fresher.
 - **Without a model** (fresh install, format change), Suggestions fall back to the previous Counter-side BankAccount heuristic until the first training.
 - **Calibration.** The pre-fill cutoff targets **95% precision** and is calibrated per install by the training job:
   1. Train on everything except the last two months.
