@@ -10,7 +10,7 @@
 //   dotnet run tools/suggestion-eval.cs -- --postgres "Host=...;Database=...;Username=...;Password=..."
 //
 // Options: --months <n> (replay window, default 12), --threads <n> (trainer threads, default 2 to
-// mimic a small NAS), --skip-ablation, --skip-curve, --out <report.md>, --verbose <misses.csv>.
+// mimic a small NAS), --out <report.md>, --verbose <misses.csv>.
 
 using System.Diagnostics;
 using System.Globalization;
@@ -43,22 +43,60 @@ if (examples.Rows.Count < 200)
 }
 
 var resources = ResourceProbe.Run(examples.Rows, options);
-var replay = new Replay(examples.Rows, options);
-var results = replay.Run(FeatureSet.All, includeBaseline: true, includeHybrid: true);
-report.ReplayResults(results, replay.Description);
-report.PerAccount(results);
 
-if (!options.SkipAblation)
-{
-    report.Ablation(replay.RunAblation());
-}
+var nnText = new CachedEngine(new NearestNeighborEngine(FeatureSet.Text));
+var nnAll = new CachedEngine(new NearestNeighborEngine(FeatureSet.All));
+var nnTextCounterSide = new CachedEngine(
+    new NearestNeighborEngine(FeatureSet.Text | FeatureSet.CounterSide)
+);
+var nnTextKeys = new CachedEngine(
+    new NearestNeighborEngine(FeatureSet.Text | FeatureSet.Keys | FeatureSet.CounterSide)
+);
+var nnNoText = new CachedEngine(new NearestNeighborEngine(FeatureSet.All & ~FeatureSet.Text));
+var mlText = new CachedEngine(new MlNetEngine(FeatureSet.Text, options.Threads));
+var mlAll = new CachedEngine(new MlNetEngine(FeatureSet.All, options.Threads));
+var blendText = new BlendEngine(nnText, mlText);
+var blendAll = new BlendEngine(nnAll, mlAll);
 
-if (!options.SkipCurve)
+var replay = new Replay(examples.Rows, options.Months);
+var accountEngines = new IEngine[]
 {
-    report.LearningCurve(LearningCurve.Run(examples.Rows, options));
-}
+    new BaselineEngine(),
+    nnText,
+    nnAll,
+    mlText,
+    mlAll,
+    blendText,
+    blendAll,
+};
+var counterpartyEngines = new IEngine[]
+{
+    new BaselineEngine(),
+    nnText,
+    nnTextCounterSide,
+    nnTextKeys,
+    nnAll,
+    nnNoText,
+};
+var results = accountEngines
+    .Select(e => replay.Run(e, Target.Account))
+    .Concat(counterpartyEngines.Select(e => replay.Run(e, Target.Counterparty)))
+    .ToList();
+
+var calibrations = new[]
+{
+    replay.Calibrate(blendText, Target.Account),
+    replay.Calibrate(mlText, Target.Account),
+    replay.Calibrate(nnText, Target.Account),
+    replay.Calibrate(nnText, Target.Counterparty),
+    replay.Calibrate(nnTextCounterSide, Target.Counterparty),
+    replay.Calibrate(nnAll, Target.Counterparty),
+};
 
 report.Resources(resources);
+report.ReplayResults(results, replay.Description);
+report.Calibration(calibrations);
+report.PerAccount(results.Where(r => r.Target == Target.Account).ToList());
 
 if (options.VerbosePath is { } verbosePath)
 {
@@ -74,8 +112,6 @@ internal sealed class EvalOptions
     public string ConnectionString { get; private set; } = "";
     public int Months { get; private set; } = 12;
     public int Threads { get; private set; } = 2;
-    public bool SkipAblation { get; private set; }
-    public bool SkipCurve { get; private set; }
     public string? OutPath { get; private set; }
     public string? VerbosePath { get; private set; }
 
@@ -104,12 +140,6 @@ internal sealed class EvalOptions
                     break;
                 case "--threads":
                     options.Threads = int.Parse(Next(), CultureInfo.InvariantCulture);
-                    break;
-                case "--skip-ablation":
-                    options.SkipAblation = true;
-                    break;
-                case "--skip-curve":
-                    options.SkipCurve = true;
                     break;
                 case "--out":
                     options.OutPath = Next();
@@ -141,7 +171,30 @@ internal enum FeatureSet
     Amount = 8,
     Day = 16,
     Metadata = 32,
-    All = Text | Keys | OwnAccount | Amount | Day | Metadata,
+    CounterSide = 64,
+    All = Text | Keys | OwnAccount | Amount | Day | Metadata | CounterSide,
+}
+
+internal static class FeatureSetExtensions
+{
+    private static readonly (FeatureSet Flag, string Name)[] Names =
+    [
+        (FeatureSet.Text, "text"),
+        (FeatureSet.Keys, "mandate/creditor"),
+        (FeatureSet.CounterSide, "counter-side"),
+        (FeatureSet.OwnAccount, "own account"),
+        (FeatureSet.Amount, "amount"),
+        (FeatureSet.Day, "day"),
+        (FeatureSet.Metadata, "metadata"),
+    ];
+
+    public static string Describe(this FeatureSet features) =>
+        features switch
+        {
+            FeatureSet.All => "all",
+            _ when features == (FeatureSet.All & ~FeatureSet.Text) => "all but text",
+            _ => string.Join('+', Names.Where(n => features.HasFlag(n.Flag)).Select(n => n.Name)),
+        };
 }
 
 /// <summary>One labeled example: a categorized BankTransaction and the Account it ended up on.</summary>
@@ -559,6 +612,16 @@ internal sealed class BaselineEngine : IEngine
     }
 }
 
+internal sealed class NeighborIndex
+{
+    public required Dictionary<string, List<(int Doc, double Weight)>> Postings { get; init; }
+    public required Dictionary<string, int> DocumentFrequency { get; init; }
+    public required string[] Labels { get; init; }
+
+    public double Idf(string token) =>
+        Math.Log((Labels.Length + 1.0) / (DocumentFrequency.GetValueOrDefault(token) + 1.0)) + 1.0;
+}
+
 /// <summary>
 /// No machine learning: TF-IDF cosine similarity over text tokens, character 4-grams and the
 /// exact key tokens, then a similarity-weighted vote among the nearest neighbors.
@@ -573,13 +636,15 @@ internal sealed class NearestNeighborEngine : IEngine
         _features = features;
     }
 
-    public string Name => "Nearest neighbors";
+    public string Name => $"NN [{_features.Describe()}]";
 
     public IReadOnlyList<Prediction> TrainAndPredict(
         IReadOnlyList<Example> train,
         IReadOnlyList<Example> test,
         Target task
-    )
+    ) => Predict(Build(train, task), test);
+
+    public NeighborIndex Build(IReadOnlyList<Example> train, Target task)
     {
         var trainTokens = train.Select(Tokens).ToList();
         var documentFrequency = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -591,35 +656,38 @@ internal sealed class NearestNeighborEngine : IEngine
             }
         }
 
-        double Idf(string token) =>
-            Math.Log((train.Count + 1.0) / (documentFrequency.GetValueOrDefault(token) + 1.0))
-            + 1.0;
-
-        var postings = new Dictionary<string, List<(int Doc, double Weight)>>(
-            StringComparer.Ordinal
-        );
+        var index = new NeighborIndex
+        {
+            Postings = new Dictionary<string, List<(int, double)>>(StringComparer.Ordinal),
+            DocumentFrequency = documentFrequency,
+            Labels = train.Select(r => task.LabelOf(r)).ToArray(),
+        };
         for (var doc = 0; doc < trainTokens.Count; doc++)
         {
-            foreach (var (token, weight) in Vector(trainTokens[doc], Idf))
+            foreach (var (token, weight) in Vector(trainTokens[doc], index.Idf))
             {
-                if (!postings.TryGetValue(token, out var list))
+                if (!index.Postings.TryGetValue(token, out var list))
                 {
-                    postings[token] = list = [];
+                    index.Postings[token] = list = [];
                 }
 
                 list.Add((doc, weight));
             }
         }
 
-        var labels = train.Select(r => task.LabelOf(r)).ToArray();
+        return index;
+    }
+
+    public IReadOnlyList<Prediction> Predict(NeighborIndex index, IReadOnlyList<Example> test)
+    {
         var predictions = new List<Prediction>(test.Count);
-        var scores = new double[train.Count];
+        var scores = new double[index.Labels.Length];
         var touched = new List<int>();
         foreach (var row in test)
         {
-            foreach (var (token, weight) in Vector(Tokens(row), Idf))
+            foreach (var (token, weight) in Vector(Tokens(row), index.Idf))
             {
-                if (!postings.TryGetValue(token, out var list))
+                if (!index.Postings.TryGetValue(token, out var list))
                 {
                     continue;
                 }
@@ -653,7 +721,7 @@ internal sealed class NearestNeighborEngine : IEngine
             }
 
             var votes = nearest
-                .GroupBy(n => labels[n.Doc])
+                .GroupBy(n => index.Labels[n.Doc])
                 .Select(g => (Label: g.Key, Weight: g.Sum(n => n.Similarity * n.Similarity)))
                 .ToList();
             var total = votes.Sum(v => v.Weight);
@@ -694,7 +762,7 @@ internal sealed class NearestNeighborEngine : IEngine
 
         AddKey(FeatureSet.Keys, "mandate", row.Mandate);
         AddKey(FeatureSet.Keys, "creditor", row.Creditor);
-        AddKey(FeatureSet.Keys, "counterside", row.CounterSide);
+        AddKey(FeatureSet.CounterSide, "counterside", row.CounterSide);
         AddKey(FeatureSet.OwnAccount, "own", row.OwnBankAccount);
         AddKey(FeatureSet.Amount, "amount", row.AmountBucket);
         AddKey(FeatureSet.Day, "day", row.DayBucket);
@@ -767,7 +835,7 @@ internal sealed class MlNetEngine : IEngine
         _threads = threads;
     }
 
-    public string Name => "ML.NET SDCA";
+    public string Name => $"ML [{_features.Describe()}]";
 
     public IReadOnlyList<Prediction> TrainAndPredict(
         IReadOnlyList<Example> train,
@@ -841,11 +909,12 @@ internal sealed class MlNetEngine : IEngine
         var categorical = new List<string>();
         if (_features.HasFlag(FeatureSet.Keys))
         {
-            categorical.AddRange([
-                nameof(MlInput.Mandate),
-                nameof(MlInput.Creditor),
-                nameof(MlInput.CounterSide),
-            ]);
+            categorical.AddRange([nameof(MlInput.Mandate), nameof(MlInput.Creditor)]);
+        }
+
+        if (_features.HasFlag(FeatureSet.CounterSide))
+        {
+            categorical.Add(nameof(MlInput.CounterSide));
         }
 
         if (_features.HasFlag(FeatureSet.OwnAccount))
@@ -896,16 +965,81 @@ internal sealed class MlNetEngine : IEngine
     }
 }
 
-internal static class Hybrid
+/// <summary>Averages the score distributions of two engines into one Suggestion.</summary>
+internal sealed class BlendEngine : IEngine
 {
-    /// <summary>Averages the Nearest neighbors and ML.NET score distributions.</summary>
-    public static Prediction Blend(Prediction neighbors, Prediction ml) =>
-        Prediction.FromScores(
-            neighbors
-                .Ranked.Concat(ml.Ranked)
-                .GroupBy(r => r.Label)
-                .Select(g => (g.Key, g.Sum(r => r.Score) / 2))
+    private readonly IEngine _first;
+    private readonly IEngine _second;
+
+    public BlendEngine(IEngine first, IEngine second)
+    {
+        _first = first;
+        _second = second;
+    }
+
+    public string Name => $"Blend ({_first.Name} + {_second.Name})";
+
+    public IReadOnlyList<Prediction> TrainAndPredict(
+        IReadOnlyList<Example> train,
+        IReadOnlyList<Example> test,
+        Target task
+    ) =>
+        _first
+            .TrainAndPredict(train, test, task)
+            .Zip(_second.TrainAndPredict(train, test, task))
+            .Select(p =>
+                Prediction.FromScores(
+                    p.First.Ranked.Concat(p.Second.Ranked)
+                        .GroupBy(r => r.Label)
+                        .Select(g => (g.Key, g.Sum(r => r.Score) / 2))
+                )
+            )
+            .ToList();
+}
+
+/// <summary>
+/// Memoizes predictions per (training prefix, test batch, target) so an engine that appears
+/// alone, inside a blend, and in calibration is trained once per fold.
+/// </summary>
+internal sealed class CachedEngine : IEngine
+{
+    private readonly IEngine _inner;
+    private readonly Dictionary<(int, int, int, int, Target), IReadOnlyList<Prediction>> _cache =
+    [];
+
+    public CachedEngine(IEngine inner)
+    {
+        _inner = inner;
+    }
+
+    public string Name => _inner.Name;
+
+    public IReadOnlyList<Prediction> TrainAndPredict(
+        IReadOnlyList<Example> train,
+        IReadOnlyList<Example> test,
+        Target task
+    )
+    {
+        var key = (
+            train.Count,
+            train.Count > 0 ? train[^1].Index : -1,
+            test.Count,
+            test.Count > 0 ? test[0].Index : -1,
+            task
         );
+        if (!_cache.TryGetValue(key, out var predictions))
+        {
+            Console.Error.WriteLine(
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{Name} / {task}: {train.Count} train, {test.Count} test"
+                )
+            );
+            _cache[key] = predictions = _inner.TrainAndPredict(train, test, task);
+        }
+
+        return predictions;
+    }
 }
 
 /// <summary>One scored test row.</summary>
@@ -913,22 +1047,40 @@ internal sealed record Scored(Example Row, Prediction Prediction, string Truth, 
 
 internal sealed record EngineResult(string Engine, Target Target, IReadOnlyList<Scored> Rows);
 
+internal sealed record CalibratedMonth(
+    DateOnly Month,
+    int HoldoutRows,
+    float? Threshold,
+    int TestRows,
+    int Prefilled,
+    int PrefilledCorrect
+);
+
+internal sealed record CalibrationResult(
+    string Engine,
+    Target Target,
+    double OracleCoverage,
+    IReadOnlyList<CalibratedMonth> Months
+);
+
 /// <summary>
 /// Time-ordered replay: for each of the last N months, train on everything before the month and
 /// predict the month. Mirrors a model retrained between monthly import sessions.
 /// </summary>
 internal sealed class Replay
 {
+    public const double PrecisionTarget = 0.95;
+    public const int HoldoutMonths = 2;
+    public const int MinimumHoldoutRows = 100;
+
     private readonly IReadOnlyList<Example> _rows;
-    private readonly EvalOptions _options;
     private readonly List<(DateOnly Start, List<Example> Train, List<Example> Test)> _folds;
 
-    public Replay(IReadOnlyList<Example> rows, EvalOptions options)
+    public Replay(IReadOnlyList<Example> rows, int months)
     {
         _rows = rows;
-        _options = options;
         var last = rows[^1].Date;
-        var firstMonth = new DateOnly(last.Year, last.Month, 1).AddMonths(-(options.Months - 1));
+        var firstMonth = new DateOnly(last.Year, last.Month, 1).AddMonths(-(months - 1));
         _folds = [];
         for (var month = firstMonth; month <= last; month = month.AddMonths(1))
         {
@@ -951,81 +1103,11 @@ internal sealed class Replay
                 $"{_folds.Count} monthly folds, {_folds[0].Start:yyyy-MM} to {_folds[^1].Start:yyyy-MM}, {_folds.Sum(f => f.Test.Count)} test rows"
             );
 
-    public List<EngineResult> Run(FeatureSet features, bool includeBaseline, bool includeHybrid)
-    {
-        var results = new List<EngineResult>();
-        foreach (var task in new[] { Target.Account, Target.Counterparty })
-        {
-            var neighbors = RunEngine(new NearestNeighborEngine(features), task);
-            var ml = RunEngine(new MlNetEngine(features, _options.Threads), task);
-            if (includeBaseline)
-            {
-                results.Add(RunEngine(new BaselineEngine(), task));
-            }
-
-            results.Add(neighbors);
-            results.Add(ml);
-            if (includeHybrid)
-            {
-                results.Add(
-                    new EngineResult(
-                        "Hybrid",
-                        task,
-                        neighbors
-                            .Rows.Zip(ml.Rows)
-                            .Select(p =>
-                                p.First with
-                                {
-                                    Prediction = Hybrid.Blend(
-                                        p.First.Prediction,
-                                        p.Second.Prediction
-                                    ),
-                                }
-                            )
-                            .ToList()
-                    )
-                );
-            }
-        }
-
-        return results;
-    }
-
-    public List<(string Variant, EngineResult Neighbors, EngineResult Ml)> RunAblation()
-    {
-        var variants = new List<(string, FeatureSet)>
-        {
-            ("All features", FeatureSet.All),
-            ("Text only", FeatureSet.Text),
-            ("Without text", FeatureSet.All & ~FeatureSet.Text),
-            ("Without keys", FeatureSet.All & ~FeatureSet.Keys),
-            ("Without own account", FeatureSet.All & ~FeatureSet.OwnAccount),
-            ("Without amount", FeatureSet.All & ~FeatureSet.Amount),
-            ("Without day", FeatureSet.All & ~FeatureSet.Day),
-            ("Without metadata", FeatureSet.All & ~FeatureSet.Metadata),
-        };
-        return variants
-            .Select(v =>
-                (
-                    v.Item1,
-                    RunEngine(new NearestNeighborEngine(v.Item2), Target.Account),
-                    RunEngine(new MlNetEngine(v.Item2, _options.Threads), Target.Account)
-                )
-            )
-            .ToList();
-    }
-
-    private EngineResult RunEngine(IEngine engine, Target task)
+    public EngineResult Run(IEngine engine, Target task)
     {
         var scored = new List<Scored>();
-        foreach (var (start, train, test) in _folds)
+        foreach (var (_, train, test) in _folds)
         {
-            Console.Error.WriteLine(
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"{engine.Name} / {task}: fold {start:yyyy-MM} ({train.Count} train, {test.Count} test)"
-                )
-            );
             var seen = train.Select(r => r.TextKey).ToHashSet(StringComparer.Ordinal);
             var predictions = engine.TrainAndPredict(train, test, task);
             scored.AddRange(
@@ -1043,6 +1125,62 @@ internal sealed class Replay
 
         return new EngineResult(engine.Name, task, scored);
     }
+
+    /// <summary>
+    /// Simulates per-install calibration: before each month, train on everything older than the
+    /// last two months, pick the cutoff that reaches the precision target on those two months,
+    /// then apply that cutoff to the month's real predictions.
+    /// </summary>
+    public CalibrationResult Calibrate(IEngine engine, Target task)
+    {
+        var months = new List<CalibratedMonth>();
+        foreach (var (start, train, test) in _folds)
+        {
+            var holdoutStart = start.AddMonths(-HoldoutMonths);
+            var calibrationTrain = _rows.Where(r => r.Date < holdoutStart).ToList();
+            var holdout = _rows.Where(r => r.Date >= holdoutStart && r.Date < start).ToList();
+            float? threshold = null;
+            if (holdout.Count >= MinimumHoldoutRows && calibrationTrain.Count >= 50)
+            {
+                var holdoutPredictions = engine.TrainAndPredict(calibrationTrain, holdout, task);
+                threshold = Metrics
+                    .BestThreshold(
+                        holdout
+                            .Select(
+                                (r, i) =>
+                                    new Scored(r, holdoutPredictions[i], task.LabelOf(r), false)
+                            )
+                            .ToList(),
+                        PrecisionTarget
+                    )
+                    ?.Threshold;
+            }
+
+            var predictions = engine.TrainAndPredict(train, test, task);
+            var prefilled = test.Select((r, i) => (Row: r, Prediction: predictions[i]))
+                .Where(p =>
+                    threshold is { } t && p.Prediction.HasAnswer && p.Prediction.Confidence >= t
+                )
+                .ToList();
+            months.Add(
+                new CalibratedMonth(
+                    start,
+                    holdout.Count,
+                    threshold,
+                    test.Count,
+                    prefilled.Count,
+                    prefilled.Count(p => p.Prediction.Top == task.LabelOf(p.Row))
+                )
+            );
+        }
+
+        return new CalibrationResult(
+            engine.Name,
+            task,
+            Metrics.Of(Run(engine, task).Rows).Coverage[1].Coverage,
+            months
+        );
+    }
 }
 
 internal sealed record Metrics(
@@ -1055,6 +1193,41 @@ internal sealed record Metrics(
 {
     public static readonly double[] Targets = [0.90, 0.95, 0.98];
 
+    /// <summary>
+    /// The lowest confidence cutoff whose pre-filled rows still reach <paramref name="target"/>
+    /// precision, maximizing coverage; <c>null</c> when no cutoff does.
+    /// </summary>
+    public static (double Coverage, float Threshold)? BestThreshold(
+        IReadOnlyList<Scored> rows,
+        double target
+    )
+    {
+        var ordered = rows.Where(r => r.Prediction.HasAnswer)
+            .OrderByDescending(r => r.Prediction.Confidence)
+            .ToList();
+        int correct = 0,
+            best = 0;
+        var threshold = 0f;
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            if (ordered[i].Prediction.Top == ordered[i].Truth)
+            {
+                correct++;
+            }
+
+            var isBoundary =
+                i == ordered.Count - 1
+                || ordered[i + 1].Prediction.Confidence < ordered[i].Prediction.Confidence;
+            if (isBoundary && correct >= target * (i + 1))
+            {
+                best = i + 1;
+                threshold = ordered[i].Prediction.Confidence;
+            }
+        }
+
+        return best == 0 ? null : ((double)best / rows.Count, threshold);
+    }
+
     public static Metrics Of(IReadOnlyList<Scored> rows)
     {
         if (rows.Count == 0)
@@ -1062,106 +1235,46 @@ internal sealed record Metrics(
             return new Metrics(0, 0, 0, 0, Targets.Select(t => (t, 0.0, 0.0)).ToList());
         }
 
-        var total = rows.Count;
-        var answered = rows.Where(r => r.Prediction.HasAnswer).ToList();
-        var ordered = answered.OrderByDescending(r => r.Prediction.Confidence).ToList();
-        var coverage = new List<(double, double, double)>();
-        foreach (var target in Targets)
-        {
-            int correct = 0,
-                best = 0;
-            var threshold = 0.0;
-            for (var i = 0; i < ordered.Count; i++)
-            {
-                if (ordered[i].Prediction.Top == ordered[i].Truth)
-                {
-                    correct++;
-                }
-
-                var isBoundary =
-                    i == ordered.Count - 1
-                    || ordered[i + 1].Prediction.Confidence < ordered[i].Prediction.Confidence;
-                if (isBoundary && correct >= target * (i + 1))
-                {
-                    best = i + 1;
-                    threshold = ordered[i].Prediction.Confidence;
-                }
-            }
-
-            coverage.Add((target, (double)best / total, threshold));
-        }
-
         return new Metrics(
-            total,
-            (double)answered.Count / total,
-            (double)rows.Count(r => r.Prediction.Top == r.Truth) / total,
-            (double)rows.Count(r => r.Prediction.InTop(r.Truth, 3)) / total,
-            coverage
+            rows.Count,
+            (double)rows.Count(r => r.Prediction.HasAnswer) / rows.Count,
+            (double)rows.Count(r => r.Prediction.Top == r.Truth) / rows.Count,
+            (double)rows.Count(r => r.Prediction.InTop(r.Truth, 3)) / rows.Count,
+            Targets
+                .Select(t =>
+                    BestThreshold(rows, t) is { } best
+                        ? (t, best.Coverage, (double)best.Threshold)
+                        : (t, 0.0, 0.0)
+                )
+                .ToList()
         );
     }
 }
 
-internal static class LearningCurve
-{
-    private const int TestSize = 500;
-
-    public static List<(int TrainSize, Metrics Baseline, Metrics Neighbors, Metrics Ml)> Run(
-        IReadOnlyList<Example> rows,
-        EvalOptions options
-    )
-    {
-        var results = new List<(int, Metrics, Metrics, Metrics)>();
-        foreach (var size in new[] { 50, 100, 200, 500, 1000, 2000, 5000, 10000 })
-        {
-            if (size + TestSize > rows.Count)
-            {
-                break;
-            }
-
-            Console.Error.WriteLine(
-                string.Create(CultureInfo.InvariantCulture, $"Learning curve: {size} rows")
-            );
-            var train = rows.Take(size).ToList();
-            var test = rows.Skip(size).Take(TestSize).ToList();
-            var seen = train.Select(r => r.TextKey).ToHashSet(StringComparer.Ordinal);
-            Metrics Score(IEngine engine)
-            {
-                var predictions = engine.TrainAndPredict(train, test, Target.Account);
-                return Metrics.Of(
-                    test.Select(
-                            (r, i) =>
-                                new Scored(r, predictions[i], r.Label, !seen.Contains(r.TextKey))
-                        )
-                        .ToList()
-                );
-            }
-
-            results.Add(
-                (
-                    size,
-                    Score(new BaselineEngine()),
-                    Score(new NearestNeighborEngine(FeatureSet.All)),
-                    Score(new MlNetEngine(FeatureSet.All, options.Threads))
-                )
-            );
-        }
-
-        return results;
-    }
-}
-
-internal sealed record ResourceResult(
-    int TrainRows,
-    int Classes,
+internal sealed record MlResource(
+    string Variant,
     double TrainSeconds,
-    double BaselineWorkingSetMb,
     double PeakWorkingSetDeltaMb,
     double AllocatedMb,
     double ModelFileMb,
     double ResidentModelMb,
-    double PageScoreMs,
-    double NeighborsBuildSeconds,
-    double NeighborsPageMs
+    double PageScoreMs
+);
+
+internal sealed record NeighborResource(
+    string Variant,
+    double BuildSeconds,
+    double IndexHeapMb,
+    double PageScoreMs
+);
+
+internal sealed record ResourceResult(
+    int TrainRows,
+    int Classes,
+    int Counterparties,
+    double BaselineWorkingSetMb,
+    IReadOnlyList<MlResource> Ml,
+    IReadOnlyList<NeighborResource> Neighbors
 );
 
 internal static class ResourceProbe
@@ -1173,13 +1286,47 @@ internal static class ResourceProbe
         Console.Error.WriteLine("Measuring resources");
         var page = rows.TakeLast(PageSize).ToList();
         var train = rows.SkipLast(PageSize).ToList();
-        var engine = new MlNetEngine(FeatureSet.All, options.Threads);
 
+        Compact();
+        var baselineWorkingSet = Environment.WorkingSet;
+        var ml = new[] { FeatureSet.Text, FeatureSet.All }
+            .Select(f => MeasureMl(new MlNetEngine(f, options.Threads), f, train, page))
+            .ToList();
+        var neighbors = new[]
+        {
+            (FeatureSet.Text, Target.Account),
+            (FeatureSet.Text | FeatureSet.CounterSide, Target.Counterparty),
+        }
+            .Select(v => MeasureNeighbors(v.Item1, v.Item2, train, page))
+            .ToList();
+
+        return new ResourceResult(
+            train.Count,
+            train.Select(r => r.Label).Distinct().Count(),
+            train.Select(r => r.CounterpartyLabel).Distinct().Count(),
+            baselineWorkingSet / 1048576.0,
+            ml,
+            neighbors
+        );
+    }
+
+    private static void Compact()
+    {
         GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
         GC.WaitForPendingFinalizers();
-        var baselineWorkingSet = Environment.WorkingSet;
+    }
+
+    private static MlResource MeasureMl(
+        MlNetEngine engine,
+        FeatureSet features,
+        List<Example> train,
+        List<Example> page
+    )
+    {
+        Compact();
+        var before = Environment.WorkingSet;
         var allocatedBefore = GC.GetTotalAllocatedBytes(precise: true);
-        var peak = baselineWorkingSet;
+        var peak = before;
         using var sampling = new CancellationTokenSource();
         var sampler = Task.Run(async () =>
         {
@@ -1203,9 +1350,7 @@ internal static class ResourceProbe
         var fileBytes = file.Length;
         model = null;
 
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        GC.Collect();
+        Compact();
         var beforeLoad = GC.GetTotalMemory(forceFullCollection: true);
         file.Position = 0;
         var loadContext = new MLContext(seed: 0);
@@ -1225,26 +1370,41 @@ internal static class ResourceProbe
         scoring.Stop();
         GC.KeepAlive(loaded);
 
-        var neighbors = new NearestNeighborEngine(FeatureSet.All);
-        var neighborsTotal = Stopwatch.StartNew();
-        neighbors.TrainAndPredict(train, [page[0]], Target.Account);
-        neighborsTotal.Stop();
-        var neighborsPage = Stopwatch.StartNew();
-        neighbors.TrainAndPredict(train, page, Target.Account);
-        neighborsPage.Stop();
-
-        return new ResourceResult(
-            train.Count,
-            train.Select(r => r.Label).Distinct().Count(),
+        return new MlResource(
+            features.Describe(),
             stopwatch.Elapsed.TotalSeconds,
-            baselineWorkingSet / 1048576.0,
-            (peak - baselineWorkingSet) / 1048576.0,
+            (peak - before) / 1048576.0,
             allocated / 1048576.0,
             fileBytes / 1048576.0,
             resident / 1048576.0,
-            scoring.Elapsed.TotalMilliseconds,
-            neighborsTotal.Elapsed.TotalSeconds,
-            Math.Max(0, (neighborsPage.Elapsed - neighborsTotal.Elapsed).TotalMilliseconds)
+            scoring.Elapsed.TotalMilliseconds
+        );
+    }
+
+    private static NeighborResource MeasureNeighbors(
+        FeatureSet features,
+        Target target,
+        List<Example> train,
+        List<Example> page
+    )
+    {
+        var engine = new NearestNeighborEngine(features);
+        Compact();
+        var before = GC.GetTotalMemory(forceFullCollection: true);
+        var build = Stopwatch.StartNew();
+        var index = engine.Build(train, target);
+        build.Stop();
+        var heap = GC.GetTotalMemory(forceFullCollection: true) - before;
+        engine.Predict(index, [page[0]]);
+        var scoring = Stopwatch.StartNew();
+        engine.Predict(index, page);
+        scoring.Stop();
+        GC.KeepAlive(index);
+        return new NeighborResource(
+            $"{features.Describe()} ({target})",
+            build.Elapsed.TotalSeconds,
+            heap / 1048576.0,
+            scoring.Elapsed.TotalMilliseconds
         );
     }
 }
@@ -1336,6 +1496,54 @@ internal sealed class Report
         Line();
     }
 
+    public void Resources(ResourceResult r)
+    {
+        Line("## Resources (full history)");
+        Line();
+        Line(
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"{r.TrainRows} training rows, {r.Classes} Accounts, {r.Counterparties} Counterparties. Process working set before training: {Num(r.BaselineWorkingSetMb)} MB."
+            )
+        );
+        Line();
+        Header(
+            "ML.NET Account model",
+            "Train",
+            "Peak WS increase",
+            "Allocated",
+            "Model file",
+            "Loaded model",
+            "Score 50 rows"
+        );
+        foreach (var m in r.Ml)
+        {
+            Row(
+                m.Variant,
+                $"{Num(m.TrainSeconds, "0.00")} s",
+                $"{Num(m.PeakWorkingSetDeltaMb)} MB",
+                $"{Num(m.AllocatedMb)} MB",
+                $"{Num(m.ModelFileMb, "0.00")} MB",
+                $"{Num(m.ResidentModelMb)} MB",
+                $"{Num(m.PageScoreMs)} ms"
+            );
+        }
+
+        Line();
+        Header("Nearest neighbors index", "Build", "Index size", "Score 50 rows");
+        foreach (var n in r.Neighbors)
+        {
+            Row(
+                n.Variant,
+                $"{Num(n.BuildSeconds, "0.00")} s",
+                $"{Num(n.IndexHeapMb)} MB",
+                $"{Num(n.PageScoreMs)} ms"
+            );
+        }
+
+        Line();
+    }
+
     public void ReplayResults(List<EngineResult> results, string description)
     {
         Line("## Replay");
@@ -1346,18 +1554,7 @@ internal sealed class Report
             Line();
             Line($"### {task}");
             Line();
-            Header(
-                "Engine",
-                "Subset",
-                "Rows",
-                "Answered",
-                "Top-1",
-                "Top-3",
-                "Cov@90%",
-                "Cov@95%",
-                "Cov@98%",
-                "Thr@95%"
-            );
+            Header("Engine", "Subset", "Rows", "Top-1", "Top-3", "Cov@90%", "Cov@95%", "Cov@98%");
             foreach (var result in results.Where(r => r.Target == task))
             {
                 foreach (var (subset, rows) in Subsets(result.Rows))
@@ -1367,13 +1564,11 @@ internal sealed class Report
                         result.Engine,
                         subset,
                         m.Total,
-                        Pct(m.Answered),
                         Pct(m.Top1),
                         Pct(m.Top3),
                         Pct(m.Coverage[0].Coverage),
                         Pct(m.Coverage[1].Coverage),
-                        Pct(m.Coverage[2].Coverage),
-                        Num(m.Coverage[1].Threshold, "0.000")
+                        Pct(m.Coverage[2].Coverage)
                     );
                 }
             }
@@ -1381,7 +1576,7 @@ internal sealed class Report
 
         Line();
         Line(
-            "Cov@X% is the share of all rows that could be pre-filled while keeping precision at or above X%."
+            "Cov@X% is the share of all rows that could be pre-filled while keeping precision at or above X%, with a cutoff chosen in hindsight."
         );
         Line();
     }
@@ -1395,9 +1590,69 @@ internal sealed class Report
         yield return ("novel text", rows.Where(r => r.Novel).ToList());
     }
 
-    public void PerAccount(List<EngineResult> results)
+    public void Calibration(IEnumerable<CalibrationResult> calibrations)
     {
-        var accountResults = results.Where(r => r.Target == Target.Account).ToList();
+        Line("## Per-install calibration");
+        Line();
+        Line(
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"Before each month, the cutoff is chosen to reach {Replay.PrecisionTarget * 100:0}% precision on the previous {Replay.HoldoutMonths} months (model trained on everything older), then applied to that month. Months with fewer than {Replay.MinimumHoldoutRows} holdout rows pre-fill nothing."
+            )
+        );
+        Line();
+        Header(
+            "Engine",
+            "Target",
+            "Realized precision",
+            "Realized coverage",
+            "Hindsight cov@95%",
+            "Months below 95%",
+            "Months without pre-fill"
+        );
+        var list = calibrations.ToList();
+        foreach (var c in list)
+        {
+            var prefilled = c.Months.Sum(m => m.Prefilled);
+            var correct = c.Months.Sum(m => m.PrefilledCorrect);
+            var tests = c.Months.Sum(m => m.TestRows);
+            Row(
+                c.Engine,
+                c.Target,
+                prefilled == 0 ? "-" : Pct((double)correct / prefilled),
+                Pct((double)prefilled / tests),
+                Pct(c.OracleCoverage),
+                c.Months.Count(m =>
+                    m.Prefilled > 0 && m.PrefilledCorrect < Replay.PrecisionTarget * m.Prefilled
+                ),
+                c.Months.Count(m => m.Threshold is null)
+            );
+        }
+
+        foreach (var c in list)
+        {
+            Line();
+            Line($"### {c.Engine} / {c.Target}");
+            Line();
+            Header("Month", "Holdout rows", "Cutoff", "Rows", "Pre-filled", "Precision");
+            foreach (var m in c.Months)
+            {
+                Row(
+                    m.Month.ToString("yyyy-MM", CultureInfo.InvariantCulture),
+                    m.HoldoutRows,
+                    m.Threshold is { } t ? Num(t, "0.000") : "-",
+                    m.TestRows,
+                    m.Prefilled,
+                    m.Prefilled == 0 ? "-" : Pct((double)m.PrefilledCorrect / m.Prefilled)
+                );
+            }
+        }
+
+        Line();
+    }
+
+    public void PerAccount(List<EngineResult> accountResults)
+    {
         Line("## Top-1 recall per Account (by Code)");
         Line();
         Header(["Code", "Rows", .. accountResults.Select(r => r.Engine)]);
@@ -1420,69 +1675,6 @@ internal sealed class Report
             ]);
         }
 
-        Line();
-    }
-
-    public void Ablation(List<(string Variant, EngineResult Neighbors, EngineResult Ml)> ablation)
-    {
-        Line("## Feature ablation (Account)");
-        Line();
-        Header("Features", "NN top-1", "NN cov@95%", "ML top-1", "ML cov@95%");
-        foreach (var (variant, neighbors, ml) in ablation)
-        {
-            var n = Metrics.Of(neighbors.Rows);
-            var m = Metrics.Of(ml.Rows);
-            Row(
-                variant,
-                Pct(n.Top1),
-                Pct(n.Coverage[1].Coverage),
-                Pct(m.Top1),
-                Pct(m.Coverage[1].Coverage)
-            );
-        }
-
-        Line();
-    }
-
-    public void LearningCurve(
-        List<(int TrainSize, Metrics Baseline, Metrics Neighbors, Metrics Ml)> curve
-    )
-    {
-        Line("## Learning curve (Account)");
-        Line();
-        Line("Train on the first N rows, test on the next 500.");
-        Line();
-        Header("Train rows", "Baseline top-1", "NN top-1", "NN cov@95%", "ML top-1", "ML cov@95%");
-        foreach (var (size, baseline, neighbors, ml) in curve)
-        {
-            Row(
-                size,
-                Pct(baseline.Top1),
-                Pct(neighbors.Top1),
-                Pct(neighbors.Coverage[1].Coverage),
-                Pct(ml.Top1),
-                Pct(ml.Coverage[1].Coverage)
-            );
-        }
-
-        Line();
-    }
-
-    public void Resources(ResourceResult r)
-    {
-        Line("## Resources (Account model, full history)");
-        Line();
-        Header("Metric", "Value");
-        Row("Training rows / classes", $"{r.TrainRows} / {r.Classes}");
-        Row("ML.NET training time", $"{Num(r.TrainSeconds, "0.00")} s");
-        Row("Process working set before training", $"{Num(r.BaselineWorkingSetMb)} MB");
-        Row("ML.NET peak working set increase", $"{Num(r.PeakWorkingSetDeltaMb)} MB");
-        Row("ML.NET allocated during training", $"{Num(r.AllocatedMb)} MB");
-        Row("ML.NET model file", $"{Num(r.ModelFileMb, "0.00")} MB");
-        Row("ML.NET loaded model (managed heap)", $"{Num(r.ResidentModelMb)} MB");
-        Row("ML.NET score one page of 50", $"{Num(r.PageScoreMs)} ms");
-        Row("Nearest neighbors index build", $"{Num(r.NeighborsBuildSeconds, "0.00")} s");
-        Row("Nearest neighbors score one page of 50", $"{Num(r.NeighborsPageMs)} ms");
         Line();
     }
 
