@@ -53,6 +53,10 @@ msgstr "{0, plural, one {# bankrekening} other {# bankrekeningen}}"
 msgid "{0, plural, one {# part} other {# parts}}"
 msgstr "{0, plural, one {# deel} other {# delen}}"
 
+#. placeholder {0}: suggestion.support
+msgid "{0, plural, one {Based on # similar entry} other {Based on # similar entries}}"
+msgstr "{0, plural, one {Op basis van # vergelijkbare journaalpost} other {Op basis van # vergelijkbare journaalposten}}"
+
 #. placeholder {0}: feedback.skipped
 #. placeholder {0}: outcome.skippedAsDuplicate
 msgid "{0, plural, one {skipped # duplicate} other {skipped # duplicates}}"
@@ -78,8 +82,8 @@ msgid "{0} (new)"
 msgstr "{0} (nieuw)"
 
 #. placeholder {0}: matched.toString()
-msgid "{0} already match an entry"
-msgstr "{0} komen al overeen met een boeking"
+#~ msgid "{0} already match an entry"
+#~ msgstr "{0} komen al overeen met een boeking"
 
 #. placeholder {0}: summary.attached.toString()
 #. placeholder {1}: summary.failed.toString()
@@ -92,21 +96,26 @@ msgstr "{0} gekoppeld, {1} mislukt."
 msgid "{0} categorized, {1} dismissed, {2} failed."
 msgstr "{0} gecategoriseerd, {1} genegeerd, {2} mislukt."
 
+#. placeholder {0}: summary.categorized.toString()
+#. placeholder {1}: summary.failed.toString()
+msgid "{0} confirmed, {1} failed."
+msgstr "{0} bevestigd, {1} mislukt."
+
 #. placeholder {0}: filled.toString()
-msgid "{0} filled"
-msgstr "{0} ingevuld"
+#~ msgid "{0} filled"
+#~ msgstr "{0} ingevuld"
 
 #. placeholder {0}: p.label
 msgid "{0} fixed until"
 msgstr "{0} vast tot"
 
 #. placeholder {0}: cpOnly.toString()
-msgid "{0} got counterparty only"
-msgstr "{0} kreeg alleen een tegenpartij"
+#~ msgid "{0} got counterparty only"
+#~ msgstr "{0} kreeg alleen een tegenpartij"
 
 #. placeholder {0}: noMatch.toString()
-msgid "{0} had no suggestion"
-msgstr "{0} had geen suggestie"
+#~ msgid "{0} had no suggestion"
+#~ msgstr "{0} had geen suggestie"
 
 #. placeholder {0}: fmt(year.totalInterest)
 #. placeholder {1}: fmt(year.totalPrincipal)
@@ -130,8 +139,8 @@ msgid "{0} selected rows attach to the journal entry each one matches. You can d
 msgstr "{0} geselecteerde regels worden gekoppeld aan de boeking waarmee ze overeenkomen. Je kunt een regel daarna ontkoppelen."
 
 #. placeholder {0}: pending.toString()
-msgid "{0} still loading"
-msgstr "{0} worden nog geladen"
+#~ msgid "{0} still loading"
+#~ msgstr "{0} worden nog geladen"
 
 #. placeholder {0}: dirtyCount.toString()
 #. placeholder {1}: readyCount.toString()
@@ -139,12 +148,19 @@ msgid "{0} unsaved · {1} ready"
 msgstr "{0} niet opgeslagen · {1} klaar"
 
 #. placeholder {0}: deferred.size.toString()
-msgid "{0} wait for the other leg to save"
-msgstr "{0} wachten tot de andere kant is opgeslagen"
+#~ msgid "{0} wait for the other leg to save"
+#~ msgstr "{0} wachten tot de andere kant is opgeslagen"
+
+#. placeholder {0}: waiting.toString()
+msgid "{0} wait for the other leg to save."
+msgstr "{0} wachten tot de andere kant is opgeslagen."
 
 #. placeholder {0}: Math.abs(percent)
 msgid "{0}% vs Last month"
 msgstr "{0}% t.o.v. vorige maand"
+
+msgid "{confirmCount, plural, one {Confirm # suggestion} other {Confirm # suggestions}}"
+msgstr "{confirmCount, plural, one {# suggestie bevestigen} other {# suggesties bevestigen}}"
 
 msgid "{count, plural, one {# line selected} other {# lines selected}}"
 msgstr "{count, plural, one {# regel geselecteerd} other {# regels geselecteerd}}"
@@ -169,6 +185,9 @@ msgstr "{readyCount, plural, one {# rij opslaan} other {# rijen opslaan}}"
 
 msgid "{selectionCount, plural, one {Dismiss # row} other {Dismiss # rows}}"
 msgstr "{selectionCount, plural, one {# rij negeren} other {# rijen negeren}}"
+
+msgid "{suggestedCount, plural, one {# row filled in from your history} other {# rows filled in from your history}}"
+msgstr "{suggestedCount, plural, one {# rij ingevuld op basis van je geschiedenis} other {# rijen ingevuld op basis van je geschiedenis}}"
 
 msgid "/mo"
 msgstr "/mnd"
@@ -367,8 +386,8 @@ msgstr "API-tokens"
 msgid "Appearance"
 msgstr "Weergave"
 
-msgid "Apply suggestions"
-msgstr "Suggesties toepassen"
+#~ msgid "Apply suggestions"
+#~ msgstr "Suggesties toepassen"
 
 #. placeholder {0}: selectionCount.toString()
 msgid "Apply to {0} selected"
@@ -1197,8 +1216,8 @@ msgstr "Bedrag extra aflossing"
 msgid "Failed"
 msgstr "Mislukt"
 
-msgid "Fill the selected rows by account number. Transfers to your own accounts get that account; other rows get the matched counterparty and its last-used account."
-msgstr "Vul de geselecteerde rijen op basis van rekeningnummer. Overboekingen naar je eigen rekeningen krijgen die rekening; andere rijen krijgen de gematchte tegenpartij en de laatst gebruikte rekening."
+#~ msgid "Fill the selected rows by account number. Transfers to your own accounts get that account; other rows get the matched counterparty and its last-used account."
+#~ msgstr "Vul de geselecteerde rijen op basis van rekeningnummer. Overboekingen naar je eigen rekeningen krijgen die rekening; andere rijen krijgen de gematchte tegenpartij en de laatst gebruikte rekening."
 
 #~ msgid "Fill the selected rows by IBAN. Transfers to your own accounts get that account; other rows get the matched counterparty and its last-used account."
 #~ msgstr "Vul de geselecteerde rijen op basis van IBAN. Overboekingen naar je eigen rekeningen krijgen die rekening; andere rijen krijgen de gematchte tegenpartij en de laatst gebruikte rekening."
@@ -1760,8 +1779,8 @@ msgstr "Nog geen uitgaven deze maand."
 msgid "No structural matches in this window. Widen the date range or fall back to creating a new journal entry below."
 msgstr "Geen structurele overeenkomsten in dit venster. Verbreed het datumbereik of maak hieronder een nieuwe journaalpost aan."
 
-msgid "No suggestions to apply."
-msgstr "Geen suggesties om toe te passen."
+#~ msgid "No suggestions to apply."
+#~ msgstr "Geen suggesties om toe te passen."
 
 msgid "No tokens yet."
 msgstr "Nog geen tokens."
@@ -2301,6 +2320,15 @@ msgstr "Subrekening…"
 msgid "Subscriptions"
 msgstr "Abonnementen"
 
+msgid "suggested"
+msgstr "voorgesteld"
+
+msgid "Suggested"
+msgstr "Voorgesteld"
+
+msgid "Suggested accounts"
+msgstr "Voorgestelde rekeningen"
+
 msgid "Switch to dark theme"
 msgstr "Schakel naar donker thema"
 
@@ -2407,6 +2435,9 @@ msgstr "Tokens"
 msgid "Total"
 msgstr "Totaal"
 
+msgid "Transfer between your own accounts"
+msgstr "Overboeking tussen je eigen rekeningen"
+
 msgid "Trend range"
 msgstr "Trendbereik"
 
@@ -2454,6 +2485,10 @@ msgstr "Aankomend"
 
 msgid "Usage"
 msgstr "Gebruik"
+
+#. placeholder {0}: accountPathText(byId, accountId, '')
+msgid "Use {0}"
+msgstr "{0} gebruiken"
 
 msgid "Use Debit or Credit, not both."
 msgstr "Gebruik debet of credit, niet beide."

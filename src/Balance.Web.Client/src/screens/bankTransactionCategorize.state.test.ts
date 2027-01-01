@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
+import type { Suggestion } from '../api/bankTransactions';
 import { asAccountId, asCounterpartyId } from '../lib/domain';
 import { buildRequest, initialForm } from './bankTransactionCategorize.state';
+
+function suggestionFor(overrides: Partial<Suggestion>): Suggestion {
+    return {
+        accounts: [],
+        counterpartyId: null,
+        newCounterpartyName: null,
+        prefill: false,
+        support: 0,
+        isSelfTransfer: false,
+        ...overrides,
+    };
+}
 
 const formatTwoDecimals = (minor: number): string => {
     const major = Math.floor(Math.abs(minor) / 100);
@@ -14,8 +27,7 @@ describe('initialForm', () => {
             today: '2026-05-25',
             bookingDate: '2026-05-20',
             description: 'AH groceries',
-            resolvedCounterpartyId: null,
-            prefilledAccountId: null,
+            suggestion: null,
             btAmountMinor: -4200,
             formatMagnitude: formatTwoDecimals,
         });
@@ -30,8 +42,7 @@ describe('initialForm', () => {
             today: '2026-05-25',
             bookingDate: '2026-05-20',
             description: '',
-            resolvedCounterpartyId: null,
-            prefilledAccountId: null,
+            suggestion: null,
             btAmountMinor: 100,
             formatMagnitude: formatTwoDecimals,
         });
@@ -44,8 +55,7 @@ describe('initialForm', () => {
             today: '2026-05-25',
             bookingDate: '',
             description: '',
-            resolvedCounterpartyId: null,
-            prefilledAccountId: null,
+            suggestion: null,
             btAmountMinor: 100,
             formatMagnitude: formatTwoDecimals,
         });
@@ -59,8 +69,7 @@ describe('initialForm', () => {
             today: '2026-05-25',
             bookingDate: '2026-05-20',
             description: '',
-            resolvedCounterpartyId: cp,
-            prefilledAccountId: null,
+            suggestion: suggestionFor({ counterpartyId: cp }),
             btAmountMinor: 100,
             formatMagnitude: formatTwoDecimals,
         });
@@ -74,8 +83,7 @@ describe('initialForm', () => {
             today: '2026-05-25',
             bookingDate: '2026-05-20',
             description: 'Salary',
-            resolvedCounterpartyId: null,
-            prefilledAccountId: null,
+            suggestion: null,
             btAmountMinor: 250_000,
             formatMagnitude: formatTwoDecimals,
         });
@@ -84,15 +92,46 @@ describe('initialForm', () => {
     });
 });
 
-describe('initialForm self-transfer pre-fill', () => {
-    it('seeds the line accountId when prefilledAccountId is provided', () => {
+describe('initialForm suggestion pre-fill', () => {
+    it('leaves the Account empty when the suggestion is not confident', () => {
+        const groceries = asAccountId('33333333-3333-3333-3333-333333333333');
+        const form = initialForm({
+            today: '2026-05-25',
+            bookingDate: '2026-05-20',
+            description: '',
+            suggestion: suggestionFor({ accounts: [{ accountId: groceries, confidence: 0.2 }] }),
+            btAmountMinor: -25_000,
+            formatMagnitude: formatTwoDecimals,
+        });
+
+        expect(form.lines[0]?.accountId).toBeNull();
+    });
+
+    it('opens a new Counterparty named after the statement when none is known', () => {
+        const form = initialForm({
+            today: '2026-05-25',
+            bookingDate: '2026-05-20',
+            description: '',
+            suggestion: suggestionFor({ newCounterpartyName: 'Albert Heijn' }),
+            btAmountMinor: -25_000,
+            formatMagnitude: formatTwoDecimals,
+        });
+
+        expect(form.counterpartyMode).toBe('new');
+        expect(form.newCounterpartyName).toBe('Albert Heijn');
+    });
+
+    it('seeds the line accountId for a self-transfer', () => {
         const savings = asAccountId('22222222-2222-2222-2222-222222222222');
         const form = initialForm({
             today: '2026-05-25',
             bookingDate: '2026-05-20',
             description: '',
-            resolvedCounterpartyId: null,
-            prefilledAccountId: savings,
+            suggestion: suggestionFor({
+                accounts: [{ accountId: savings, confidence: 1 }],
+                prefill: true,
+                isSelfTransfer: true,
+            }),
             btAmountMinor: -25_000,
             formatMagnitude: formatTwoDecimals,
         });
@@ -104,13 +143,12 @@ describe('initialForm self-transfer pre-fill', () => {
         expect(form.counterpartyId).toBeNull();
     });
 
-    it('leaves the line accountId null when prefilledAccountId is null', () => {
+    it('leaves the line accountId null without a suggestion', () => {
         const form = initialForm({
             today: '2026-05-25',
             bookingDate: '2026-05-20',
             description: '',
-            resolvedCounterpartyId: null,
-            prefilledAccountId: null,
+            suggestion: null,
             btAmountMinor: -25_000,
             formatMagnitude: formatTwoDecimals,
         });
@@ -126,8 +164,7 @@ describe('buildRequest', () => {
             today: '2026-05-25',
             bookingDate: '2026-05-20',
             description: 'Transfer to savings',
-            resolvedCounterpartyId: null,
-            prefilledAccountId: null,
+            suggestion: null,
             btAmountMinor: -25_000,
             formatMagnitude: formatTwoDecimals,
         });

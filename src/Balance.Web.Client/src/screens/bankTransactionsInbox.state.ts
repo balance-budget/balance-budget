@@ -11,13 +11,10 @@
 
 import { parseDate } from '@internationalized/date';
 import { t } from '@lingui/core/macro';
-import type { Account } from '../api/accounts';
 import type { BankAccount } from '../api/bankAccounts';
-import type { BankTransaction } from '../api/bankTransactions';
-import type { SuggestedCounterAccount } from '../api/counterparties';
+import type { BankTransaction, Suggestion } from '../api/bankTransactions';
 import type { components } from '../lib/api-types.gen';
 import type { AccountId, BankTransactionId, CounterpartyId, JournalEntryId } from '../lib/domain';
-import { resolveOpenContext } from '../lib/selfTransfer';
 
 type WireCategorizeRequest = components['schemas']['CategorizeBankTransactionRequest'];
 
@@ -63,77 +60,52 @@ export function isPristine(draft: RowDraft, prefill: RowDraft): boolean {
     );
 }
 
-/** Pick the best suggested counter-side account for a single-line bulk row,
- *  honoring the per-row currency filter and excluding the BT's own bank-side
- *  account. Returns null when no suggestion fits. */
-export function pickSuggestedAccountId(
-    suggestions: readonly SuggestedCounterAccount[],
-    accountsById: ReadonlyMap<AccountId, Account>,
-    currencyCode: string,
-    ownBankSideAccountId: AccountId | null,
-): AccountId | null {
-    for (const s of suggestions) {
-        if (s.accountId === ownBankSideAccountId) continue;
-        const account = accountsById.get(s.accountId);
-        if (!account) continue;
-        if (account.currencyCode !== currencyCode) continue;
-        return s.accountId;
+/** The draft a confident Suggestion fills in (ADR-0043); empty otherwise. A row with an Attach
+ *  hint never gets one: its only exit is Attach (ADR-0041). */
+export function prefillFromSuggestion(bt: BankTransaction): RowDraft {
+    const suggestion = bt.suggestion;
+    const first = suggestion?.accounts[0];
+    if (!suggestion?.prefill || first === undefined || bt.matchingJournalEntry !== null) {
+        return emptyDraft();
     }
-    return null;
+    return {
+        counterpartyMode: 'existing',
+        counterpartyId: suggestion.counterpartyId,
+        newCounterpartyName: '',
+        accountId: first.accountId,
+    };
 }
 
-/** Build the per-row user-override patch produced by the "Apply suggestions"
- *  action. A Counter-side BankAccount that is one of your own makes the row a
- *  self-transfer (ADR 0013(e)): the counter-side is that own Account and the
- *  counterparty stays null. Otherwise its Counterparty plus the
- *  last-used-Account heuristic fill the row. Returns null when nothing
- *  useful was found, so the caller can skip the row.
- *
- *  Per the inbox-suggestion-gating amendment to ADR 0013, this is only called
- *  on user demand — not at render time. */
-export function buildSuggestionOverride(
-    bt: BankTransaction,
-    suggestionsByCpId: ReadonlyMap<CounterpartyId, readonly SuggestedCounterAccount[]>,
-    accountsById: ReadonlyMap<AccountId, Account>,
-    ownBankSideAccountId: AccountId | null,
-): Partial<RowDraft> | null {
-    // A hinted row's only correct exit is Attach (ADR 0012); filling it would
-    // let Save-all create a second JournalEntry for a movement that already
-    // has one.
-    if (bt.matchingJournalEntry !== null) return null;
-
-    const context = resolveOpenContext(bt.counterSideBankAccount);
-    if (context.kind === 'self-transfer') {
-        const ownAccountId = context.prefilledAccountId;
-        if (ownAccountId === ownBankSideAccountId) return null;
-        if (accountsById.get(ownAccountId)?.currencyCode !== bt.money.currencyCode) return null;
+/** The patch for picking one of a Suggestion's candidate Accounts: that Account, plus the
+ *  Suggestion's Counterparty (or new-Counterparty name) while the row's counterparty side is
+ *  still untouched. */
+export function suggestedAccountPatch(
+    draft: RowDraft,
+    suggestion: Suggestion,
+    accountId: AccountId,
+): Partial<RowDraft> {
+    const counterpartyUntouched =
+        draft.counterpartyMode === 'existing' &&
+        draft.counterpartyId === null &&
+        draft.newCounterpartyName.trim() === '';
+    if (!counterpartyUntouched || suggestion.isSelfTransfer) return { accountId };
+    if (suggestion.counterpartyId !== null) {
         return {
+            accountId,
             counterpartyMode: 'existing',
-            counterpartyId: null,
+            counterpartyId: suggestion.counterpartyId,
             newCounterpartyName: '',
-            accountId: ownAccountId,
         };
     }
-
-    const cpId = context.kind === 'counterparty' ? context.counterpartyId : null;
-    const suggestions = cpId !== null ? suggestionsByCpId.get(cpId) : undefined;
-    const accountId =
-        suggestions !== undefined
-            ? pickSuggestedAccountId(
-                  suggestions,
-                  accountsById,
-                  bt.money.currencyCode,
-                  ownBankSideAccountId,
-              )
-            : null;
-    if (cpId === null && accountId === null) return null;
-    const patch: Partial<RowDraft> = {
-        counterpartyMode: 'existing',
-        counterpartyId: cpId,
-        newCounterpartyName: '',
-    };
-    if (accountId !== null) patch.accountId = accountId;
-    return patch;
+    if (suggestion.newCounterpartyName !== null) {
+        return {
+            accountId,
+            counterpartyMode: 'new',
+            counterpartyId: null,
+            newCounterpartyName: suggestion.newCounterpartyName,
+        };
+    }
+    return { accountId };
 }
 
 export function rowStatus(draft: RowDraft, deferredToSibling = false): RowStatus {
@@ -524,11 +496,9 @@ export type BulkApplyInput = {
  * `counterpartyId`/`newCounterpartyName`; Account selection overwrites
  * `accountId`. Fields whose picker is unfilled (`null`) are left alone.
  *
- * Note: this is the *override layer*. The effective draft is still
- * `{ ...prefill, ...override }`, so applying only a counterparty to a row
- * whose effective account was empty still benefits from the suggestion
- * cascade — the override now contains the new cpId, the per-row suggestion
- * query refires, and `withSuggestedAccount` fills the prefill.
+ * This is the *override layer*: the effective draft is still
+ * `{ ...prefill, ...override }`, so a field the bulk patch leaves alone keeps
+ * whatever a Suggestion pre-filled.
  */
 export function applyBulkPatchToOverride(
     override: Partial<RowDraft> | undefined,

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useAccountIndex, useAccounts, type Account } from '../api/accounts';
+import { useAccountIndex, useAccounts } from '../api/accounts';
 import { useBankAccounts, type BankAccount } from '../api/bankAccounts';
 import {
     useAttachBankTransaction,
@@ -12,12 +12,7 @@ import {
     type BankTransaction,
     type BankTransactionDetail,
 } from '../api/bankTransactions';
-import {
-    useCounterparties,
-    useSuggestedCounterAccounts,
-    type Counterparty,
-    type SuggestedCounterAccount,
-} from '../api/counterparties';
+import { useCounterparties, type Counterparty } from '../api/counterparties';
 import { useCurrencyCatalog, type CurrencyCatalog } from '../api/currencies';
 import { useLoanPaymentProposal, type LoanProposal } from '../api/loans';
 import { AccountLabel } from '../components/AccountLabel';
@@ -29,6 +24,7 @@ import { type ComboBoxItem } from '../components/ui/combobox.state';
 import { ErrorState } from '../components/ErrorState';
 import { FieldError } from '../components/FieldError';
 import { FormErrorBanner } from '../components/FormErrorBanner';
+import { SuggestedAccountChips } from '../components/SuggestedAccountChips';
 import { Icon } from '../components/Icon';
 import { Modal, ModalFooter } from '../components/ui/Modal';
 import { Panel, SectionHead } from '../components/Panel';
@@ -51,9 +47,7 @@ import {
 } from '../lib/domain';
 import { handleFormError } from '../lib/formErrors';
 import { formatMoney } from '../lib/money';
-import { resolveOpenContext } from '../lib/selfTransfer';
 import {
-    applySuggestionsToLines,
     buildRequest,
     computeTotals,
     emptyLine,
@@ -136,7 +130,6 @@ export function BankTransactionCategorize({ id, loanId }: Props) {
         <CategorizeForm
             bt={bt.data}
             loanId={loanId}
-            accounts={accounts.data}
             counterparties={counterparties.data}
             bankAccounts={bankAccounts.data}
             catalog={catalog}
@@ -173,14 +166,12 @@ function NotCategorizableState({ bt }: { bt: BankTransaction }) {
 function CategorizeForm({
     bt,
     loanId,
-    accounts,
     counterparties,
     bankAccounts,
     catalog,
 }: {
     bt: BankTransactionDetail;
     loanId: LoanId | null;
-    accounts: Account[];
     counterparties: Counterparty[];
     bankAccounts: BankAccount[];
     catalog: CurrencyCatalog;
@@ -189,15 +180,6 @@ function CategorizeForm({
     const categorize = useCategorizeBankTransaction();
     const toast = useToast();
     const navigate = useNavigate();
-
-    const openContext = useMemo(
-        () => resolveOpenContext(bt.counterSideBankAccount),
-        [bt.counterSideBankAccount],
-    );
-    const resolvedCounterpartyId =
-        openContext.kind === 'counterparty' ? openContext.counterpartyId : null;
-    const prefilledAccountId =
-        openContext.kind === 'self-transfer' ? openContext.prefilledAccountId : null;
 
     const scale = useMemo(() => {
         const currency = catalog.get(bt.money.currencyCode);
@@ -211,8 +193,7 @@ function CategorizeForm({
             today: todayIso(),
             bookingDate: bt.bookingDate,
             description: bt.description,
-            resolvedCounterpartyId,
-            prefilledAccountId,
+            suggestion: loanId === null ? bt.suggestion : null,
             btAmountMinor: bt.money.amount,
             formatMagnitude,
         }),
@@ -220,26 +201,15 @@ function CategorizeForm({
     const [topError, setTopError] = useState<string | null>(null);
     const [fieldErrors, setFieldErrors] = useState<FieldErrors | null>(null);
 
-    const accountsById = useMemo(() => {
-        const m = new Map<AccountId, Account>();
-        for (const a of accounts) m.set(a.id, a);
-        return m;
-    }, [accounts]);
-
     // Loan mode (ADR-0025): pre-fill the engine's per-part interest/principal
     // proposal for the BT's month. The user confirms rather than calculates;
     // every amount stays editable because the bank's actual charge wins.
     const proposal = useLoanPaymentProposal(loanId, bt.bookingDate);
     const [includedParts, setIncludedParts] = useState<ReadonlySet<string> | null>(null);
 
-    const activeCounterpartyId = form.counterpartyMode === 'existing' ? form.counterpartyId : null;
-    const suggestions = useSuggestedCounterAccounts(activeCounterpartyId);
-
-    // Track whether the user has interacted with the lines so we don't clobber
-    // their edits when suggestions land asynchronously. Pre-fill happens once
-    // per counterparty change while the form is still pristine.
+    // Track whether the user has interacted with the lines so the loan-mode
+    // pre-fill doesn't clobber their edits when the proposal lands.
     const pristine = useRef(true);
-    const lastAppliedCounterpartyId = useRef<CounterpartyId | null>(null);
 
     // Loan-mode pre-fill: (re-)apply whenever the proposal lands or the part
     // subset changes; manual edits stop the re-fill until the subset changes
@@ -263,32 +233,6 @@ function CategorizeForm({
         lastAppliedLoanKey.current = key;
     }, [loanId, proposal.data, includedParts, formatMagnitude]);
 
-    useEffect(() => {
-        if (loanId !== null) return; // loan mode owns the pre-fill
-        if (activeCounterpartyId === null) {
-            lastAppliedCounterpartyId.current = null;
-            return;
-        }
-        if (lastAppliedCounterpartyId.current === activeCounterpartyId) return;
-        if (!suggestions.data) return;
-        if (!pristine.current) return;
-        const next = applySuggestionsToLines(
-            filterSuggestionsByCurrency(suggestions.data, accountsById, bt.money.currencyCode),
-            bt.money.amount,
-            formatMagnitude,
-        );
-        setForm(prev => ({ ...prev, lines: next }));
-        lastAppliedCounterpartyId.current = activeCounterpartyId;
-    }, [
-        loanId,
-        activeCounterpartyId,
-        suggestions.data,
-        bt.money.amount,
-        bt.money.currencyCode,
-        accountsById,
-        formatMagnitude,
-    ]);
-
     function setLines(updater: (lines: LineInput[]) => LineInput[]) {
         pristine.current = false;
         setForm(prev => ({ ...prev, lines: updater(prev.lines) }));
@@ -310,6 +254,10 @@ function CategorizeForm({
     }
 
     const totals = computeTotals(form.lines, bt.money.amount, scale);
+    const candidates =
+        loanId === null && form.lines.length === 1 && form.lines[0]?.accountId === null
+            ? (bt.suggestion?.accounts.map(a => a.accountId) ?? [])
+            : [];
 
     async function submit() {
         setTopError(null);
@@ -386,6 +334,19 @@ function CategorizeForm({
             </Panel>
 
             <Panel>
+                {candidates.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 mb-3">
+                        <span className="text-xs text-fg-3">
+                            <Trans>Suggested</Trans>
+                        </span>
+                        <SuggestedAccountChips
+                            accountIds={candidates}
+                            onPick={accountId => {
+                                updateLine(0, { accountId });
+                            }}
+                        />
+                    </div>
+                )}
                 <Lines
                     lines={form.lines}
                     bankAccounts={bankAccounts}
@@ -788,14 +749,6 @@ function LoanModePanel({
             )}
         </div>
     );
-}
-
-function filterSuggestionsByCurrency(
-    suggestions: readonly SuggestedCounterAccount[],
-    accountsById: Map<AccountId, Account>,
-    currencyCode: string,
-): SuggestedCounterAccount[] {
-    return suggestions.filter(s => accountsById.get(s.accountId)?.currencyCode === currencyCode);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

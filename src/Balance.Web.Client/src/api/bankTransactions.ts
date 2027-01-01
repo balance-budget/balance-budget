@@ -15,7 +15,7 @@ import {
     type LoanId,
 } from '../lib/domain';
 import { getJson, postJson } from '../lib/http';
-import { toMoney, type Money } from '../lib/money';
+import { toMoney, toNumber, type Money } from '../lib/money';
 import type { Page } from '../lib/paging';
 import { accountsKeys } from './accounts';
 import { bankAccountsKeys } from './bankAccounts';
@@ -32,6 +32,7 @@ type WireJournalEntryDetail = components['schemas']['JournalEntryDetailOutput'];
 type WireAttachHint = components['schemas']['AttachHintOutput'];
 type WireAttachCandidate = components['schemas']['AttachCandidateOutput'];
 type WireCounterSideBankAccount = components['schemas']['CounterSideBankAccountOutput'];
+type WireSuggestion = components['schemas']['SuggestionOutput'];
 
 // Mirrors the BankTransactionListFilter enum on the server. The wire type
 // allows null (openapi-typescript marks query-string enums as nullable), so we
@@ -67,6 +68,22 @@ export type BankTransaction = {
     matchingJournalEntry: AttachHint | null;
     loanPaymentHint: LoanPaymentHint | null;
     counterSideBankAccount: CounterSideBankAccount | null;
+    suggestion: Suggestion | null;
+};
+
+/** Learned Suggestion for an uncategorized row (ADR-0043). */
+export type Suggestion = {
+    /** Up to three candidate counter-side Accounts, best first. */
+    accounts: { accountId: AccountId; confidence: number }[];
+    /** An existing Counterparty for the row, or null when there is none to name. */
+    counterpartyId: CounterpartyId | null;
+    /** A default name for a new Counterparty when no existing one is known. */
+    newCounterpartyName: string | null;
+    /** The row may arrive filled in: both guesses passed this install's cutoffs. */
+    prefill: boolean;
+    /** Similar past entries behind the first Account. */
+    support: number;
+    isSelfTransfer: boolean;
 };
 
 /** The BankAccount the row's counterparty account number resolves to (ADR-0042).
@@ -149,6 +166,21 @@ function toBankTransaction(wire: WireBankTransaction): BankTransaction {
         counterSideBankAccount: wire.counterSideBankAccount
             ? toCounterSideBankAccount(wire.counterSideBankAccount)
             : null,
+        suggestion: wire.suggestion ? toSuggestion(wire.suggestion) : null,
+    };
+}
+
+function toSuggestion(wire: WireSuggestion): Suggestion {
+    return {
+        accounts: wire.accounts.map(a => ({
+            accountId: asAccountId(a.accountId),
+            confidence: toNumber(a.confidence),
+        })),
+        counterpartyId: wire.counterpartyId ? asCounterpartyId(wire.counterpartyId) : null,
+        newCounterpartyName: wire.newCounterpartyName,
+        prefill: wire.prefill,
+        support: toNumber(wire.support),
+        isSelfTransfer: wire.isSelfTransfer,
     };
 }
 

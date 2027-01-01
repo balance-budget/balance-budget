@@ -13,7 +13,7 @@ import { t } from '@lingui/core/macro';
 import type { components } from '../lib/api-types.gen';
 import type { AccountId, CounterpartyId, LoanPartId } from '../lib/domain';
 import { parseMoney } from '../lib/money';
-import type { SuggestedCounterAccount } from '../api/counterparties';
+import type { Suggestion } from '../api/bankTransactions';
 import type { LoanProposal } from '../api/loans';
 
 type WireCategorizeRequest = components['schemas']['CategorizeBankTransactionRequest'];
@@ -75,69 +75,33 @@ export function formatMagnitudeFor(scale: number): (minor: number) => string {
     };
 }
 
+/** The opening form: the row's Counterparty (or new-Counterparty name) from its Suggestion, and
+ *  one line for the full amount, on the suggested Account only when the Suggestion is confident
+ *  enough to pre-fill (ADR-0043). */
 export function initialForm(args: {
     today: string;
     bookingDate: string;
     description: string;
-    resolvedCounterpartyId: CounterpartyId | null;
-    prefilledAccountId: AccountId | null;
+    suggestion: Suggestion | null;
     btAmountMinor: number;
     formatMagnitude: (minor: number) => string;
 }): CategorizeFormState {
+    const suggestion = args.suggestion;
     const seedLine: LineInput = {
         ...emptyLine(),
-        accountId: args.prefilledAccountId,
+        accountId: suggestion?.prefill ? (suggestion.accounts[0]?.accountId ?? null) : null,
         amount: args.formatMagnitude(args.btAmountMinor),
     };
+    const newName =
+        suggestion?.counterpartyId == null ? (suggestion?.newCounterpartyName ?? null) : null;
     return {
         date: args.bookingDate || args.today,
         description: args.description,
-        counterpartyMode: 'existing',
-        counterpartyId: args.resolvedCounterpartyId,
-        newCounterpartyName: '',
+        counterpartyMode: newName !== null ? 'new' : 'existing',
+        counterpartyId: suggestion?.counterpartyId ?? null,
+        newCounterpartyName: newName ?? '',
         lines: [seedLine],
     };
-}
-
-/**
- * Pre-fill lines from the suggested counter-side accounts. When the suggestion
- * is a single account, the full BT magnitude is used. For splits, the prior
- * proportions are scaled to the current BT magnitude (e.g. a prior 70/30
- * 60€/27.43€ split becomes a 70/30 split of whatever amount the new BT has).
- * Rounding drift accumulates on the last line.
- */
-export function applySuggestionsToLines(
-    suggestions: readonly SuggestedCounterAccount[],
-    btAmountMinor: number,
-    formatMagnitude: (minor: number) => string,
-): LineInput[] {
-    if (suggestions.length === 0) return [emptyLine()];
-
-    const target = Math.abs(btAmountMinor);
-    const priorTotal = suggestions.reduce((sum, s) => sum + Math.abs(s.amount), 0);
-
-    if (suggestions.length === 1 || priorTotal === 0) {
-        return suggestions.map((s, i) => ({
-            id: nextLineId(),
-            accountId: s.accountId,
-            amount: i === 0 ? formatMagnitude(target) : '0',
-            description: '',
-        }));
-    }
-
-    const scaled: number[] = suggestions.map(s =>
-        Math.round((Math.abs(s.amount) / priorTotal) * target),
-    );
-    const drift = target - scaled.reduce((a, b) => a + b, 0);
-    if (scaled.length > 0) {
-        scaled[scaled.length - 1] = (scaled[scaled.length - 1] ?? 0) + drift;
-    }
-    return suggestions.map((s, i) => ({
-        id: nextLineId(),
-        accountId: s.accountId,
-        amount: formatMagnitude(scaled[i] ?? 0),
-        description: '',
-    }));
 }
 
 /**

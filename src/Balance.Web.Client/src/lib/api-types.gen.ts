@@ -1054,6 +1054,7 @@ export interface components {
             updatedAt: string;
             metadata: components["schemas"]["BankTransactionMetadataEntryOutput"][];
             counterSideBankAccount?: null | components["schemas"]["CounterSideBankAccountOutput"];
+            suggestion?: null | components["schemas"]["SuggestionOutput"];
         };
         /** Format: uuid */
         BankTransactionId: string;
@@ -1096,6 +1097,7 @@ export interface components {
             matchingJournalEntry?: null | components["schemas"]["AttachHintOutput"];
             loanPaymentHint?: null | components["schemas"]["LoanPaymentHintOutput"];
             counterSideBankAccount?: null | components["schemas"]["CounterSideBankAccountOutput"];
+            suggestion?: null | components["schemas"]["SuggestionOutput"];
         };
         /** @enum {unknown} */
         Cadence: "Once" | "Weekly" | "Monthly" | "Quarterly" | "Yearly";
@@ -2028,10 +2030,24 @@ export interface components {
             /** Format: int64 */
             amount: number | string;
         };
+        SuggestedAccountOutput: {
+            accountId: components["schemas"]["AccountId"];
+            /** Format: double */
+            confidence: number | string;
+        };
         SuggestedCounterAccountOutput: {
             accountId: components["schemas"]["AccountId"];
             /** Format: int64 */
             amount: number | string;
+        };
+        SuggestionOutput: {
+            accounts: components["schemas"]["SuggestedAccountOutput"][];
+            counterpartyId: null | components["schemas"]["CounterpartyId"];
+            newCounterpartyName: null | string;
+            prefill: boolean;
+            /** Format: int32 */
+            support: number | string;
+            isSelfTransfer: boolean;
         };
         TemplateCandidateOutput: {
             accountId: components["schemas"]["AccountId"];

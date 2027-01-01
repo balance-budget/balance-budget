@@ -3,7 +3,7 @@ import type { ToOptions } from '@tanstack/react-router';
 import { Link } from '@tanstack/react-router';
 import { plural, t } from '@lingui/core/macro';
 import { Plural, Trans, useLingui } from '@lingui/react/macro';
-import { useAccountIndex, useAccounts, type Account } from '../api/accounts';
+import { useAccountIndex, useAccounts } from '../api/accounts';
 import {
     bankAccountTypeIcon,
     formatBankAccountIdentifier,
@@ -19,11 +19,13 @@ import {
     useUndismissBankTransaction,
     type BankTransaction,
     type BankTransactionFilter,
+    type Suggestion,
 } from '../api/bankTransactions';
 import { useCounterparties, type Counterparty } from '../api/counterparties';
 import { useCurrencyCatalog, type CurrencyCatalog } from '../api/currencies';
 import { AccountLabel } from '../components/AccountLabel';
 import { AccountSelect } from '../components/AccountSelect';
+import { SuggestedAccountChips } from '../components/SuggestedAccountChips';
 import { ComboBox } from '../components/ui/ComboBox';
 import { type ComboBoxItem } from '../components/ui/combobox.state';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -56,6 +58,7 @@ import {
     emptyDraft,
     isPristine,
     rowStatus,
+    suggestedAccountPatch,
     type RowDraft,
     type RowStatus,
 } from './bankTransactionsInbox.state';
@@ -589,7 +592,6 @@ function InboxEditor({
         <InboxEditorReady
             bankTransactions={bankTransactions}
             totalCount={totalCount}
-            accounts={accounts.data}
             counterparties={counterparties.data}
             bankAccounts={bankAccounts.data}
             catalog={catalog}
@@ -603,7 +605,6 @@ function InboxEditor({
 function InboxEditorReady({
     bankTransactions,
     totalCount,
-    accounts,
     counterparties,
     bankAccounts,
     catalog,
@@ -613,7 +614,6 @@ function InboxEditorReady({
 }: {
     bankTransactions: BankTransaction[];
     totalCount: number;
-    accounts: Account[];
     counterparties: Counterparty[];
     bankAccounts: BankAccount[];
     catalog: CurrencyCatalog;
@@ -652,7 +652,7 @@ function InboxEditorReady({
         onToggleSelectAll,
         applyBulkDismiss,
         discardAll,
-    } = useInboxEditor({ bankTransactions, accounts, counterparties, bankAccounts });
+    } = useInboxEditor({ bankTransactions, counterparties, bankAccounts });
 
     const allSelected = visibleIds.length > 0 && visibleIds.every(id => selection.has(id));
     const someSelected = !allSelected && visibleIds.some(id => selection.has(id));
@@ -869,7 +869,9 @@ function ActionBar({
     onBulkAccountIdChange,
     onApply,
     attachableCount,
-    onApplySuggestions,
+    suggestedCount,
+    confirmCount,
+    onConfirmSuggestions,
     onAttachMatches,
     onBulkDismiss,
     onClearSelection,
@@ -879,6 +881,7 @@ function ActionBar({
     const { t } = useLingui();
     const showSelection = selectionCount > 0;
     const showSave = dirtyCount > 0 || saving;
+    const showSuggestions = suggestedCount > 0 && !saving;
 
     const mixedCurrency = selectedCurrencies.length > 1;
     const accountDisabled = saving || mixedCurrency;
@@ -898,7 +901,7 @@ function ActionBar({
         return [pending, ...counterpartyItems];
     }, [bulkCounterparty, counterpartyItems, t]);
 
-    if (!showSelection && !showSave) return null;
+    if (!showSelection && !showSave && !showSuggestions) return null;
 
     return (
         <div className="hidden lg:block mb-3 rounded-lg bg-brand-primary-soft border border-brand-primary/30">
@@ -958,17 +961,6 @@ function ActionBar({
                             <Trans>Apply to {selectionCount.toString()} selected</Trans>
                         </button>
                         <TooltipHint
-                            hint={t`Fill the selected rows by account number. Transfers to your own accounts get that account; other rows get the matched counterparty and its last-used account.`}
-                        >
-                            <Button
-                                onPress={onApplySuggestions}
-                                isDisabled={saving}
-                                className="h-auto px-3 py-[7px] text-fg-1 border-border-strong data-[hovered]:bg-surface-2"
-                            >
-                                <Trans>Apply suggestions</Trans>
-                            </Button>
-                        </TooltipHint>
-                        <TooltipHint
                             hint={t`Attach the selected rows to the journal entry each one matches.`}
                         >
                             <Button
@@ -1006,7 +998,34 @@ function ActionBar({
                     )}
                 </div>
             )}
-            {showSelection && showSave && <div className="border-t border-border-soft" />}
+            {showSuggestions && (
+                <>
+                    {showSelection && <div className="border-t border-border-soft" />}
+                    <div className="flex items-center justify-between gap-3 px-3 py-2">
+                        <span className="text-xs text-fg-2">
+                            <Plural
+                                value={suggestedCount}
+                                one="# row filled in from your history"
+                                other="# rows filled in from your history"
+                            />
+                        </span>
+                        <Button
+                            onPress={onConfirmSuggestions}
+                            isDisabled={confirmCount === 0}
+                            className="h-auto px-3 py-[7px] text-fg-1 border-border-strong data-[hovered]:bg-surface-2"
+                        >
+                            <Plural
+                                value={confirmCount}
+                                one="Confirm # suggestion"
+                                other="Confirm # suggestions"
+                            />
+                        </Button>
+                    </div>
+                </>
+            )}
+            {(showSelection || showSuggestions) && showSave && (
+                <div className="border-t border-border-soft" />
+            )}
             {showSave && (
                 <div className="flex items-center justify-between gap-3 px-3 py-2">
                     <div className="flex items-center gap-3 text-xs text-fg-2">
@@ -1096,6 +1115,12 @@ const InboxRow = memo(function InboxRow({
     const patchRow = (patch: Partial<RowDraft>) => {
         onPatch(bankTransaction.id, patch);
     };
+    const suggestion = bankTransaction.suggestion;
+    const suggested = pristine && prefill.accountId !== null && suggestion !== null;
+    const candidates =
+        !suggested && !willDismiss && draft.accountId === null && suggestion !== null
+            ? suggestion.accounts
+            : [];
 
     return (
         <GridListItem
@@ -1111,7 +1136,13 @@ const InboxRow = memo(function InboxRow({
                 <span className="text-xs text-fg-3 tabular-nums">
                     {formatTableDate(bankTransaction.bookingDate)}
                 </span>
-                {willDismiss ? <WillDismissIndicator /> : <StatusIndicator status={status} />}
+                {willDismiss ? (
+                    <WillDismissIndicator />
+                ) : suggested ? (
+                    <SuggestedIndicator suggestion={suggestion} />
+                ) : (
+                    <StatusIndicator status={status} />
+                )}
             </div>
             <div className="min-w-0 flex flex-col leading-tight pt-2">
                 <span className="text-sm text-fg-1 truncate" title={bankTransaction.description}>
@@ -1158,13 +1189,24 @@ const InboxRow = memo(function InboxRow({
                 onPatch={patchRow}
                 disabled={saving || willDismiss}
             />
-            <AccountPicker
-                draft={draft}
-                currencyCode={bankTransaction.money.currencyCode}
-                excludeAccountId={bankAccount?.accountId ?? null}
-                onPatch={patchRow}
-                disabled={saving || willDismiss}
-            />
+            <div className="flex flex-col gap-1 min-w-0">
+                <AccountPicker
+                    draft={draft}
+                    currencyCode={bankTransaction.money.currencyCode}
+                    excludeAccountId={bankAccount?.accountId ?? null}
+                    onPatch={patchRow}
+                    disabled={saving || willDismiss}
+                />
+                {suggestion !== null && candidates.length > 0 && (
+                    <SuggestedAccountChips
+                        accountIds={candidates.map(c => c.accountId)}
+                        disabled={saving}
+                        onPick={accountId => {
+                            patchRow(suggestedAccountPatch(draft, suggestion, accountId));
+                        }}
+                    />
+                )}
+            </div>
             <div className="pt-2">
                 <AmountCell bankTransaction={bankTransaction} catalog={catalog} />
             </div>
@@ -1206,6 +1248,26 @@ function StatusIndicator({ status }: { status: RowStatus }) {
     return (
         <span className="text-xs text-fg-3 tabular-nums inline-flex items-center gap-1">
             <span aria-hidden>—</span>
+        </span>
+    );
+}
+
+/** The row was filled in from a confident Suggestion (ADR-0043) and waits for
+ *  Confirm suggestions. */
+function SuggestedIndicator({ suggestion }: { suggestion: Suggestion }) {
+    const { t } = useLingui();
+    const hint = suggestion.isSelfTransfer
+        ? t`Transfer between your own accounts`
+        : plural(suggestion.support, {
+              one: 'Based on # similar entry',
+              other: 'Based on # similar entries',
+          });
+    return (
+        <span
+            className="text-xs text-brand-primary tabular-nums inline-flex items-center gap-1"
+            title={hint}
+        >
+            <Icon name="sparkles" size={11} strokeWidth={2} /> <Trans>suggested</Trans>
         </span>
     );
 }

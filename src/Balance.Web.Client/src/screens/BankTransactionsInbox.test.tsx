@@ -13,7 +13,11 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { accountsKeys, type Account } from '../api/accounts';
 import { bankAccountsKeys, type BankAccount } from '../api/bankAccounts';
-import { bankTransactionsKeys, type BankTransaction } from '../api/bankTransactions';
+import {
+    bankTransactionsKeys,
+    type BankTransaction,
+    type Suggestion,
+} from '../api/bankTransactions';
 import { counterpartiesKeys, type Counterparty } from '../api/counterparties';
 import { currenciesKeys, type Currency } from '../api/currencies';
 import { i18n } from '../i18n/i18n';
@@ -57,7 +61,11 @@ function bankAccount(id: string, accountId: string, iban: string): BankAccount {
     };
 }
 
-function bankTransaction(id: string, bankAccountId: string): BankTransaction {
+function bankTransaction(
+    id: string,
+    bankAccountId: string,
+    suggestion: Suggestion | null = null,
+): BankTransaction {
     return {
         id: asBankTransactionId(id),
         bankAccountId: asBankAccountId(bankAccountId),
@@ -80,6 +88,7 @@ function bankTransaction(id: string, bankAccountId: string): BankTransaction {
         matchingJournalEntry: null,
         loanPaymentHint: null,
         counterSideBankAccount: null,
+        suggestion,
     };
 }
 
@@ -147,7 +156,7 @@ const groceries = account('5000', 'Groceries');
 const ingChecking = bankAccount('ba-1', '1000', 'NL01INGB0001234567');
 
 beforeEach(() => {
-    // Suggested-account lookups are not under test; keep them pending.
+    // Everything the screen needs is seeded in the query cache; keep any request pending.
     vi.stubGlobal(
         'fetch',
         vi.fn(() => new Promise<Response>(() => undefined)),
@@ -214,5 +223,51 @@ describe('bank transaction inbox', () => {
         await userEvent.click(within(row).getByText('Payment bt-1'));
 
         expect(row.getAttribute('aria-selected')).toBe('true');
+    });
+
+    it('offers a pre-filled row to Confirm suggestions instead of Save all', async () => {
+        renderInbox({
+            bankTransactions: [
+                bankTransaction('bt-1', 'ba-1', {
+                    accounts: [{ accountId: groceries.id, confidence: 0.9 }],
+                    counterpartyId: null,
+                    newCounterpartyName: null,
+                    prefill: true,
+                    support: 7,
+                    isSelfTransfer: false,
+                }),
+            ],
+            accounts: [checking, groceries],
+            bankAccounts: [ingChecking],
+        });
+
+        const row = await screen.findByRole('row', { name: 'Payment bt-1' });
+
+        expect(within(row).getByText('suggested')).toBeDefined();
+        expect(screen.getByRole('button', { name: 'Confirm 1 suggestion' })).toBeDefined();
+        expect(screen.queryByRole('button', { name: /Save/ })).toBeNull();
+    });
+
+    it('fills the Account from a suggested candidate when the row is not pre-filled', async () => {
+        renderInbox({
+            bankTransactions: [
+                bankTransaction('bt-1', 'ba-1', {
+                    accounts: [{ accountId: groceries.id, confidence: 0.3 }],
+                    counterpartyId: null,
+                    newCounterpartyName: 'Albert Heijn',
+                    prefill: false,
+                    support: 2,
+                    isSelfTransfer: false,
+                }),
+            ],
+            accounts: [checking, groceries],
+            bankAccounts: [ingChecking],
+        });
+
+        const row = await screen.findByRole('row', { name: 'Payment bt-1' });
+        await userEvent.click(within(row).getByRole('button', { name: 'Use Groceries' }));
+
+        expect(within(row).getByText('ready')).toBeDefined();
+        expect(screen.getByRole('button', { name: 'Save 1 row' })).toBeDefined();
     });
 });
