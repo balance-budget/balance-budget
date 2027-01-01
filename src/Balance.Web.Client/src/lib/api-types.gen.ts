@@ -327,22 +327,6 @@ export interface paths {
         patch: operations["UpdateCounterparty"];
         trace?: never;
     };
-    "/api/counterparties/{id}/suggested-accounts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["GetCounterpartySuggestedAccounts"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/bank-accounts": {
         parameters: {
             query?: never;
@@ -2035,11 +2019,6 @@ export interface components {
             /** Format: double */
             confidence: number | string;
         };
-        SuggestedCounterAccountOutput: {
-            accountId: components["schemas"]["AccountId"];
-            /** Format: int64 */
-            amount: number | string;
-        };
         SuggestionOutput: {
             accounts: components["schemas"]["SuggestedAccountOutput"][];
             counterpartyId: null | components["schemas"]["CounterpartyId"];
@@ -3403,46 +3382,6 @@ export interface operations {
             };
             /** @description Unprocessable Entity */
             422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    GetCounterpartySuggestedAccounts: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: components["schemas"]["CounterpartyId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SuggestedCounterAccountOutput"][];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
                 headers: {
                     [name: string]: unknown;
                 };
