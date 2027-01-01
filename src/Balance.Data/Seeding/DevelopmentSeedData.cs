@@ -24,12 +24,30 @@ internal static class DevelopmentSeedData
         LoanPartId? LoanPart = null
     );
 
+    /// <summary>
+    /// One merchant in the everyday card-spend stream: the days it appears on (a function of the
+    /// date's day number), the Account its n-th payment goes to, the statement names it rotates
+    /// through, and the range its amounts fall in (cents, minimum plus up to the spread).
+    /// </summary>
+    private sealed record EverydaySpend(
+        Func<int, bool> OnDay,
+        Func<int, Account> Contra,
+        Counterparty Counterparty,
+        string[] StatementNames,
+        long MinimumAmount,
+        long AmountSpread,
+        string Description = "Card payment",
+        string? CounterpartyAccountNumber = null
+    );
+
     /// <summary>One counter-side leg of a seeded loan payment, attributed to its Loan Part.</summary>
     private readonly record struct LoanLineSpec(LoanPart Part, AccountId Account, long Amount);
 
     private sealed class Builder
     {
         private static readonly CurrencyCode Eur = new("EUR");
+
+        private const long MonthlySalary = 520_000;
 
         private readonly DateOnly _today;
         private readonly DateTime _structuralCreatedAt;
@@ -153,6 +171,7 @@ internal static class DevelopmentSeedData
             var misc = Leaf("5800", "Miscellaneous", AccountType.Expense);
             var financial = Leaf("5810", "Financial", AccountType.Expense, misc);
             var education = Leaf("5820", "Education & Training", AccountType.Expense, misc);
+            var gifts = Leaf("5830", "Gifts", AccountType.Expense, misc);
 
             // Counterparties.
             var employer = Counterparty("Acme Corp");
@@ -182,6 +201,12 @@ internal static class DevelopmentSeedData
             var onlineStore = Counterparty("Coolblue");
             var creditCardCo = Counterparty("ICS");
             var broker = Counterparty("DeGiro");
+            var secondSupermarket = Counterparty("Jumbo");
+            var coffeeShop = Counterparty("Starbucks");
+            var lunchPlace = Counterparty("Bagels & Beans");
+            var drugstore = Counterparty("Etos");
+            var marketplace = Counterparty("Bol.com");
+            var foodDelivery = Counterparty("Thuisbezorgd");
 
             // Bank accounts (your side) linked to the postable asset leaves.
             var checkingBank = BankAccount(checking, BankAccountType.Current, "NL01BALA0000000001");
@@ -191,6 +216,13 @@ internal static class DevelopmentSeedData
             // account number, which is what resolves the Inbox's loan-payment hint (ADR-0025).
             const string lenderIban = "NL45BIGB0001234567";
             CounterpartyBankAccount(lender, lenderIban);
+
+            // A payment processor's IBAN (Adyen-style) that routes several merchants. It was linked
+            // to Thuisbezorgd when that merchant was first categorized, so Zalando rows paid through
+            // the same IBAN resolve to the wrong Counterparty by IBAN alone, which the learned
+            // Suggestion (ADR-0043) corrects from the statement text.
+            const string processorIban = "NL35ADYB0000000001";
+            CounterpartyBankAccount(foodDelivery, processorIban);
 
             // The Loan over the mortgage subtree: an annuity part (€240k at 3.6%, fixed 10y)
             // and an interest-only part (€60k at 2.9%, fixed 5y), both running 28 more years.
@@ -414,15 +446,16 @@ internal static class DevelopmentSeedData
 
                 // Income, attached on import (debit-positive on the asset side). Sized to roughly
                 // cover checking's committed monthly outflows — mortgage, the savings sweep,
-                // investing and the recurring bills — so the lean checking balance holds steady
-                // month to month; the lumpy annual costs are funded from Savings instead.
+                // investing, the recurring bills and the everyday card spend — so the lean checking
+                // balance holds steady month to month; the lumpy annual costs are funded from
+                // Savings instead.
                 OnDay(monthStart, 25, d =>
                     Categorized(
                         checkingBank,
                         checking,
                         salary,
                         employer,
-                        315_000,
+                        MonthlySalary,
                         "Monthly salary",
                         d,
                         reconciled
@@ -496,9 +529,248 @@ internal static class DevelopmentSeedData
                 }
             }
 
+            // Everyday card spend: a few small debit-card payments most days, so the ledger holds
+            // enough confirmed rows for Suggestions to calibrate (ADR-0043) and carries the noise
+            // that makes them interesting: several spellings of one merchant, a merchant split
+            // across several Accounts, and merchants sharing one processor IBAN. Which merchants
+            // appear on a day is a fixed function of the date, so every rebuild is identical.
+            EverydaySpend[] everyday =
+            [
+                new(
+                    n => n % 7 is not (3 or 6),
+                    _ => groceries,
+                    supermarket,
+                    [
+                        "ALBERT HEIJN 1021 AMSTERDAM",
+                        "AH to go 5534 UTRECHT",
+                        "Albert Heijn 1478",
+                        "AH ZWOLLE STATION",
+                    ],
+                    800,
+                    5_000
+                ),
+                new(
+                    n => n % 7 == 6,
+                    _ => groceries,
+                    secondSupermarket,
+                    ["JUMBO ZWOLLE 4411", "Jumbo Amsterdam Noord"],
+                    1_500,
+                    5_000
+                ),
+                new(
+                    n => n % 7 is 1 or 3 or 5,
+                    _ => eatingInAndOut,
+                    coffeeShop,
+                    ["STARBUCKS AMS CS", "Starbucks Utrecht"],
+                    350,
+                    300
+                ),
+                new(
+                    n => n % 4 == 0,
+                    _ => eatingInAndOut,
+                    lunchPlace,
+                    ["BAGELS & BEANS 012", "Bagels&Beans Zwolle"],
+                    900,
+                    700
+                ),
+                new(
+                    n => n % 4 == 1,
+                    _ => publicTransport,
+                    transitCo,
+                    ["NS GROEP IZ NS REIZIGERS", "NS Reizigers"],
+                    450,
+                    2_000
+                ),
+                new(
+                    n => n % 14 == 3,
+                    _ => fuel,
+                    fuelStation,
+                    ["SHELL 0345 ZWOLLE", "Shell Express 221"],
+                    5_000,
+                    2_500
+                ),
+                new(n => n % 30 == 7, _ => medical, drugstore, ["ETOS 7781 ZWOLLE"], 600, 1_900),
+                // Bol.com sells everything, so its orders land on Shopping, Gifts or Education (books)
+                // with no way to tell them apart by text: these rows stay below the pre-fill cutoff.
+                new(
+                    n => n % 5 == 4,
+                    i =>
+                        (i % 3) switch
+                        {
+                            0 => shopping,
+                            1 => gifts,
+                            _ => education,
+                        },
+                    marketplace,
+                    ["Bol.com"],
+                    1_500,
+                    5_000,
+                    "Bol.com order"
+                ),
+                new(
+                    n => n % 9 == 2,
+                    _ => eatingInAndOut,
+                    foodDelivery,
+                    ["Thuisbezorgd.nl"],
+                    1_800,
+                    1_700,
+                    "Thuisbezorgd order",
+                    processorIban
+                ),
+                new(
+                    n => n % 30 == 18,
+                    _ => shopping,
+                    clothingStore,
+                    ["Zalando SE"],
+                    3_000,
+                    6_000,
+                    "Zalando order",
+                    processorIban
+                ),
+            ];
+            // The long tail: merchants paid exactly once, as every real ledger has. They are what
+            // a first-time merchant looks like to the engine, so calibration learns not to trust
+            // a weak match (a shared city name, say) enough to pre-fill it.
+            (string StatementName, string Name, Account Contra)[] oneOffs =
+            [
+                ("HEMA AMSTERDAM 0212", "HEMA", shopping),
+                ("Action Zwolle 1187", "Action", shopping),
+                ("MEDIAMARKT UTRECHT", "MediaMarkt", shopping),
+                ("IKEA Amsterdam", "IKEA", shopping),
+                ("Blokker Zwolle", "Blokker", shopping),
+                ("Pathe Tuschinski", "Pathé", activities),
+                ("RIJKSMUSEUM AMSTERDAM", "Rijksmuseum", activities),
+                ("Efteling", "Efteling", activities),
+                ("Kinepolis Utrecht", "Kinepolis", activities),
+                ("ESCAPE ROOM ZWOLLE", "Escape Room Zwolle", activities),
+                ("Boekhandel Waanders ZWOLLE", "Waanders", education),
+                ("Readshop Utrecht CS", "The Read Shop", education),
+                ("Udemy", "Udemy", education),
+                ("Intertoys Amersfoort", "Intertoys", gifts),
+                ("BLOEMENKIOSK UTRECHT CS", "Bloemenkiosk", gifts),
+                ("Douglas Amsterdam", "Douglas", gifts),
+                ("Rituals Utrecht", "Rituals", gifts),
+                ("Xenos Amsterdam", "Xenos", gifts),
+                ("APOTHEEK ZWOLLE ZUID", "Apotheek Zwolle Zuid", medical),
+                ("Fysio Centrum Utrecht", "Fysio Centrum", medical),
+                ("Pearle Opticiens ZWOLLE", "Pearle", medical),
+                ("TANKSTATION DE VAART", "Tankstation De Vaart", fuel),
+                ("Fietsenmaker de Spaak", "De Spaak", bike),
+                ("Restaurant De Librije ZWOLLE", "De Librije", eatingInAndOut),
+                ("PIZZERIA DA MARIO", "Da Mario", eatingInAndOut),
+                ("Wagamama Amsterdam", "Wagamama", eatingInAndOut),
+                ("Cafe de Zwart", "Café de Zwart", eatingInAndOut),
+                ("Coffeecompany Amsterdam", "Coffeecompany", eatingInAndOut),
+                ("GAMMA ZWOLLE", "Gamma", maintenance),
+                ("Praxis Utrecht", "Praxis", maintenance),
+                ("Karwei Amsterdam", "Karwei", maintenance),
+                ("DECATHLON AMSTERDAM", "Decathlon", sports),
+                ("Bever Utrecht", "Bever", sports),
+                ("Tennisclub Zwolle", "Tennisclub Zwolle", sports),
+                ("Booking.com", "Booking.com", holidays),
+                ("KLM 0742", "KLM", holidays),
+                ("Transavia", "Transavia", holidays),
+                ("CAMPING DE KUILEN", "Camping De Kuilen", holidays),
+                ("Hotel Mercure Utrecht", "Mercure", holidays),
+                ("Lidl Amersfoort", "Lidl", groceries),
+                ("DIRK VD BROEK AMSTERDAM", "Dirk", groceries),
+                ("Ekoplaza Utrecht", "Ekoplaza", groceries),
+                ("Marqt Amsterdam", "Marqt", groceries),
+                ("SLAGERIJ DE BOER ZWOLLE", "Slagerij De Boer", groceries),
+                ("Bakkerij Bart Utrecht", "Bakker Bart", eatingInAndOut),
+                ("FEBO AMSTERDAM", "FEBO", eatingInAndOut),
+                ("Vapiano Utrecht", "Vapiano", eatingInAndOut),
+                ("New York Pizza ZWOLLE", "New York Pizza", eatingInAndOut),
+                ("Sushi Time Amersfoort", "Sushi Time", eatingInAndOut),
+                ("COOLCAT UTRECHT", "CoolCat", shopping),
+                ("Primark Amsterdam", "Primark", shopping),
+                ("Only Zwolle", "Only", shopping),
+                ("Leen Bakker Utrecht", "Leen Bakker", maintenance),
+                ("Hornbach Amsterdam", "Hornbach", maintenance),
+                ("ANWB Winkel Utrecht", "ANWB", carMaintenance),
+                ("Artis Amsterdam", "Artis", activities),
+                ("Bowling Zwolle", "Bowling Zwolle", activities),
+                ("Sportschool Fit Utrecht", "Fit Utrecht", sports),
+                ("Tandarts Zwolle Centrum", "Tandarts Zwolle", medical),
+                ("Bruna Amersfoort", "Bruna", education),
+            ];
+            var oneOffIndex = 0;
+            var occurrences = new int[everyday.Length];
+            for (var day = FirstOfMonth(_today).AddMonths(-11); day <= _today; day = day.AddDays(1))
+            {
+                var n = day.DayNumber;
+                for (var s = 0; s < everyday.Length; s++)
+                {
+                    var spend = everyday[s];
+                    if (!spend.OnDay(n))
+                        continue;
+
+                    var i = occurrences[s]++;
+                    CardPayment(
+                        checkingBank,
+                        checking,
+                        spend.Contra(i),
+                        spend.Counterparty,
+                        -(spend.MinimumAmount + n * 7_919L % spend.AmountSpread),
+                        spend.Description,
+                        spend.StatementNames[i % spend.StatementNames.Length],
+                        day,
+                        spend.CounterpartyAccountNumber
+                    );
+                }
+
+                if (n % 6 == 5 && oneOffIndex < oneOffs.Length)
+                {
+                    var oneOff = oneOffs[oneOffIndex++];
+                    CardPayment(
+                        checkingBank,
+                        checking,
+                        oneOff.Contra,
+                        Counterparty(oneOff.Name),
+                        -(500 + n * 7_919L % 7_500),
+                        "Card payment",
+                        oneOff.StatementName,
+                        day,
+                        counterpartyAccountNumber: null
+                    );
+                }
+            }
+
             // Current-month Inbox: un-actioned bank rows (no JournalEntry) plus one Dismissed row.
+            // Together they show every Suggestion state (ADR-0043): merchants with plenty of history
+            // arrive pre-filled, Bol.com only offers its candidate Accounts, a Zalando payment
+            // through the processor IBAN is still recognized as Zalando, first-time merchants get a
+            // new-Counterparty name, and both legs of a transfer to savings arrive as self-transfers.
+            Inbox(checkingBank, _today, -2_345, "Card payment", "ALBERT HEIJN 1021 AMSTERDAM");
+            Inbox(checkingBank, _today.AddDays(-1), -6_420, "Card payment", "SHELL 0345 ZWOLLE");
+            Inbox(checkingBank, _today.AddDays(-1), -495, "Card payment", "STARBUCKS AMS CS");
             Inbox(checkingBank, _today, -3_450, "Bol.com order", "Bol.com");
+            Inbox(
+                checkingBank,
+                _today.AddDays(-2),
+                -5_995,
+                "Zalando order",
+                "Zalando SE",
+                processorIban
+            );
+            Inbox(checkingBank, _today.AddDays(-3), -1_289, "Card payment", "KRUIDVAT 4411");
             Inbox(checkingBank, _today.AddDays(-2), -1_280, "Spotify", "Spotify AB");
+            Inbox(
+                checkingBank,
+                _today.AddDays(-1),
+                -50_000,
+                "Naar spaarrekening",
+                "Developer",
+                savingsBank.Iban
+            );
+            Inbox(
+                savingsBank,
+                _today.AddDays(-1),
+                50_000,
+                "Van betaalrekening",
+                "Developer",
+                checkingBank.Iban
+            );
             Dismissed(
                 checkingBank,
                 _today.AddDays(-1),
@@ -515,7 +787,7 @@ internal static class DevelopmentSeedData
             // negative, inflow positive. Anchors sit on a real past occurrence so cadence stepping
             // lines up with the ledger. Groceries, dining and ad-hoc spend stay untemplated — they
             // are exactly the everyday residual the Typical-spend band is meant to capture.
-            Template("Salary", checking, salary, employer, Cadence.Monthly, 25, 315_000);
+            Template("Salary", checking, salary, employer, Cadence.Monthly, 25, MonthlySalary);
 
             // The mortgage payment is the single biggest recurring outflow — keyed on the lender
             // counterparty so it matches the loan-aware payments above (whose net drifts with the
@@ -748,6 +1020,38 @@ internal static class DevelopmentSeedData
                 description,
                 counterparty.Name,
                 entry.Id
+            );
+        }
+
+        // A categorized debit-card payment whose statement names the merchant terminal rather than
+        // the Counterparty, as card rows do.
+        private void CardPayment(
+            BankAccount bank,
+            Account bankSide,
+            Account contra,
+            Counterparty counterparty,
+            long bankSideAmount,
+            string description,
+            string statementName,
+            DateOnly date,
+            string? counterpartyAccountNumber
+        )
+        {
+            var entry = AddEntry(
+                date,
+                description,
+                counterparty.Id,
+                new LineSpec(bankSide.Id, bankSideAmount, ReconciliationStatus.Cleared),
+                new LineSpec(contra.Id, -bankSideAmount, ReconciliationStatus.Uncleared)
+            );
+            AddBankTransaction(
+                bank.Id,
+                date,
+                bankSideAmount,
+                description,
+                statementName,
+                entry.Id,
+                counterpartyAccountNumber: counterpartyAccountNumber
             );
         }
 
