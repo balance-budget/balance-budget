@@ -44,58 +44,63 @@ if (examples.Rows.Count < 200)
 
 var resources = ResourceProbe.Run(examples.Rows, options);
 
-var nnText = new CachedEngine(new NearestNeighborEngine(FeatureSet.Text));
-var nnAll = new CachedEngine(new NearestNeighborEngine(FeatureSet.All));
-var nnTextCounterSide = new CachedEngine(
-    new NearestNeighborEngine(FeatureSet.Text | FeatureSet.CounterSide)
-);
-var nnTextKeys = new CachedEngine(
-    new NearestNeighborEngine(FeatureSet.Text | FeatureSet.Keys | FeatureSet.CounterSide)
-);
-var nnNoText = new CachedEngine(new NearestNeighborEngine(FeatureSet.All & ~FeatureSet.Text));
-var mlText = new CachedEngine(new MlNetEngine(FeatureSet.Text, options.Threads));
-var mlAll = new CachedEngine(new MlNetEngine(FeatureSet.All, options.Threads));
-var blendText = new BlendEngine(nnText, mlText);
-var blendAll = new BlendEngine(nnAll, mlAll);
+var evaluation = new Replay(examples.Rows, options.Months, endMonthsAgo: 0);
+var tuning = new Replay(examples.Rows, options.Months, endMonthsAgo: options.Months);
+const FeatureSet counterpartyFeatures = FeatureSet.Text | FeatureSet.CounterSide;
+var accountTuning = NeighborTuning.Run(tuning, Target.Account, FeatureSet.Text);
+var counterpartyTuning = NeighborTuning.Run(tuning, Target.Counterparty, counterpartyFeatures);
 
-var replay = new Replay(examples.Rows, options.Months);
+var nnDefault = new CachedEngine(new NearestNeighborEngine(FeatureSet.Text));
+var nnTuned = new CachedEngine(
+    new NearestNeighborEngine(FeatureSet.Text, accountTuning[0].Tokens, accountTuning[0].Vote)
+);
+var mlText = new CachedEngine(new MlNetEngine(FeatureSet.Text, options.Threads));
+var blendDefault = new BlendEngine(nnDefault, mlText);
+var blendTuned = new BlendEngine(nnTuned, mlText);
+var counterpartyDefault = new CachedEngine(new NearestNeighborEngine(counterpartyFeatures));
+var counterpartyTuned = new CachedEngine(
+    new NearestNeighborEngine(
+        counterpartyFeatures,
+        counterpartyTuning[0].Tokens,
+        counterpartyTuning[0].Vote
+    )
+);
+
 var accountEngines = new IEngine[]
 {
     new BaselineEngine(),
-    nnText,
-    nnAll,
+    nnDefault,
+    nnTuned,
     mlText,
-    mlAll,
-    blendText,
-    blendAll,
+    blendDefault,
+    blendTuned,
 };
 var counterpartyEngines = new IEngine[]
 {
     new BaselineEngine(),
-    nnText,
-    nnTextCounterSide,
-    nnTextKeys,
-    nnAll,
-    nnNoText,
+    counterpartyDefault,
+    counterpartyTuned,
 };
 var results = accountEngines
-    .Select(e => replay.Run(e, Target.Account))
-    .Concat(counterpartyEngines.Select(e => replay.Run(e, Target.Counterparty)))
+    .Select(e => evaluation.Run(e, Target.Account))
+    .Concat(counterpartyEngines.Select(e => evaluation.Run(e, Target.Counterparty)))
     .ToList();
 
-var calibrations = new[]
-{
-    replay.Calibrate(blendText, Target.Account),
-    replay.Calibrate(mlText, Target.Account),
-    replay.Calibrate(nnText, Target.Account),
-    replay.Calibrate(nnText, Target.Counterparty),
-    replay.Calibrate(nnTextCounterSide, Target.Counterparty),
-    replay.Calibrate(nnAll, Target.Counterparty),
-};
+var calibrationEngines = accountEngines
+    .Skip(1)
+    .Select(e => (Engine: e, Target: Target.Account))
+    .Concat(counterpartyEngines.Skip(1).Select(e => (Engine: e, Target: Target.Counterparty)));
+var calibrations = (
+    from c in calibrationEngines
+    from holdoutMonths in Calibration.HoldoutMonths
+    from holdoutPrecision in Calibration.HoldoutPrecisions
+    select evaluation.Calibrate(c.Engine, c.Target, holdoutMonths, holdoutPrecision)
+).ToList();
 
 report.Resources(resources);
-report.ReplayResults(results, replay.Description);
-report.Calibration(calibrations);
+report.Tuning(accountTuning, counterpartyTuning, tuning.Description);
+report.ReplayResults(results, evaluation.Description);
+report.Calibration(calibrations, [nnTuned.Name, blendTuned.Name, counterpartyTuned.Name]);
 report.PerAccount(results.Where(r => r.Target == Target.Account).ToList());
 
 if (options.VerbosePath is { } verbosePath)
@@ -173,6 +178,12 @@ internal enum FeatureSet
     Metadata = 32,
     CounterSide = 64,
     All = Text | Keys | OwnAccount | Amount | Day | Metadata | CounterSide,
+}
+
+internal static class Calibration
+{
+    public static readonly int[] HoldoutMonths = [2, 4, 6];
+    public static readonly double[] HoldoutPrecisions = [0.95, 0.96, 0.97];
 }
 
 internal static class FeatureSetExtensions
@@ -612,6 +623,40 @@ internal sealed class BaselineEngine : IEngine
     }
 }
 
+internal enum ConfidenceMode
+{
+    ShareTimesTopSimilarity,
+    Share,
+}
+
+/// <summary>Index-time settings: which tokens a row produces.</summary>
+internal sealed record TokenSettings(int CharMin, int CharMax, double CharWeight, bool WordBigrams)
+{
+    public static readonly TokenSettings Default = new(4, 4, 0.5, false);
+
+    public override string ToString() =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"{(CharMax == 0 ? "no chars" : CharMin == CharMax ? $"char{CharMin}" : $"char{CharMin}-{CharMax}")}{(CharMax == 0 ? "" : $"×{CharWeight:0.##}")}{(WordBigrams ? "+bigrams" : "")}"
+        );
+}
+
+/// <summary>Query-time settings: how neighbors vote and how confident the winner is.</summary>
+internal sealed record VoteSettings(int Neighbors, double Power, ConfidenceMode Mode)
+{
+    public static readonly VoteSettings Default = new(
+        15,
+        2,
+        ConfidenceMode.ShareTimesTopSimilarity
+    );
+
+    public override string ToString() =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"k{Neighbors} sim^{Power:0.##} {(Mode == ConfidenceMode.Share ? "share" : "share×top")}"
+        );
+}
+
 internal sealed class NeighborIndex
 {
     public required Dictionary<string, List<(int Doc, double Weight)>> Postings { get; init; }
@@ -623,20 +668,31 @@ internal sealed class NeighborIndex
 }
 
 /// <summary>
-/// No machine learning: TF-IDF cosine similarity over text tokens, character 4-grams and the
-/// exact key tokens, then a similarity-weighted vote among the nearest neighbors.
+/// No machine learning: TF-IDF cosine similarity over words, character n-grams and exact key
+/// tokens, then a similarity-weighted vote among the nearest neighbors.
 /// </summary>
 internal sealed class NearestNeighborEngine : IEngine
 {
-    private const int Neighbors = 15;
+    public const int MaxNeighbors = 40;
+
     private readonly FeatureSet _features;
+    private readonly TokenSettings _tokens;
+    private readonly VoteSettings _vote;
 
     public NearestNeighborEngine(FeatureSet features)
+        : this(features, TokenSettings.Default, VoteSettings.Default) { }
+
+    public NearestNeighborEngine(FeatureSet features, TokenSettings tokens, VoteSettings vote)
     {
         _features = features;
+        _tokens = tokens;
+        _vote = vote;
     }
 
-    public string Name => $"NN [{_features.Describe()}]";
+    public string Name =>
+        _tokens == TokenSettings.Default && _vote == VoteSettings.Default
+            ? $"NN [{_features.Describe()}]"
+            : $"NN [{_features.Describe()}; {_tokens}; {_vote}]";
 
     public IReadOnlyList<Prediction> TrainAndPredict(
         IReadOnlyList<Example> train,
@@ -680,60 +736,69 @@ internal sealed class NearestNeighborEngine : IEngine
 
     public IReadOnlyList<Prediction> Predict(NeighborIndex index, IReadOnlyList<Example> test)
     {
-        var predictions = new List<Prediction>(test.Count);
         var scores = new double[index.Labels.Length];
+        return test.Select(row => Vote(Nearest(index, row, scores), _vote)).ToList();
+    }
+
+    /// <summary>The up to <see cref="MaxNeighbors"/> most similar training rows, best first.</summary>
+    public List<(string Label, double Similarity)> Nearest(
+        NeighborIndex index,
+        Example row,
+        double[] scores
+    )
+    {
         var touched = new List<int>();
-        foreach (var row in test)
+        foreach (var (token, weight) in Vector(Tokens(row), index.Idf))
         {
-            foreach (var (token, weight) in Vector(Tokens(row), index.Idf))
+            if (!index.Postings.TryGetValue(token, out var list))
             {
-                if (!index.Postings.TryGetValue(token, out var list))
-                {
-                    continue;
-                }
-
-                foreach (var (doc, docWeight) in list)
-                {
-                    if (scores[doc] == 0)
-                    {
-                        touched.Add(doc);
-                    }
-
-                    scores[doc] += weight * docWeight;
-                }
-            }
-
-            var nearest = touched
-                .Select(doc => (Doc: doc, Similarity: scores[doc]))
-                .OrderByDescending(n => n.Similarity)
-                .Take(Neighbors)
-                .ToList();
-            foreach (var doc in touched)
-            {
-                scores[doc] = 0;
-            }
-
-            touched.Clear();
-            if (nearest.Count == 0)
-            {
-                predictions.Add(Prediction.Empty);
                 continue;
             }
 
-            var votes = nearest
-                .GroupBy(n => index.Labels[n.Doc])
-                .Select(g => (Label: g.Key, Weight: g.Sum(n => n.Similarity * n.Similarity)))
-                .ToList();
-            var total = votes.Sum(v => v.Weight);
-            var topSimilarity = nearest[0].Similarity;
-            predictions.Add(
-                Prediction.FromScores(
-                    votes.Select(v => (v.Label, (float)(v.Weight / total * topSimilarity)))
-                )
-            );
+            foreach (var (doc, docWeight) in list)
+            {
+                if (scores[doc] == 0)
+                {
+                    touched.Add(doc);
+                }
+
+                scores[doc] += weight * docWeight;
+            }
         }
 
-        return predictions;
+        var nearest = touched
+            .Select(doc => (Label: index.Labels[doc], Similarity: scores[doc]))
+            .OrderByDescending(n => n.Similarity)
+            .Take(MaxNeighbors)
+            .ToList();
+        foreach (var doc in touched)
+        {
+            scores[doc] = 0;
+        }
+
+        return nearest;
+    }
+
+    public static Prediction Vote(
+        IReadOnlyList<(string Label, double Similarity)> nearest,
+        VoteSettings settings
+    )
+    {
+        if (nearest.Count == 0)
+        {
+            return Prediction.Empty;
+        }
+
+        var votes = nearest
+            .Take(settings.Neighbors)
+            .GroupBy(n => n.Label)
+            .Select(g => (Label: g.Key, Weight: g.Sum(n => Math.Pow(n.Similarity, settings.Power))))
+            .ToList();
+        var total = votes.Sum(v => v.Weight);
+        var scale = settings.Mode == ConfidenceMode.Share ? 1.0 : nearest[0].Similarity;
+        return Prediction.FromScores(
+            votes.Select(v => (v.Label, (float)(v.Weight / total * scale)))
+        );
     }
 
     private Dictionary<string, double> Tokens(Example row)
@@ -741,13 +806,22 @@ internal sealed class NearestNeighborEngine : IEngine
         var tokens = new Dictionary<string, double>(StringComparer.Ordinal);
         if (_features.HasFlag(FeatureSet.Text))
         {
-            foreach (var word in row.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            var words = row.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            for (var w = 0; w < words.Length; w++)
             {
-                tokens[$"w:{word}"] = 1.0;
-                var padded = $"_{word}_";
-                for (var i = 0; i + 4 <= padded.Length; i++)
+                tokens[$"w:{words[w]}"] = 1.0;
+                if (_tokens.WordBigrams && w + 1 < words.Length)
                 {
-                    tokens[$"c:{padded.Substring(i, 4)}"] = 0.5;
+                    tokens[$"b:{words[w]} {words[w + 1]}"] = 1.0;
+                }
+
+                var padded = $"_{words[w]}_";
+                for (var n = _tokens.CharMin; n >= 1 && n <= _tokens.CharMax; n++)
+                {
+                    for (var i = 0; i + n <= padded.Length; i++)
+                    {
+                        tokens[$"c:{padded.Substring(i, n)}"] = _tokens.CharWeight;
+                    }
                 }
             }
         }
@@ -785,6 +859,95 @@ internal sealed class NearestNeighborEngine : IEngine
         var vector = tokens.Select(t => (Token: t.Key, Weight: t.Value * idf(t.Key))).ToList();
         var norm = Math.Sqrt(vector.Sum(v => v.Weight * v.Weight));
         return norm == 0 ? [] : vector.Select(v => (v.Token, v.Weight / norm)).ToList();
+    }
+}
+
+internal sealed record TuningResult(
+    Target Target,
+    FeatureSet Features,
+    TokenSettings Tokens,
+    VoteSettings Vote,
+    Metrics Metrics
+);
+
+/// <summary>
+/// Grid search over nearest-neighbor settings on a tuning window. The neighbor list is computed
+/// once per row and index, then every vote setting is derived from it.
+/// </summary>
+internal static class NeighborTuning
+{
+    private static readonly TokenSettings[] TokenGrid =
+    [
+        new(0, 0, 0, false),
+        new(0, 0, 0, true),
+        .. new[] { (3, 3), (4, 4), (5, 5), (3, 5) }.SelectMany(range =>
+            new[] { 0.5, 1.0 }.SelectMany(weight =>
+                new[] { false, true }.Select(bigrams => new TokenSettings(
+                    range.Item1,
+                    range.Item2,
+                    weight,
+                    bigrams
+                ))
+            )
+        ),
+    ];
+
+    private static readonly VoteSettings[] VoteGrid =
+    [
+        .. new[] { 5, 10, 15, 20, 40 }.SelectMany(k =>
+            new[] { 1.0, 2.0, 4.0 }.SelectMany(power =>
+                new[] { ConfidenceMode.ShareTimesTopSimilarity, ConfidenceMode.Share }.Select(
+                    mode => new VoteSettings(k, power, mode)
+                )
+            )
+        ),
+    ];
+
+    public static List<TuningResult> Run(Replay tuning, Target target, FeatureSet features)
+    {
+        var scored = new Dictionary<(TokenSettings, VoteSettings), List<Scored>>();
+        foreach (var tokens in TokenGrid)
+        {
+            Console.Error.WriteLine($"Tuning {target}: {tokens}");
+            var engine = new NearestNeighborEngine(features, tokens, VoteSettings.Default);
+            foreach (var (_, train, test) in tuning.Folds)
+            {
+                var index = engine.Build(train, target);
+                var buffer = new double[train.Count];
+                foreach (var row in test)
+                {
+                    var nearest = engine.Nearest(index, row, buffer);
+                    foreach (var vote in VoteGrid)
+                    {
+                        if (!scored.TryGetValue((tokens, vote), out var list))
+                        {
+                            scored[(tokens, vote)] = list = [];
+                        }
+
+                        list.Add(
+                            new Scored(
+                                row,
+                                NearestNeighborEngine.Vote(nearest, vote),
+                                target.LabelOf(row),
+                                false
+                            )
+                        );
+                    }
+                }
+            }
+        }
+
+        return scored
+            .Select(s => new TuningResult(
+                target,
+                features,
+                s.Key.Item1,
+                s.Key.Item2,
+                Metrics.Of(s.Value)
+            ))
+            .OrderByDescending(r => r.Metrics.Coverage[1].Coverage)
+            .ThenByDescending(r => r.Metrics.Top1)
+            .ToList();
     }
 }
 
@@ -1059,6 +1222,8 @@ internal sealed record CalibratedMonth(
 internal sealed record CalibrationResult(
     string Engine,
     Target Target,
+    int HoldoutMonths,
+    double HoldoutPrecision,
     double OracleCoverage,
     IReadOnlyList<CalibratedMonth> Months
 );
@@ -1069,20 +1234,20 @@ internal sealed record CalibrationResult(
 /// </summary>
 internal sealed class Replay
 {
-    public const double PrecisionTarget = 0.95;
-    public const int HoldoutMonths = 2;
+    public const double ReportedPrecision = 0.95;
     public const int MinimumHoldoutRows = 100;
 
     private readonly IReadOnlyList<Example> _rows;
     private readonly List<(DateOnly Start, List<Example> Train, List<Example> Test)> _folds;
 
-    public Replay(IReadOnlyList<Example> rows, int months)
+    public Replay(IReadOnlyList<Example> rows, int months, int endMonthsAgo)
     {
         _rows = rows;
-        var last = rows[^1].Date;
-        var firstMonth = new DateOnly(last.Year, last.Month, 1).AddMonths(-(months - 1));
+        var lastDate = rows[^1].Date;
+        var lastMonth = new DateOnly(lastDate.Year, lastDate.Month, 1).AddMonths(-endMonthsAgo);
+        var firstMonth = lastMonth.AddMonths(-(months - 1));
         _folds = [];
-        for (var month = firstMonth; month <= last; month = month.AddMonths(1))
+        for (var month = firstMonth; month <= lastMonth; month = month.AddMonths(1))
         {
             var start = month;
             var end = month.AddMonths(1);
@@ -1094,6 +1259,8 @@ internal sealed class Replay
             }
         }
     }
+
+    public IReadOnlyList<(DateOnly Start, List<Example> Train, List<Example> Test)> Folds => _folds;
 
     public string Description =>
         _folds.Count == 0
@@ -1128,15 +1295,20 @@ internal sealed class Replay
 
     /// <summary>
     /// Simulates per-install calibration: before each month, train on everything older than the
-    /// last two months, pick the cutoff that reaches the precision target on those two months,
-    /// then apply that cutoff to the month's real predictions.
+    /// holdout window, pick the cutoff that reaches <paramref name="holdoutPrecision"/> on the
+    /// window, then apply that cutoff to the month's real predictions.
     /// </summary>
-    public CalibrationResult Calibrate(IEngine engine, Target task)
+    public CalibrationResult Calibrate(
+        IEngine engine,
+        Target task,
+        int holdoutMonths,
+        double holdoutPrecision
+    )
     {
         var months = new List<CalibratedMonth>();
         foreach (var (start, train, test) in _folds)
         {
-            var holdoutStart = start.AddMonths(-HoldoutMonths);
+            var holdoutStart = start.AddMonths(-holdoutMonths);
             var calibrationTrain = _rows.Where(r => r.Date < holdoutStart).ToList();
             var holdout = _rows.Where(r => r.Date >= holdoutStart && r.Date < start).ToList();
             float? threshold = null;
@@ -1151,7 +1323,7 @@ internal sealed class Replay
                                     new Scored(r, holdoutPredictions[i], task.LabelOf(r), false)
                             )
                             .ToList(),
-                        PrecisionTarget
+                        holdoutPrecision
                     )
                     ?.Threshold;
             }
@@ -1177,6 +1349,8 @@ internal sealed class Replay
         return new CalibrationResult(
             engine.Name,
             task,
+            holdoutMonths,
+            holdoutPrecision,
             Metrics.Of(Run(engine, task).Rows).Coverage[1].Coverage,
             months
         );
@@ -1590,52 +1764,112 @@ internal sealed class Report
         yield return ("novel text", rows.Where(r => r.Novel).ToList());
     }
 
-    public void Calibration(IEnumerable<CalibrationResult> calibrations)
+    public void Tuning(
+        List<TuningResult> account,
+        List<TuningResult> counterparty,
+        string description
+    )
+    {
+        Line("## Nearest-neighbor tuning");
+        Line();
+        Line(
+            $"Grid search on {description}. Ranked by hindsight coverage at 95% precision; the winner is evaluated below on the later window."
+        );
+        foreach (var results in new[] { account, counterparty })
+        {
+            Line();
+            Line($"### {results[0].Target} ({results[0].Features.Describe()})");
+            Line();
+            Header("Rank", "Tokens", "Vote", "Top-1", "Top-3", "Cov@90%", "Cov@95%", "Cov@98%");
+            var defaultRank = results.FindIndex(r =>
+                r.Tokens == TokenSettings.Default && r.Vote == VoteSettings.Default
+            );
+            foreach (
+                var (result, rank) in results
+                    .Select((r, i) => (r, i))
+                    .Where(x => x.i < 10 || x.i == defaultRank)
+            )
+            {
+                Row(
+                    rank == defaultRank ? $"{rank + 1} (default)" : $"{rank + 1}",
+                    result.Tokens,
+                    result.Vote,
+                    Pct(result.Metrics.Top1),
+                    Pct(result.Metrics.Top3),
+                    Pct(result.Metrics.Coverage[0].Coverage),
+                    Pct(result.Metrics.Coverage[1].Coverage),
+                    Pct(result.Metrics.Coverage[2].Coverage)
+                );
+            }
+        }
+
+        Line();
+    }
+
+    public void Calibration(List<CalibrationResult> calibrations, IReadOnlyList<string> detailed)
     {
         Line("## Per-install calibration");
         Line();
         Line(
             string.Create(
                 CultureInfo.InvariantCulture,
-                $"Before each month, the cutoff is chosen to reach {Replay.PrecisionTarget * 100:0}% precision on the previous {Replay.HoldoutMonths} months (model trained on everything older), then applied to that month. Months with fewer than {Replay.MinimumHoldoutRows} holdout rows pre-fill nothing."
+                $"Before each month, the cutoff is chosen to reach the holdout precision on the previous N months (model trained on everything older), then applied to that month. Months with fewer than {Replay.MinimumHoldoutRows} holdout rows pre-fill nothing. Months below 95% counts months whose pre-filled rows missed 95% precision."
             )
         );
         Line();
         Header(
             "Engine",
             "Target",
+            "Holdout",
+            "Holdout precision",
             "Realized precision",
             "Realized coverage",
             "Hindsight cov@95%",
             "Months below 95%",
             "Months without pre-fill"
         );
-        var list = calibrations.ToList();
-        foreach (var c in list)
+        foreach (var c in calibrations)
         {
-            var prefilled = c.Months.Sum(m => m.Prefilled);
-            var correct = c.Months.Sum(m => m.PrefilledCorrect);
-            var tests = c.Months.Sum(m => m.TestRows);
+            var (precision, coverage) = Realized(c);
             Row(
                 c.Engine,
                 c.Target,
-                prefilled == 0 ? "-" : Pct((double)correct / prefilled),
-                Pct((double)prefilled / tests),
+                $"{c.HoldoutMonths} months",
+                Pct(c.HoldoutPrecision),
+                precision is { } p ? Pct(p) : "-",
+                Pct(coverage),
                 Pct(c.OracleCoverage),
                 c.Months.Count(m =>
-                    m.Prefilled > 0 && m.PrefilledCorrect < Replay.PrecisionTarget * m.Prefilled
+                    m.Prefilled > 0 && m.PrefilledCorrect < Replay.ReportedPrecision * m.Prefilled
                 ),
                 c.Months.Count(m => m.Threshold is null)
             );
         }
 
-        foreach (var c in list)
+        foreach (var name in detailed)
         {
+            var best = calibrations
+                .Where(c => c.Engine == name)
+                .Select(c => (Calibration: c, Realized: Realized(c)))
+                .OrderByDescending(c => c.Realized.Precision >= Replay.ReportedPrecision)
+                .ThenByDescending(c => c.Realized.Coverage)
+                .Select(c => c.Calibration)
+                .FirstOrDefault();
+            if (best is null)
+            {
+                continue;
+            }
+
             Line();
-            Line($"### {c.Engine} / {c.Target}");
+            Line(
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"### {best.Engine} / {best.Target}, {best.HoldoutMonths} months at {best.HoldoutPrecision * 100:0}%"
+                )
+            );
             Line();
             Header("Month", "Holdout rows", "Cutoff", "Rows", "Pre-filled", "Precision");
-            foreach (var m in c.Months)
+            foreach (var m in best.Months)
             {
                 Row(
                     m.Month.ToString("yyyy-MM", CultureInfo.InvariantCulture),
@@ -1649,6 +1883,17 @@ internal sealed class Report
         }
 
         Line();
+    }
+
+    private static (double? Precision, double Coverage) Realized(CalibrationResult c)
+    {
+        var prefilled = c.Months.Sum(m => m.Prefilled);
+        var correct = c.Months.Sum(m => m.PrefilledCorrect);
+        var tests = c.Months.Sum(m => m.TestRows);
+        return (
+            prefilled == 0 ? null : (double)correct / prefilled,
+            tests == 0 ? 0 : (double)prefilled / tests
+        );
     }
 
     public void PerAccount(List<EngineResult> accountResults)
