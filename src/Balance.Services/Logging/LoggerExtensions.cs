@@ -45,4 +45,16 @@ public static partial class LoggerExtensions
         this ILogger logger,
         DateTimeOffset dateTime
     );
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Suggestion index rebuilt from {RowCount} rows in {ElapsedMilliseconds} ms (Account cutoff {AccountCutoff}, Counterparty cutoff {CounterpartyCutoff})."
+    )]
+    public static partial void SuggestionIndexRebuilt(
+        this ILogger logger,
+        int rowCount,
+        double? accountCutoff,
+        double? counterpartyCutoff,
+        long elapsedMilliseconds
+    );
 }

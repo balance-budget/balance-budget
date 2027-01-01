@@ -14,9 +14,11 @@ using Balance.Services.Loans;
 using Balance.Services.Outlook;
 using Balance.Services.Reports;
 using Balance.Services.Search;
+using Balance.Services.Suggestions;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 
 namespace Balance.Services;
@@ -34,6 +36,12 @@ public static class ServiceCollectionExtensions
         // Only start the job scheduler when running in real environment
         if (!environment.IsIntegrationTest() && !environment.IsDesignTime())
             services.AddBalanceJobs(configuration);
+
+        // The job scheduler registers the Quartz-backed trigger; without it, rebuild inline.
+        services.TryAddScoped<
+            ISuggestionIndexRebuildTrigger,
+            InlineSuggestionIndexRebuildTrigger
+        >();
 
         return services
             .AddBalanceConfiguration(configuration)
@@ -68,6 +76,9 @@ public static class ServiceCollectionExtensions
             .AddScoped<IDashboardService, DashboardService>()
             .AddScoped<IReportsService, ReportsService>()
             .AddScoped<IDatabaseMaintenanceService, DatabaseMaintenanceService>()
+            .AddSingleton<SuggestionIndexHolder>()
+            .AddScoped<SuggestionIndexBuilder>()
+            .AddScoped<SuggestionService>()
             .AddSingleton(TimeProvider.System)
             .AddSingleton<IApplicationVersionService, ApplicationVersionService>();
     }
