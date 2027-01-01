@@ -5,6 +5,7 @@ using Balance.Data.Entities.Ids;
 using Balance.Data.Helpers;
 using Balance.Services.Contracts;
 using Balance.Services.Helpers;
+using Balance.Services.Suggestions;
 using Microsoft.EntityFrameworkCore;
 
 namespace Balance.Services.BankTransactions;
@@ -14,18 +15,21 @@ internal sealed class BankTransactionService : IBankTransactionService
     private readonly BalanceDbContext _dbContext;
     private readonly ICurrencyService _currencyService;
     private readonly IBankTransactionAttachService _attachService;
+    private readonly SuggestionService _suggestionService;
     private readonly TimeProvider _timeProvider;
 
     public BankTransactionService(
         BalanceDbContext dbContext,
         ICurrencyService currencyService,
         IBankTransactionAttachService attachService,
+        SuggestionService suggestionService,
         TimeProvider timeProvider
     )
     {
         _dbContext = dbContext;
         _currencyService = currencyService;
         _attachService = attachService;
+        _suggestionService = suggestionService;
         _timeProvider = timeProvider;
     }
 
@@ -101,7 +105,10 @@ internal sealed class BankTransactionService : IBankTransactionService
         if (filter != BankTransactionListFilter.Inbox || rows.Count == 0)
             return new PagedOutput<BankTransactionOutput>(rows, totalCount);
 
-        var loanHints = await ComputeLoanPaymentHintsAsync(rows, cancellationToken);
+        var loanHints = await ComputeLoanPaymentHintsAsync(
+            rows.Select(r => (r.Id, r.Money, r.CounterSideBankAccount)),
+            cancellationToken
+        );
         var withHints = new List<BankTransactionOutput>(rows.Count);
         foreach (var row in rows)
         {
@@ -109,7 +116,35 @@ internal sealed class BankTransactionService : IBankTransactionService
             loanHints.TryGetValue(row.Id, out var loanHint);
             withHints.Add(row with { MatchingJournalEntry = hint, LoanPaymentHint = loanHint });
         }
-        return new PagedOutput<BankTransactionOutput>(withHints, totalCount);
+
+        // A hinted row already has an exact exit (ADR-0041), so it gets no Suggestion.
+        var suggestions = await _suggestionService.SuggestAsync(
+            withHints
+                .Where(r => r.MatchingJournalEntry is null && r.LoanPaymentHint is null)
+                .Select(r => new SuggestionRow(
+                    r.Id,
+                    r.BankAccountId,
+                    r.Money.CurrencyCode,
+                    r.Description,
+                    r.CounterpartyName,
+                    r.CounterSideBankAccount
+                ))
+                .ToList(),
+            cancellationToken
+        );
+        return new PagedOutput<BankTransactionOutput>(
+            withHints
+                .Select(r =>
+                    suggestions.TryGetValue(r.Id, out var suggestion)
+                        ? r with
+                        {
+                            Suggestion = suggestion,
+                        }
+                        : r
+                )
+                .ToList(),
+            totalCount
+        );
     }
 
     /// <summary>
@@ -121,11 +156,17 @@ internal sealed class BankTransactionService : IBankTransactionService
     private async Task<
         Dictionary<BankTransactionId, LoanPaymentHintOutput>
     > ComputeLoanPaymentHintsAsync(
-        IReadOnlyList<BankTransactionOutput> rows,
+        IEnumerable<(
+            BankTransactionId Id,
+            Money Money,
+            CounterSideBankAccountOutput? CounterSideBankAccount
+        )> rows,
         CancellationToken cancellationToken
     )
     {
-        var lenderIds = rows.Where(r => r.Money.Amount < 0)
+        var rowList = rows.ToList();
+        var lenderIds = rowList
+            .Where(r => r.Money.Amount < 0)
             .Select(r => r.CounterSideBankAccount?.CounterpartyId)
             .OfType<CounterpartyId>()
             .Distinct()
@@ -152,7 +193,7 @@ internal sealed class BankTransactionService : IBankTransactionService
             .ToDictionary(g => g.Key, g => new LoanPaymentHintOutput(g.First().Id, g.First().Name));
 
         var hints = new Dictionary<BankTransactionId, LoanPaymentHintOutput>();
-        foreach (var row in rows)
+        foreach (var row in rowList)
         {
             if (
                 row.Money.Amount < 0
@@ -185,10 +226,41 @@ internal sealed class BankTransactionService : IBankTransactionService
             [output.CounterpartyAccountNumber],
             cancellationToken
         );
-        return output with
+        output = output with
         {
             CounterSideBankAccount = counterSides.For(output.CounterpartyAccountNumber),
         };
+        if (output.JournalEntryId is not null || output.DismissedAt is not null)
+            return output;
+
+        // Same rule as the Inbox: a row with an Attach or loan hint gets no Suggestion.
+        var attachHint = await _attachService.ComputeHintAsync(id, cancellationToken);
+        var loanHints = await ComputeLoanPaymentHintsAsync(
+            [(output.Id, output.Money, output.CounterSideBankAccount)],
+            cancellationToken
+        );
+        if (attachHint is not null || loanHints.Count > 0)
+            return output;
+
+        var suggestions = await _suggestionService.SuggestAsync(
+            [
+                new SuggestionRow(
+                    output.Id,
+                    output.BankAccountId,
+                    output.Money.CurrencyCode,
+                    output.Description,
+                    output.CounterpartyName,
+                    output.CounterSideBankAccount
+                ),
+            ],
+            cancellationToken
+        );
+        return suggestions.TryGetValue(output.Id, out var suggestion)
+            ? output with
+            {
+                Suggestion = suggestion,
+            }
+            : output;
     }
 
     public async Task<Result<BankTransactionOutput>> CreateAsync(

@@ -32,5 +32,6 @@ public sealed record BankTransactionDetailOutput(
     DateTime CreatedAt,
     DateTime UpdatedAt,
     IReadOnlyList<BankTransactionMetadataEntryOutput> Metadata,
-    CounterSideBankAccountOutput? CounterSideBankAccount = null
+    CounterSideBankAccountOutput? CounterSideBankAccount = null,
+    SuggestionOutput? Suggestion = null
 );
