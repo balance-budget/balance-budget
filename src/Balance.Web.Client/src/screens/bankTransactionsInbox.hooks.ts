@@ -2,36 +2,30 @@ import { useCallback, useMemo, useState } from 'react';
 import { useBlocker } from '@tanstack/react-router';
 import { type Selection } from 'react-aria-components';
 import { t } from '@lingui/core/macro';
-import { useLingui } from '@lingui/react/macro';
-import { useQueries, useQueryClient } from '@tanstack/react-query';
-import { accountsKeys, type Account } from '../api/accounts';
+import { useQueryClient } from '@tanstack/react-query';
+import { accountsKeys } from '../api/accounts';
 import { bankAccountsKeys, type BankAccount } from '../api/bankAccounts';
 import { journalEntriesKeys } from '../api/journalEntries';
 import { bankTransactionsKeys, type BankTransaction } from '../api/bankTransactions';
-import {
-    counterpartiesKeys,
-    type Counterparty,
-    type SuggestedCounterAccount,
-} from '../api/counterparties';
+import { counterpartiesKeys, type Counterparty } from '../api/counterparties';
 import { type ComboBoxItem } from '../components/ui/combobox.state';
 import { useToast } from '../components/ui/Toast';
 import {
-    asAccountId,
     asCounterpartyId,
     type AccountId,
     type BankTransactionId,
     type CounterpartyId,
 } from '../lib/domain';
-import { getJson, postJson } from '../lib/http';
+import { postJson } from '../lib/http';
 import {
     applyBulkPatchToOverride,
     attachableRows,
-    buildSuggestionOverride,
     distinctRowCurrencies,
     emptyDraft,
     findDeferredSiblings,
     releaseDeferrals,
     isPristine,
+    prefillFromSuggestion,
     removeKeysFor,
     rowStatus,
     runAttachMatches,
@@ -42,6 +36,7 @@ import {
     type AttachMatchesSummary,
     type RowDraft,
     type SaveAllOutcome,
+    type SaveAllRow,
     type SaveAllSummary,
 } from './bankTransactionsInbox.state';
 import type { components } from '../lib/api-types.gen';
@@ -49,7 +44,6 @@ import type { components } from '../lib/api-types.gen';
 type WireCounterparty = components['schemas']['CounterpartyOutput'];
 type WireJournalEntry = components['schemas']['JournalEntryOutput'];
 type WireCategorizeRequest = components['schemas']['CategorizeBankTransactionRequest'];
-type WireSuggested = components['schemas']['SuggestedCounterAccountOutput'];
 type WireJournalEntryDetail = components['schemas']['JournalEntryDetailOutput'];
 
 /**
@@ -74,10 +68,15 @@ export type ActionBarProps = {
     readyCount: number;
     /** Selected rows that carry an Attach hint. */
     attachableCount: number;
+    /** Untouched rows a confident Suggestion filled in, on this page. */
+    suggestedCount: number;
+    /** The pre-filled rows Confirm suggestions acts on: the selected ones, or all of them
+     *  when none is selected. */
+    confirmCount: number;
     onBulkCounterpartyChange: (cp: BulkApplyCounterparty | null) => void;
     onBulkAccountIdChange: (id: AccountId | null) => void;
     onApply: () => void;
-    onApplySuggestions: () => void;
+    onConfirmSuggestions: () => void;
     onAttachMatches: () => void;
     onBulkDismiss: () => void;
     onClearSelection: () => void;
@@ -137,24 +136,15 @@ export type InboxEditorModel = {
  */
 export function useInboxEditor({
     bankTransactions,
-    accounts,
     counterparties,
     bankAccounts,
 }: {
     bankTransactions: BankTransaction[];
-    accounts: Account[];
     counterparties: Counterparty[];
     bankAccounts: BankAccount[];
 }): InboxEditorModel {
-    const { t } = useLingui();
     const toast = useToast();
     const queryClient = useQueryClient();
-
-    const accountsById = useMemo(() => {
-        const m = new Map<AccountId, Account>();
-        for (const a of accounts) m.set(a.id, a);
-        return m;
-    }, [accounts]);
 
     const bankAccountsById = useMemo(() => {
         const m = new Map<string, BankAccount>();
@@ -165,9 +155,9 @@ export function useInboxEditor({
     // ── Per-row state ────────────────────────────────────────────────────────
     // userOverrides: Partial<RowDraft> the user has typed on top of the
     // server-derived prefill. Keeping this separate from the prefill lets the
-    // prefill be derived from props (BT + bankAccounts + suggestion query
-    // results) without setState-in-effect: re-rendering composes the effective
-    // draft as `{ ...prefill, ...overrides.get(id) }`.
+    // prefill be derived from the row's Suggestion without setState-in-effect:
+    // re-rendering composes the effective draft as
+    // `{ ...prefill, ...overrides.get(id) }`.
     const [userOverrides, setUserOverrides] = useState<Map<BankTransactionId, Partial<RowDraft>>>(
         new Map(),
     );
@@ -176,10 +166,10 @@ export function useInboxEditor({
     // userOverrides — setting either side clears the other for that row.
     const [dismissDrafts, setDismissDrafts] = useState<Map<BankTransactionId, string>>(new Map());
     const [rowErrors, setRowErrors] = useState<Map<BankTransactionId, string>>(new Map());
-    // Rows Apply suggestions left empty on purpose, each mapped to the leg that
-    // will create the entry: the other leg of the same self-transfer is in the
-    // batch, so this row exits via Attach instead. A deferral is released when
-    // the user touches either end of the pair.
+    // Rows left empty on purpose, each mapped to the leg that will create the
+    // entry: the other leg of the same self-transfer is in the batch, so this
+    // row exits via Attach instead. A deferral is released when the user
+    // touches either end of the pair.
     const [deferredBy, setDeferredBy] = useState<Map<BankTransactionId, BankTransactionId>>(
         new Map(),
     );
@@ -194,90 +184,13 @@ export function useInboxEditor({
         [bankTransactions, savedIds],
     );
 
-    // Inbox-suggestion-gating amendment to ADR 0013: rows render pristine —
-    // no counterparty pre-fill, no last-used-account pre-fill. The resolved
-    // cp is still computed here so the suggestion queries can
-    // pre-warm the cache for the user's eventual "Apply suggestions" click.
-    const resolvedCpByBt = useMemo(() => {
-        const m = new Map<BankTransactionId, CounterpartyId | null>();
-        for (const bt of visibleBts) {
-            m.set(bt.id, bt.counterSideBankAccount?.counterpartyId ?? null);
-        }
-        return m;
-    }, [visibleBts]);
-
-    // The cp we fire the suggestion query for, per row: user override wins,
-    // otherwise the resolved cp. Self-transfer (null) skips the fetch.
-    const cpIdByBt = useMemo(() => {
-        const m = new Map<BankTransactionId, CounterpartyId | null>();
-        for (const bt of visibleBts) {
-            const override = userOverrides.get(bt.id);
-            let cpId: CounterpartyId | null;
-            if (override?.counterpartyMode === 'new') {
-                cpId = null;
-            } else if (override && 'counterpartyId' in override) {
-                cpId = override.counterpartyId ?? null;
-            } else {
-                cpId = resolvedCpByBt.get(bt.id) ?? null;
-            }
-            m.set(bt.id, cpId);
-        }
-        return m;
-    }, [visibleBts, userOverrides, resolvedCpByBt]);
-
-    // Dedupe to unique non-null cpIds — multiple rows often share the same
-    // counterparty, and useQueries warns "Duplicate Queries found" (and churns
-    // observers on every render) if entries share a queryKey.
-    const uniqueCpIds = useMemo(() => {
-        const set = new Set<CounterpartyId>();
-        for (const cpId of cpIdByBt.values()) {
-            if (cpId !== null) set.add(cpId);
-        }
-        return [...set];
-    }, [cpIdByBt]);
-
-    const suggestionQueries = useQueries({
-        queries: uniqueCpIds.map(cpId => ({
-            queryKey: counterpartiesKeys.suggestedAccounts(cpId),
-            queryFn: async ({ signal }: { signal: AbortSignal }) => {
-                const wire = await getJson<WireSuggested[]>(
-                    `/api/counterparties/${cpId}/suggested-accounts`,
-                    signal,
-                    'load suggested accounts',
-                );
-                return wire.map(w => ({
-                    accountId: asAccountId(w.accountId),
-                    amount: typeof w.amount === 'string' ? Number(w.amount) : w.amount,
-                }));
-            },
-        })),
-    });
-
-    const suggestionsByCpId = useMemo(() => {
-        const m = new Map<CounterpartyId, SuggestedCounterAccount[]>();
-        uniqueCpIds.forEach((cpId, i) => {
-            const data = suggestionQueries[i]?.data;
-            if (data) m.set(cpId, data);
-        });
-        return m;
-    }, [uniqueCpIds, suggestionQueries]);
-
-    const suggestionPendingByCpId = useMemo(() => {
-        const m = new Set<CounterpartyId>();
-        uniqueCpIds.forEach((cpId, i) => {
-            if (suggestionQueries[i]?.isPending) m.add(cpId);
-        });
-        return m;
-    }, [uniqueCpIds, suggestionQueries]);
-
-    // Prefill stays empty for every row — see the gating amendment to ADR
-    // 0014. The user's override layer is the only thing that fills the draft;
-    // until the user manually picks or clicks Apply suggestions on a
-    // selection, the row stays pristine and Save-all leaves it alone.
+    // A confident Suggestion fills the prefill layer (ADR-0043); every other
+    // row starts empty. Pre-filled rows stay pristine until edited, so Save all
+    // leaves them to Confirm suggestions.
     const prefillByBt = useMemo(() => {
         const m = new Map<BankTransactionId, RowDraft>();
         for (const bt of visibleBts) {
-            m.set(bt.id, emptyDraft());
+            m.set(bt.id, prefillFromSuggestion(bt));
         }
         return m;
     }, [visibleBts]);
@@ -383,87 +296,6 @@ export function useInboxEditor({
         setDeferredBy(prev => releaseDeferrals(prev, targets));
     }
 
-    function applyBulkSuggestions() {
-        const targets = visibleSelection();
-        if (targets.length === 0) return;
-
-        let filled = 0;
-        let cpOnly = 0;
-        let pending = 0;
-        let noMatch = 0;
-        let matched = 0;
-        // Both legs of one self-transfer in the same batch: only the earlier
-        // one may be categorized, or Save-all creates two entries for one
-        // movement. The sibling waits for its Attach hint. Hinted rows are left
-        // out: they already have their entry, so they create nothing for a
-        // deferred row to attach to.
-        const deferred = findDeferredSiblings(
-            visibleBts.filter(b => selection.has(b.id) && b.matchingJournalEntry === null),
-            bankAccounts,
-        );
-        const patches = new Map<BankTransactionId, Partial<RowDraft>>();
-        for (const id of targets) {
-            const bt = visibleBts.find(b => b.id === id);
-            if (!bt) continue;
-            if (bt.matchingJournalEntry !== null) {
-                matched += 1;
-                continue;
-            }
-            if (deferred.has(id)) continue;
-            const resolvedCpId = resolvedCpByBt.get(id) ?? null;
-            if (resolvedCpId !== null && suggestionPendingByCpId.has(resolvedCpId)) {
-                pending += 1;
-                continue;
-            }
-            const ownBankSide = bankAccountsById.get(bt.bankAccountId)?.accountId ?? null;
-            const patch = buildSuggestionOverride(bt, suggestionsByCpId, accountsById, ownBankSide);
-            if (patch === null) {
-                noMatch += 1;
-                continue;
-            }
-            if (patch.accountId !== undefined) filled += 1;
-            else cpOnly += 1;
-            patches.set(id, patch);
-        }
-
-        if (patches.size > 0) {
-            const touched = [...patches.keys()];
-            setUserOverrides(prev => {
-                const next = new Map(prev);
-                for (const [id, patch] of patches) {
-                    next.set(id, { ...(prev.get(id) ?? {}), ...patch });
-                }
-                return next;
-            });
-            setDismissDrafts(prev => removeKeysFor(prev, touched));
-            setRowErrors(prev => removeKeysFor(prev, touched));
-        }
-        // A deferred row exits via Attach, not Dismiss (ADR 0012), so an older
-        // dismiss draft on it would otherwise make Save-all dismiss the sibling.
-        setDismissDrafts(prev => removeKeysFor(prev, [...deferred.keys()]));
-        // Only this action's targets change: deferrals on rows outside the
-        // selection stand until their own pair is touched.
-        setDeferredBy(prev => {
-            const next = releaseDeferrals(prev, targets);
-            if (deferred.size === 0) return next;
-            const merged = new Map(next);
-            for (const [sibling, generator] of deferred) merged.set(sibling, generator);
-            return merged;
-        });
-
-        const parts: string[] = [];
-        if (filled > 0) parts.push(t`${filled.toString()} filled`);
-        if (cpOnly > 0) parts.push(t`${cpOnly.toString()} got counterparty only`);
-        if (deferred.size > 0)
-            parts.push(t`${deferred.size.toString()} wait for the other leg to save`);
-        if (matched > 0) parts.push(t`${matched.toString()} already match an entry`);
-        if (pending > 0) parts.push(t`${pending.toString()} still loading`);
-        if (noMatch > 0) parts.push(t`${noMatch.toString()} had no suggestion`);
-        const msg = parts.length > 0 ? parts.join(', ') : t`No suggestions to apply.`;
-        if (filled === 0 && cpOnly === 0) toast.error(msg);
-        else toast.success(msg);
-    }
-
     function applyBulkDismiss(reason: string) {
         const trimmed = reason.trim();
         if (trimmed.length === 0) return;
@@ -495,6 +327,8 @@ export function useInboxEditor({
     const selectionCount = selectedBts.length;
     const attachableSelection = useMemo(() => attachableRows(selectedBts), [selectedBts]);
 
+    // Save all only commits rows the user touched; untouched pre-filled rows
+    // are confirmed separately.
     const readyIds = useMemo(
         () =>
             visibleBts
@@ -502,12 +336,33 @@ export function useInboxEditor({
                 .filter(
                     id =>
                         dismissDrafts.has(id) ||
-                        rowStatus(draftFor(id), deferredIds.has(id)) === 'ready',
+                        (!isRowPristine(id) &&
+                            rowStatus(draftFor(id), deferredIds.has(id)) === 'ready'),
                 ),
-        // draftFor depends on userOverrides + prefillByBt
+        // draftFor and isRowPristine depend on userOverrides + prefillByBt
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [visibleBts, userOverrides, dismissDrafts, deferredIds, prefillByBt],
     );
+
+    const suggestedIds = useMemo(
+        () =>
+            visibleBts
+                .filter(
+                    bt =>
+                        prefillByBt.get(bt.id)?.accountId != null &&
+                        !dismissDrafts.has(bt.id) &&
+                        isRowPristine(bt.id),
+                )
+                .map(bt => bt.id),
+        // isRowPristine depends on userOverrides + prefillByBt
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [visibleBts, userOverrides, dismissDrafts, prefillByBt],
+    );
+    const selectedSuggestedIds = useMemo(
+        () => suggestedIds.filter(id => selection.has(id)),
+        [suggestedIds, selection],
+    );
+    const confirmIds = selectedSuggestedIds.length > 0 ? selectedSuggestedIds : suggestedIds;
 
     const dirtyCount = useMemo(() => {
         let n = 0;
@@ -528,31 +383,10 @@ export function useInboxEditor({
     const [bulkDismissOpen, setBulkDismissOpen] = useState(false);
     const [attachMatchesOpen, setAttachMatchesOpen] = useState(false);
 
-    async function saveAll() {
-        if (readyIds.length === 0) return;
+    async function commitRows(rows: SaveAllRow[]): Promise<SaveAllSummary> {
         setSaving(true);
-        setProgress({ done: 0, total: readyIds.length });
-        const readyRows = readyIds
-            .map(id => {
-                const bt = visibleBts.find(b => b.id === id);
-                if (!bt) return null;
-                const dismissReason = dismissDrafts.get(id);
-                if (dismissReason !== undefined) {
-                    return {
-                        id,
-                        bt,
-                        action: { kind: 'dismiss' as const, reason: dismissReason },
-                    };
-                }
-                return {
-                    id,
-                    bt,
-                    action: { kind: 'categorize' as const, draft: draftFor(id) },
-                };
-            })
-            .filter((r): r is NonNullable<typeof r> => r !== null);
-
-        const summary = await runSaveAll(readyRows, {
+        setProgress({ done: 0, total: rows.length });
+        const summary = await runSaveAll(rows, {
             createCounterparty: async name => {
                 const wire = await postJson<WireCounterparty>(
                     '/api/counterparties',
@@ -600,7 +434,53 @@ export function useInboxEditor({
         setSavedIds(new Set());
         setSaving(false);
         setProgress(null);
+        return summary;
+    }
+
+    async function saveAll() {
+        if (readyIds.length === 0) return;
+        const readyRows = readyIds
+            .map(id => {
+                const bt = visibleBts.find(b => b.id === id);
+                if (!bt) return null;
+                const dismissReason = dismissDrafts.get(id);
+                if (dismissReason !== undefined) {
+                    return {
+                        id,
+                        bt,
+                        action: { kind: 'dismiss' as const, reason: dismissReason },
+                    };
+                }
+                return {
+                    id,
+                    bt,
+                    action: { kind: 'categorize' as const, draft: draftFor(id) },
+                };
+            })
+            .filter((r): r is NonNullable<typeof r> => r !== null);
+
+        const summary = await commitRows(readyRows);
         toast.push(formatSaveAllToast(summary), summary.failed === 0 ? 'success' : 'error');
+    }
+
+    async function confirmSuggestions() {
+        const targets = visibleBts.filter(bt => confirmIds.includes(bt.id));
+        if (targets.length === 0) return;
+        // Both legs of one self-transfer pre-filled: only the earlier one may
+        // be categorized, or two entries would record one movement. The other
+        // picks up an Attach hint once the first is saved.
+        const deferred = findDeferredSiblings(targets, bankAccounts);
+        const rows: SaveAllRow[] = targets
+            .filter(bt => !deferred.has(bt.id))
+            .map(bt => ({
+                id: bt.id,
+                bt,
+                action: { kind: 'categorize' as const, draft: draftFor(bt.id) },
+            }));
+        setSelection(prev => new Set([...prev].filter(id => !confirmIds.includes(id))));
+        const summary = await commitRows(rows);
+        const message = formatConfirmToast(summary, deferred.size);
+        toast.push(message, summary.failed === 0 ? 'success' : 'error');
     }
 
     async function attachMatches() {
@@ -666,12 +546,14 @@ export function useInboxEditor({
         dirtyCount,
         readyCount: readyIds.length,
         attachableCount: attachableSelection.length,
+        suggestedCount: suggestedIds.length,
+        confirmCount: confirmIds.length,
         onBulkCounterpartyChange: setBulkCounterparty,
         onBulkAccountIdChange: setBulkAccountId,
         onApply: () => {
             applyBulk({ counterparty: bulkCounterparty, accountId: bulkAccountId });
         },
-        onApplySuggestions: applyBulkSuggestions,
+        onConfirmSuggestions: () => void confirmSuggestions(),
         onAttachMatches: () => {
             setAttachMatchesOpen(true);
         },
@@ -737,6 +619,12 @@ function buildCounterpartyItems(
 
 function formatSaveAllToast(summary: SaveAllSummary): string {
     return t`${summary.categorized.toString()} categorized, ${summary.dismissed.toString()} dismissed, ${summary.failed.toString()} failed.`;
+}
+
+function formatConfirmToast(summary: SaveAllSummary, waiting: number): string {
+    const base = t`${summary.categorized.toString()} confirmed, ${summary.failed.toString()} failed.`;
+    if (waiting === 0) return base;
+    return `${base} ${t`${waiting.toString()} wait for the other leg to save.`}`;
 }
 
 function formatAttachToast(summary: AttachMatchesSummary): string {

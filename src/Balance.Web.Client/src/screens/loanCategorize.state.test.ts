@@ -114,8 +114,7 @@ describe('buildRequest with a deposit settlement', () => {
             today: '2026-06-07',
             bookingDate: '2026-06-01',
             description: 'Monthly payment',
-            resolvedCounterpartyId: null,
-            prefilledAccountId: null,
+            suggestion: null,
             btAmountMinor: -98_000,
             formatMagnitude: formatTwoDecimals,
         });
@@ -137,8 +136,7 @@ describe('buildRequest with loan attributions', () => {
             today: '2026-06-07',
             bookingDate: '2026-06-01',
             description: 'Monthly payment',
-            resolvedCounterpartyId: null,
-            prefilledAccountId: null,
+            suggestion: null,
             btAmountMinor: -110_000,
             formatMagnitude: formatTwoDecimals,
         });

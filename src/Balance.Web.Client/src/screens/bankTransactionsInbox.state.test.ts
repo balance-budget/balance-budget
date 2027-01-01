@@ -1,14 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Account } from '../api/accounts';
 import type { BankAccount } from '../api/bankAccounts';
-import type { BankTransaction } from '../api/bankTransactions';
+import type { BankTransaction, Suggestion } from '../api/bankTransactions';
 import {
     asAccountId,
     asBankAccountId,
     asBankTransactionId,
     asCounterpartyId,
     asJournalEntryId,
-    type AccountId,
     type BankTransactionId,
     type CounterpartyId,
 } from '../lib/domain';
@@ -16,24 +14,23 @@ import {
     applyBulkPatchToOverride,
     attachableRows,
     buildRowRequest,
-    buildSuggestionOverride,
     findDeferredSiblings,
     releaseDeferrals,
     collectNewCounterpartyNames,
     distinctRowCurrencies,
     emptyDraft,
     isPristine,
-    pickSuggestedAccountId,
+    prefillFromSuggestion,
     removeKeysFor,
     rowStatus,
     runAttachMatches,
     runSaveAll,
     setBulkDismissDrafts,
+    suggestedAccountPatch,
     type RowDraft,
     type SaveAllRow,
     type SaveAllAction,
 } from './bankTransactionsInbox.state';
-import type { SuggestedCounterAccount } from '../api/counterparties';
 
 const cpA = asCounterpartyId('11111111-1111-1111-1111-111111111111');
 const cpB = asCounterpartyId('22222222-2222-2222-2222-222222222222');
@@ -42,10 +39,8 @@ const cpC = asCounterpartyId('33333333-3333-3333-3333-333333333333');
 const accGroceries = asAccountId('a1111111-1111-1111-1111-111111111111');
 const accCurrent = asAccountId('a2222222-2222-2222-2222-222222222222');
 const accSavings = asAccountId('a3333333-3333-3333-3333-333333333333');
-const accUsdInbox = asAccountId('a4444444-4444-4444-4444-444444444444');
 
 const baCurrent = asBankAccountId('b1111111-1111-1111-1111-111111111111');
-const baExternal = asBankAccountId('b2222222-2222-2222-2222-222222222222');
 
 function bt(overrides: Partial<BankTransaction> = {}): BankTransaction {
     return {
@@ -70,24 +65,19 @@ function bt(overrides: Partial<BankTransaction> = {}): BankTransaction {
         matchingJournalEntry: null,
         loanPaymentHint: null,
         counterSideBankAccount: null,
+        suggestion: null,
         ...overrides,
     };
 }
 
-function account(id: AccountId, overrides: Partial<Account> = {}): Account {
+function suggestion(overrides: Partial<Suggestion> = {}): Suggestion {
     return {
-        id,
-        name: 'Account',
-        code: '5000',
-        type: 'Expense',
-        currencyCode: 'EUR',
-        isPostable: true,
-        isLiquid: true,
-        horizon: 'ShortTerm',
-        parentId: null,
-        icon: null,
-        balance: { amount: 0, currencyCode: 'EUR' },
-        bankAccount: null,
+        accounts: [{ accountId: accGroceries, confidence: 0.9 }],
+        counterpartyId: cpB,
+        newCounterpartyName: null,
+        prefill: true,
+        support: 12,
+        isSelfTransfer: false,
         ...overrides,
     };
 }
@@ -166,28 +156,75 @@ describe('rowStatus', () => {
     });
 });
 
-describe('pickSuggestedAccountId', () => {
-    it('returns the first suggestion that matches currency and is not the BT bank-side account', () => {
-        const accountsById = new Map<AccountId, Account>([
-            [accCurrent, account(accCurrent, { currencyCode: 'EUR' })],
-            [accGroceries, account(accGroceries, { currencyCode: 'EUR' })],
-            [accUsdInbox, account(accUsdInbox, { currencyCode: 'USD' })],
-        ]);
-        const id = pickSuggestedAccountId(
-            [
-                { accountId: accCurrent, amount: -4200 },
-                { accountId: accUsdInbox, amount: -4200 },
-                { accountId: accGroceries, amount: -4200 },
-            ],
-            accountsById,
-            'EUR',
-            accCurrent,
-        );
-        expect(id).toBe(accGroceries);
+describe('prefillFromSuggestion', () => {
+    it('fills the first Account and the Counterparty of a confident suggestion', () => {
+        expect(prefillFromSuggestion(bt({ suggestion: suggestion() }))).toEqual({
+            counterpartyMode: 'existing',
+            counterpartyId: cpB,
+            newCounterpartyName: '',
+            accountId: accGroceries,
+        });
     });
 
-    it('returns null when no suggestion matches', () => {
-        expect(pickSuggestedAccountId([], new Map(), 'EUR', null)).toBeNull();
+    it('leaves the row empty when the suggestion is not confident', () => {
+        expect(prefillFromSuggestion(bt({ suggestion: suggestion({ prefill: false }) }))).toEqual(
+            emptyDraft(),
+        );
+    });
+
+    it('leaves a row that already matches a journal entry empty, so Save cannot duplicate it', () => {
+        const row = bt({
+            suggestion: suggestion(),
+            matchingJournalEntry: {
+                id: asJournalEntryId('e0000001-0000-0000-0000-000000000000'),
+                date: '2026-05-20',
+                description: null,
+                otherAccountId: accSavings,
+                otherAccountName: 'Savings',
+            },
+        });
+        expect(prefillFromSuggestion(row)).toEqual(emptyDraft());
+    });
+});
+
+describe('suggestedAccountPatch', () => {
+    it("adds the suggestion's Counterparty while the counterparty side is untouched", () => {
+        expect(suggestedAccountPatch(emptyDraft(), suggestion(), accCurrent)).toEqual({
+            accountId: accCurrent,
+            counterpartyMode: 'existing',
+            counterpartyId: cpB,
+            newCounterpartyName: '',
+        });
+    });
+
+    it('offers the new-Counterparty name when no existing Counterparty is known', () => {
+        const patch = suggestedAccountPatch(
+            emptyDraft(),
+            suggestion({ counterpartyId: null, newCounterpartyName: 'Albert Heijn' }),
+            accGroceries,
+        );
+        expect(patch).toEqual({
+            accountId: accGroceries,
+            counterpartyMode: 'new',
+            counterpartyId: null,
+            newCounterpartyName: 'Albert Heijn',
+        });
+    });
+
+    it('keeps a Counterparty the user already picked', () => {
+        const draft: RowDraft = { ...emptyDraft(), counterpartyId: cpA };
+        expect(suggestedAccountPatch(draft, suggestion(), accGroceries)).toEqual({
+            accountId: accGroceries,
+        });
+    });
+
+    it('sets only the Account for a self-transfer', () => {
+        const patch = suggestedAccountPatch(
+            emptyDraft(),
+            suggestion({ isSelfTransfer: true, counterpartyId: null }),
+            accSavings,
+        );
+        expect(patch).toEqual({ accountId: accSavings });
     });
 });
 
@@ -206,115 +243,6 @@ describe('collectNewCounterpartyNames', () => {
             },
         ];
         expect(collectNewCounterpartyNames(drafts)).toEqual(['Acme Co', 'Beta']);
-    });
-});
-
-describe('buildSuggestionOverride', () => {
-    const toCounterparty = { id: baExternal, accountId: null, counterpartyId: cpB };
-    const toOwnSavings = {
-        id: asBankAccountId('b3333333-3333-3333-3333-333333333333'),
-        accountId: accSavings,
-        counterpartyId: null,
-    };
-
-    it('returns null when the row has no counter-side bank account', () => {
-        const patch = buildSuggestionOverride(bt(), new Map(), new Map(), null);
-        expect(patch).toBeNull();
-    });
-
-    it('produces a CP-only patch when the counterparty has no account suggestion', () => {
-        const patch = buildSuggestionOverride(
-            bt({ counterSideBankAccount: toCounterparty }),
-            new Map(),
-            new Map(),
-            null,
-        );
-        expect(patch).toEqual({
-            counterpartyMode: 'existing',
-            counterpartyId: cpB,
-            newCounterpartyName: '',
-        });
-    });
-
-    it('combines the resolved CP with the picked last-used account', () => {
-        const suggestions = new Map<CounterpartyId, readonly SuggestedCounterAccount[]>([
-            [cpB, [{ accountId: accGroceries, amount: -100 }]],
-        ]);
-        const accountsById = new Map<AccountId, Account>([[accGroceries, account(accGroceries)]]);
-        const patch = buildSuggestionOverride(
-            bt({ counterSideBankAccount: toCounterparty }),
-            suggestions,
-            accountsById,
-            null,
-        );
-        expect(patch).toEqual({
-            counterpartyMode: 'existing',
-            counterpartyId: cpB,
-            newCounterpartyName: '',
-            accountId: accGroceries,
-        });
-    });
-
-    it('fills a self-transfer when the counter-side bank account is one of yours', () => {
-        const accountsById = new Map<AccountId, Account>([
-            [accSavings, account(accSavings, { type: 'Asset' })],
-        ]);
-        const patch = buildSuggestionOverride(
-            bt({ counterSideBankAccount: toOwnSavings }),
-            new Map(),
-            accountsById,
-            accCurrent,
-        );
-        expect(patch).toEqual({
-            counterpartyMode: 'existing',
-            counterpartyId: null,
-            newCounterpartyName: '',
-            accountId: accSavings,
-        });
-    });
-
-    it("skips a self-transfer onto the row's own bank-side account", () => {
-        const accountsById = new Map<AccountId, Account>([[accSavings, account(accSavings)]]);
-        const patch = buildSuggestionOverride(
-            bt({ counterSideBankAccount: toOwnSavings }),
-            new Map(),
-            accountsById,
-            accSavings,
-        );
-        expect(patch).toBeNull();
-    });
-
-    it('skips a self-transfer whose own account uses another currency', () => {
-        const accountsById = new Map<AccountId, Account>([
-            [accSavings, account(accSavings, { currencyCode: 'USD' })],
-        ]);
-        const patch = buildSuggestionOverride(
-            bt({ counterSideBankAccount: toOwnSavings }),
-            new Map(),
-            accountsById,
-            accCurrent,
-        );
-        expect(patch).toBeNull();
-    });
-
-    it('skips a row that already matches a journal entry, so Save cannot duplicate it', () => {
-        const accountsById = new Map<AccountId, Account>([[accSavings, account(accSavings)]]);
-        const patch = buildSuggestionOverride(
-            bt({
-                counterSideBankAccount: toOwnSavings,
-                matchingJournalEntry: {
-                    id: asJournalEntryId('e0000001-0000-0000-0000-000000000000'),
-                    date: '2026-05-20',
-                    description: null,
-                    otherAccountId: accSavings,
-                    otherAccountName: 'Savings',
-                },
-            }),
-            new Map(),
-            accountsById,
-            accCurrent,
-        );
-        expect(patch).toBeNull();
     });
 });
 
