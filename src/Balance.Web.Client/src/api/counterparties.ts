@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { components } from '../lib/api-types.gen';
 import { asCounterpartyId, type CounterpartyId } from '../lib/domain';
 import { getJson, withQuery } from '../lib/http';
@@ -49,6 +49,7 @@ export function useCounterparties() {
 export function useCounterpartiesPage(skip: number, take: number, q: string) {
     return useQuery({
         queryKey: counterpartiesKeys.page(skip, take, q),
+        placeholderData: keepPreviousData,
         queryFn: async ({ signal }): Promise<Page<Counterparty>> => {
             const wire = await getJson<WirePagedCounterparties>(
                 withQuery('/api/counterparties', { skip, take, q }),

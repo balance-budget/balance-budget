@@ -13,7 +13,7 @@ import {
 import {
     BANK_TRANSACTION_FILTERS,
     useAttachBankTransaction,
-    useBankTransactions,
+    useBankTransactionsPage,
     useDismissBankTransaction,
     useUndismissBankTransaction,
     type BankTransaction,
@@ -110,7 +110,7 @@ export function BankTransactionsInbox({
     const { t, i18n } = useLingui();
     const skip = (page - 1) * PAGE_SIZE;
     const debouncedQ = useDebouncedValue(q, 200);
-    const query = useBankTransactions(skip, PAGE_SIZE, filter, debouncedQ);
+    const query = useBankTransactionsPage(skip, PAGE_SIZE, filter, debouncedQ);
     const catalog = useCurrencyCatalog();
     const [dismissing, setDismissing] = useState<BankTransaction | null>(null);
 
@@ -186,7 +186,7 @@ function Body({
     hrefForPage,
     onDismiss,
 }: {
-    query: ReturnType<typeof useBankTransactions>;
+    query: ReturnType<typeof useBankTransactionsPage>;
     catalog: CurrencyCatalog;
     filter: BankTransactionFilter;
     page: number;

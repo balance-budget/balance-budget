@@ -201,7 +201,7 @@ function CategorizeForm({
     const [appliedLoanKey, setAppliedLoanKey] = useState<string | null>(null);
     const loanProposal = proposal.data;
     const loanKey =
-        loanProposal === undefined || loanProposal === null
+        loanProposal === undefined
             ? null
             : `${loanProposal.loanId}|${includedParts === null ? '*' : [...includedParts].sort().join(',')}`;
     if (loanProposal && loanKey !== appliedLoanKey && (appliedLoanKey !== null || pristine)) {

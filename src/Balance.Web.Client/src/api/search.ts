@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ToOptions } from '@tanstack/react-router';
 import { asRoutePath } from '../lib/router';
 import type { components } from '../lib/api-types.gen';
@@ -111,6 +111,7 @@ export function useSearch(q: string) {
     const enabled = trimmed.length >= 2;
     return useQuery({
         queryKey: searchKeys.query(trimmed),
+        placeholderData: keepPreviousData,
         enabled,
         queryFn: async ({ signal }): Promise<SearchResult> => {
             const wire = await getJson<WireSearchOutput>(

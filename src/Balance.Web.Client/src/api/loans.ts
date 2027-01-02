@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+    keepPreviousData,
+    skipToken,
+    useMutation,
+    useQuery,
+    useQueryClient,
+} from '@tanstack/react-query';
 import { compare } from 'fast-json-patch';
 import type { components } from '../lib/api-types.gen';
 import {
@@ -155,7 +161,8 @@ export const loansKeys = {
     all: queryRoots.loans,
     list: () => [...loansKeys.all, 'list'] as const,
     detail: (id: LoanId) => [...loansKeys.all, 'detail', id] as const,
-    proposal: (id: LoanId, month: string) => [...loansKeys.all, 'proposal', id, month] as const,
+    proposal: (id: LoanId | null, month: string) =>
+        [...loansKeys.all, 'proposal', id, month] as const,
     projection: (id: LoanId, scenario: WireLoanScenarioRequest | null) =>
         [...loansKeys.all, 'projection', id, scenario] as const,
 };
@@ -303,37 +310,40 @@ export function useLoan(id: LoanId) {
  */
 export function useLoanPaymentProposal(id: LoanId | null, month: string) {
     return useQuery({
-        queryKey: id ? loansKeys.proposal(id, month) : ['loans', 'proposal', 'noop'],
-        queryFn: async ({ signal }) => {
-            if (id === null) return null;
-            const wire = await getJson<WireProposal>(
-                withQuery(`/api/loans/${id}/payment-proposal`, { month }),
-                signal,
-                'load loan payment proposal',
-            );
-            return {
-                loanId: asLoanId(wire.loanId),
-                month: wire.month,
-                currencyCode: wire.currencyCode,
-                interestExpenseAccountId: asAccountId(wire.interestExpenseAccountId),
-                lines: wire.lines.map(l => ({
-                    loanPartId: asLoanPartId(l.loanPartId),
-                    label: l.label,
-                    partAccountId: asAccountId(l.partAccountId),
-                    interest: toNumber(l.interest),
-                    principal: toNumber(l.principal),
-                    payment: toNumber(l.payment),
-                })),
-                total: toNumber(wire.total),
-                depositSettlement: wire.depositSettlement
-                    ? {
-                          depositAccountId: asAccountId(wire.depositSettlement.depositAccountId),
-                          amount: toNumber(wire.depositSettlement.amount),
-                      }
-                    : null,
-            } satisfies LoanProposal;
-        },
-        enabled: id !== null,
+        queryKey: loansKeys.proposal(id, month),
+        queryFn:
+            id === null
+                ? skipToken
+                : async ({ signal }) => {
+                      const wire = await getJson<WireProposal>(
+                          withQuery(`/api/loans/${id}/payment-proposal`, { month }),
+                          signal,
+                          'load loan payment proposal',
+                      );
+                      return {
+                          loanId: asLoanId(wire.loanId),
+                          month: wire.month,
+                          currencyCode: wire.currencyCode,
+                          interestExpenseAccountId: asAccountId(wire.interestExpenseAccountId),
+                          lines: wire.lines.map(l => ({
+                              loanPartId: asLoanPartId(l.loanPartId),
+                              label: l.label,
+                              partAccountId: asAccountId(l.partAccountId),
+                              interest: toNumber(l.interest),
+                              principal: toNumber(l.principal),
+                              payment: toNumber(l.payment),
+                          })),
+                          total: toNumber(wire.total),
+                          depositSettlement: wire.depositSettlement
+                              ? {
+                                    depositAccountId: asAccountId(
+                                        wire.depositSettlement.depositAccountId,
+                                    ),
+                                    amount: toNumber(wire.depositSettlement.amount),
+                                }
+                              : null,
+                      } satisfies LoanProposal;
+                  },
     });
 }
 
@@ -354,7 +364,7 @@ export function useLoanProjection(id: LoanId, scenario: WireLoanScenarioRequest 
             );
             return toProjection(wire);
         },
-        placeholderData: previous => previous,
+        placeholderData: keepPreviousData,
     });
 }
 

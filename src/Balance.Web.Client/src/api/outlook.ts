@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components } from '../lib/api-types.gen';
 import {
     asAccountId,
@@ -303,7 +303,7 @@ export function useOutlookProjection(
             );
             return toProjection(wire);
         },
-        placeholderData: previous => previous,
+        placeholderData: keepPreviousData,
     });
 }
 
