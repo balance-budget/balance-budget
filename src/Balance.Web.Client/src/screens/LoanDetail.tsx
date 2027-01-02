@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { t as coreT } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useCurrencyCatalog } from '../api/currencies';
 import {
@@ -470,14 +469,7 @@ function PartsTable({
                                     />
                                 }
                             />
-                            <PartStat
-                                label={t`Rate`}
-                                value={
-                                    part.currentAnnualRatePercent === null
-                                        ? '—'
-                                        : `${part.currentAnnualRatePercent.toFixed(2)}%${fixedUntilSuffix(part)}`
-                                }
-                            />
+                            <PartStat label={t`Rate`} value={<PartRate part={part} />} />
                             <PartStat label={t`Runs until`} value={formatTableDate(part.endDate)} />
                             <div className="flex items-center gap-1">
                                 <Button
@@ -613,11 +605,15 @@ function RateTimeline({
     );
 }
 
-function fixedUntilSuffix(part: LoanPart): string {
-    const current = [...part.ratePeriods]
+/** The part's current rate, and until when it is fixed. */
+function PartRate({ part }: { part: LoanPart }) {
+    const { t } = useLingui();
+    if (part.currentAnnualRatePercent === null) return '—';
+    const rate = `${part.currentAnnualRatePercent.toFixed(2)}%`;
+    const fixedUntil = [...part.ratePeriods]
         .filter(r => r.effectiveDate <= todayIso())
-        .sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate))[0];
-    return current?.fixedUntil ? coreT` · fixed until ${formatTableDate(current.fixedUntil)}` : '';
+        .sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate))[0]?.fixedUntil;
+    return fixedUntil ? t`${rate} · fixed until ${formatTableDate(fixedUntil)}` : rate;
 }
 
 function PartStat({ label, value }: { label: string; value: React.ReactNode }) {

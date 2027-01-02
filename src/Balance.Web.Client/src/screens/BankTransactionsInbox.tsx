@@ -1,6 +1,7 @@
 import { memo, useMemo, useState } from 'react';
 import type { ToOptions } from '@tanstack/react-router';
-import { plural, t } from '@lingui/core/macro';
+import type { MessageDescriptor } from '@lingui/core';
+import { msg, plural } from '@lingui/core/macro';
 import { Plural, Trans, useLingui } from '@lingui/react/macro';
 import { useAccountIndex, useAccounts } from '../api/accounts';
 import {
@@ -68,35 +69,26 @@ const PAGE_SIZE = 50;
 
 const IN_ROW_FOCUS = 'outline-none focus-visible:ring-1 focus-visible:ring-brand-primary';
 
-function subtitleFor(filter: BankTransactionFilter): string {
-    const subtitles: Record<BankTransactionFilter, string> = {
-        Inbox: t`Bank rows waiting for a journal entry. Pick Counterparty and Account inline; Save all when you’re happy.`,
-        Matched: t`Bank rows that have been categorized into a journal entry.`,
-        Dismissed: t`Bank rows you marked as not needing a journal entry.`,
-        All: t`Every imported bank row, regardless of state.`,
-    };
-    return subtitles[filter];
-}
+const SUBTITLES: Record<BankTransactionFilter, MessageDescriptor> = {
+    Inbox: msg`Bank rows waiting for a journal entry. Pick Counterparty and Account inline; Save all when you’re happy.`,
+    Matched: msg`Bank rows that have been categorized into a journal entry.`,
+    Dismissed: msg`Bank rows you marked as not needing a journal entry.`,
+    All: msg`Every imported bank row, regardless of state.`,
+};
 
-function emptyTitleFor(filter: BankTransactionFilter): string {
-    const titles: Record<BankTransactionFilter, string> = {
-        Inbox: t`You're caught up.`,
-        Matched: t`Nothing categorized yet.`,
-        Dismissed: t`Nothing dismissed.`,
-        All: t`No bank transactions yet.`,
-    };
-    return titles[filter];
-}
+const EMPTY_TITLES: Record<BankTransactionFilter, MessageDescriptor> = {
+    Inbox: msg`You're caught up.`,
+    Matched: msg`Nothing categorized yet.`,
+    Dismissed: msg`Nothing dismissed.`,
+    All: msg`No bank transactions yet.`,
+};
 
-function emptyHintFor(filter: BankTransactionFilter): string {
-    const hints: Record<BankTransactionFilter, string> = {
-        Inbox: t`Imported rows that need categorizing will appear here.`,
-        Matched: t`Categorize an inbox row to see it here.`,
-        Dismissed: t`Dismissed rows live here for audit.`,
-        All: t`Import a bank statement from Bank imports to get started.`,
-    };
-    return hints[filter];
-}
+const EMPTY_HINTS: Record<BankTransactionFilter, MessageDescriptor> = {
+    Inbox: msg`Imported rows that need categorizing will appear here.`,
+    Matched: msg`Categorize an inbox row to see it here.`,
+    Dismissed: msg`Dismissed rows live here for audit.`,
+    All: msg`Import a bank statement from Bank imports to get started.`,
+};
 
 type Props = {
     page: number;
@@ -115,7 +107,7 @@ export function BankTransactionsInbox({
     onFilterChange,
     onSearchChange,
 }: Props) {
-    const { t } = useLingui();
+    const { t, i18n } = useLingui();
     const skip = (page - 1) * PAGE_SIZE;
     const debouncedQ = useDebouncedValue(q, 200);
     const query = useBankTransactions(skip, PAGE_SIZE, filter, debouncedQ);
@@ -125,7 +117,7 @@ export function BankTransactionsInbox({
     return (
         <>
             <Panel>
-                <SectionHead title={t`Bank transactions`} subtitle={subtitleFor(filter)} />
+                <SectionHead title={t`Bank transactions`} subtitle={i18n._(SUBTITLES[filter])} />
                 <div className="flex flex-col gap-3 mb-4">
                     <FilterChips value={filter} onChange={onFilterChange} />
                     <SearchField
@@ -202,7 +194,7 @@ function Body({
     hrefForPage: (page: number) => ToOptions;
     onDismiss: (bt: BankTransaction) => void;
 }) {
-    const { t } = useLingui();
+    const { t, i18n } = useLingui();
     if (query.isPending) {
         return (
             <div className="flex flex-col gap-2">
@@ -233,7 +225,9 @@ function Body({
     }
 
     if (query.data.items.length === 0 && page === 1) {
-        return <EmptyState title={emptyTitleFor(filter)} hint={emptyHintFor(filter)} />;
+        return (
+            <EmptyState title={i18n._(EMPTY_TITLES[filter])} hint={i18n._(EMPTY_HINTS[filter])} />
+        );
     }
 
     if (filter === 'Inbox') {

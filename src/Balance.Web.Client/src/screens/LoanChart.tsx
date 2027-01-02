@@ -10,7 +10,6 @@ import {
     XAxis,
     YAxis,
 } from 'recharts';
-import { t } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { LoanProjection } from '../api/loans';
 import { useCurrencyCatalog, type CurrencyCatalog } from '../api/currencies';
@@ -305,7 +304,24 @@ function LoanTooltip({
     catalog,
     labelByPart,
 }: LoanTooltipProps) {
+    const { t } = useLingui();
     if (!active || !payload || payload.length === 0) return null;
+
+    const seriesLabel = (seriesName: string): string => {
+        if (seriesName === 'scenarioTotal') return t`What-if total`;
+        const colon = seriesName.indexOf(':');
+        const label = labelByPart.get(seriesName.slice(colon + 1)) ?? t`Part`;
+        switch (seriesName.slice(0, colon)) {
+            case 'p':
+                return t`${label} (projected)`;
+            case 'pr':
+                return t`${label} - repayment`;
+            case 'pi':
+                return t`${label} - interest`;
+            default:
+                return label;
+        }
+    };
 
     const moved = payload.filter(item => (Number(item.value) || 0) !== 0);
     if (moved.length === 0) return null;
@@ -323,7 +339,7 @@ function LoanTooltip({
                 <ChartTooltipRow
                     key={String(item.dataKey)}
                     color={item.color}
-                    name={chartSeriesLabel(String(item.name ?? item.dataKey), labelByPart)}
+                    name={seriesLabel(String(item.name ?? item.dataKey))}
                     value={formatMoney(Number(item.value) || 0, currencyCode, catalog)}
                 />
             ))}
@@ -336,29 +352,12 @@ function LoanTooltip({
             {scenario && (
                 <ChartTooltipRow
                     color={scenario.color}
-                    name={chartSeriesLabel('scenarioTotal', labelByPart)}
+                    name={seriesLabel('scenarioTotal')}
                     value={formatMoney(Number(scenario.value) || 0, currencyCode, catalog)}
                 />
             )}
         </ChartTooltipShell>
     );
-}
-
-function chartSeriesLabel(seriesName: string, labelByPart: Map<string, string>): string {
-    if (seriesName === 'scenarioTotal') return t`What-if total`;
-    const colon = seriesName.indexOf(':');
-    const prefix = seriesName.slice(0, colon);
-    const label = labelByPart.get(seriesName.slice(colon + 1)) ?? t`Part`;
-    switch (prefix) {
-        case 'p':
-            return t`${label} (projected)`;
-        case 'pr':
-            return t`${label} - repayment`;
-        case 'pi':
-            return t`${label} - interest`;
-        default:
-            return label;
-    }
 }
 
 function firstOfMonth(date: string): string {
