@@ -2546,8 +2546,8 @@ msgstr "尚未撥付、預留作為建築用途的房貸資金。其利息在建
 msgid "Undismiss"
 msgstr "取消忽略"
 
-msgid "Unknown account"
-msgstr "未知帳戶"
+#~ msgid "Unknown account"
+#~ msgstr "未知帳戶"
 
 msgid "Unknown counterparty"
 msgstr "未知交易對方"

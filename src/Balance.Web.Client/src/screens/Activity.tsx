@@ -1,7 +1,6 @@
-import { useMemo } from 'react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { ToOptions } from '@tanstack/react-router';
-import { useAccounts, type Account } from '../api/accounts';
+import { useAccountIndex, type Account } from '../api/accounts';
 import { useJournalEntries, type JournalEntry } from '../api/journalEntries';
 import { AccountSelect } from '../components/AccountSelect';
 import { DateRangePicker } from '../components/ui/DateRangePicker';
@@ -54,7 +53,6 @@ export function Activity({
         from: filters.from,
         to: filters.to,
     });
-    const accounts = useAccounts();
 
     return (
         <Panel>
@@ -78,7 +76,6 @@ export function Activity({
             </div>
             <JournalBody
                 entries={entries}
-                accounts={accounts.data ?? []}
                 page={page}
                 query={debouncedQ}
                 filtered={filters.account !== null || filters.from !== '' || filters.to !== ''}
@@ -128,24 +125,19 @@ function ActivityFilterBar({
 
 function JournalBody({
     entries,
-    accounts,
     page,
     query,
     filtered,
     hrefForPage,
 }: {
     entries: ReturnType<typeof useJournalEntries>;
-    accounts: Account[];
     page: number;
     query: string;
     filtered: boolean;
     hrefForPage: (page: number) => ToOptions;
 }) {
     const { t } = useLingui();
-    const accountById = useMemo(
-        () => new Map<AccountId, Account>(accounts.map(a => [a.id, a])),
-        [accounts],
-    );
+    const accountById = useAccountIndex();
 
     if (entries.isPending) {
         return (

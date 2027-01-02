@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { ToOptions } from '@tanstack/react-router';
 import { useNavigate } from '@tanstack/react-router';
-import { useAccounts, type Account } from '../api/accounts';
+import { useAccountIndex, type Account } from '../api/accounts';
 import { useCounterparty, useDeleteCounterparty } from '../api/counterparties';
 import { useJournalEntries, type JournalEntry } from '../api/journalEntries';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -133,12 +133,7 @@ function JournalEntriesSection({
     const { t } = useLingui();
     const skip = (page - 1) * PAGE_SIZE;
     const entries = useJournalEntries(skip, PAGE_SIZE, '', { counterpartyId });
-    const accounts = useAccounts();
-
-    const accountById = useMemo(
-        () => new Map<AccountId, Account>((accounts.data ?? []).map(a => [a.id, a])),
-        [accounts.data],
-    );
+    const accountById = useAccountIndex();
 
     if (entries.isPending) {
         return (

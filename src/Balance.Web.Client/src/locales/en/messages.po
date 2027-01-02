@@ -2546,8 +2546,8 @@ msgstr "Undisbursed mortgage money earmarked for building. Its interest offsets 
 msgid "Undismiss"
 msgstr "Undismiss"
 
-msgid "Unknown account"
-msgstr "Unknown account"
+#~ msgid "Unknown account"
+#~ msgstr "Unknown account"
 
 msgid "Unknown counterparty"
 msgstr "Unknown counterparty"
