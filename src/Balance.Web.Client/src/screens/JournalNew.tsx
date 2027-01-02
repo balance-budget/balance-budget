@@ -25,7 +25,7 @@ import { cx } from '../lib/cx';
 import { todayIso } from '../lib/dates';
 import { type AccountId, type CounterpartyId } from '../lib/domain';
 import { handleFormError } from '../lib/formErrors';
-import { formatMoney } from '../lib/money';
+import { formatMoney, scaleOf } from '../lib/money';
 import {
     advancedStateToCreateRequest,
     computeAdvancedTotals,
@@ -133,8 +133,7 @@ function JournalNewForm({
     const scaleLookup: ScaleLookup = id => {
         const account = accountsById.get(id);
         if (!account) return null;
-        const currency = catalog.get(account.currencyCode);
-        return currency?.minorUnitScale ?? 2;
+        return scaleOf(account.currencyCode, catalog);
     };
 
     const anchorCurrency = pickAnchorCurrency(form, accountsById);

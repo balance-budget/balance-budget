@@ -41,6 +41,7 @@ import {
     type DepositDraft,
     type PartDraft,
 } from './loanForm.state';
+import { scaleOf } from '../lib/money';
 
 /** Optional Construction deposit (ADR-0026): a plain Asset account, an Income account, a rate. */
 function ConstructionDepositFields({
@@ -138,7 +139,7 @@ export function LoanFormModal({ onClose }: { onClose: () => void }) {
         [counterparties.data],
     );
 
-    const scale = catalog.get(currencyCode)?.minorUnitScale ?? 2;
+    const scale = scaleOf(currencyCode, catalog);
 
     function updatePart(id: string, patch: Partial<PartDraft>) {
         setParts(prev => prev.map(p => (p.id === id ? { ...p, ...patch } : p)));
@@ -506,7 +507,7 @@ export function AddLoanPartModal({ loan, onClose }: { loan: LoanDetail; onClose:
     const [topError, setTopError] = useState<string | null>(null);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string[]> | null>(null);
 
-    const scale = catalog.get(loan.currencyCode)?.minorUnitScale ?? 2;
+    const scale = scaleOf(loan.currencyCode, catalog);
 
     async function submit() {
         setTopError(null);

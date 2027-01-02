@@ -24,6 +24,7 @@ import { useToast } from '../components/ui/Toast';
 import { todayIso } from '../lib/dates';
 import { type AccountId, type AccountType, type CounterpartyId } from '../lib/domain';
 import { handleFormError } from '../lib/formErrors';
+import { scaleOf } from '../lib/money';
 
 const CADENCES: Cadence[] = ['Once', 'Weekly', 'Monthly', 'Quarterly', 'Yearly'];
 const DEFAULT_CADENCE: Cadence = 'Monthly';
@@ -93,9 +94,7 @@ export function JournalEntryTemplateForm({
         () => (accounts.data ?? []).find(a => a.id === accountId) ?? null,
         [accounts.data, accountId],
     );
-    const scale = selectedAccount
-        ? (catalog.get(selectedAccount.currencyCode)?.minorUnitScale ?? 2)
-        : 2;
+    const scale = scaleOf(selectedAccount?.currencyCode ?? '', catalog);
 
     // One-time seeding of the amount fields once the account (and thus its type) is known.
     const [amountSeeded, setAmountSeeded] = useState(false);
@@ -105,7 +104,7 @@ export function JournalEntryTemplateForm({
             selectedAccount.type,
         );
         setDirection(d);
-        setMagnitude(m / 10 ** (catalog.get(selectedAccount.currencyCode)?.minorUnitScale ?? 2));
+        setMagnitude(m / 10 ** scaleOf(selectedAccount.currencyCode, catalog));
         setAmountSeeded(true);
     }
 

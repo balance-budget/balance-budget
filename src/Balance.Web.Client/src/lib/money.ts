@@ -49,6 +49,11 @@ const DEFAULT_SCALE = 2;
 
 type DisplaySpec = { scale: number; symbol: string };
 
+/** The currency's number of minor-unit digits, or two for a code the catalog lacks. */
+export function scaleOf(currencyCode: string, catalog: CurrencyCatalog): number {
+    return catalog.get(currencyCode)?.minorUnitScale ?? DEFAULT_SCALE;
+}
+
 function displaySpec(currencyCode: string, catalog: CurrencyCatalog): DisplaySpec {
     const currency = catalog.get(currencyCode);
     if (!currency) {

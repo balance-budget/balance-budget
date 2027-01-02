@@ -47,7 +47,7 @@ import {
     type LoanId,
 } from '../lib/domain';
 import { handleFormError } from '../lib/formErrors';
-import { formatMoney } from '../lib/money';
+import { formatMoney, scaleOf } from '../lib/money';
 import {
     buildRequest,
     computeTotals,
@@ -173,10 +173,7 @@ function CategorizeForm({
     const toast = useToast();
     const navigate = useNavigate();
 
-    const scale = useMemo(() => {
-        const currency = catalog.get(bt.money.currencyCode);
-        return currency?.minorUnitScale ?? 2;
-    }, [catalog, bt.money.currencyCode]);
+    const scale = scaleOf(bt.money.currencyCode, catalog);
 
     const formatMagnitude = useMemo(() => formatMagnitudeFor(scale), [scale]);
 
