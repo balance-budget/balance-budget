@@ -254,7 +254,7 @@ internal sealed class AccountService : IAccountService
                 );
             }
 
-            var nodes = await LoadNodesAsync(cancellationToken);
+            var nodes = await AccountTree.LoadNodesAsync(_dbContext, cancellationToken);
             if (AccountTree.WouldCreateCycle(nodes, id, newParentId))
             {
                 return new InvariantError(
@@ -347,7 +347,7 @@ internal sealed class AccountService : IAccountService
     // The focal account's raw line sum rolled up over its whole subtree (self + descendants).
     private async Task<long> RolledUpRawSumAsync(AccountId id, CancellationToken cancellationToken)
     {
-        var nodes = await LoadNodesAsync(cancellationToken);
+        var nodes = await AccountTree.LoadNodesAsync(_dbContext, cancellationToken);
         var ids = AccountTree.DescendantsAndSelf(nodes, id).ToList();
         return await _dbContext
             .JournalLines.AsNoTracking()
@@ -356,12 +356,6 @@ internal sealed class AccountService : IAccountService
             .SumAsync(cancellationToken)
             ?? 0L;
     }
-
-    private Task<List<AccountNode>> LoadNodesAsync(CancellationToken cancellationToken) =>
-        _dbContext
-            .Accounts.AsNoTracking()
-            .Select(a => new AccountNode(a.Id, a.ParentAccountId))
-            .ToListAsync(cancellationToken);
 
     private async Task<Result> ValidateParentAsync(
         AccountId parentId,

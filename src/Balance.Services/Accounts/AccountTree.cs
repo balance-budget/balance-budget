@@ -1,4 +1,6 @@
+using Balance.Data;
 using Balance.Data.Entities.Ids;
+using Microsoft.EntityFrameworkCore;
 
 namespace Balance.Services.Accounts;
 
@@ -11,6 +13,18 @@ internal readonly record struct AccountNode(AccountId Id, AccountId? ParentAccou
 
 internal static class AccountTree
 {
+    public static Task<List<AccountNode>> LoadNodesAsync(
+        BalanceDbContext dbContext,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(dbContext);
+        return dbContext
+            .Accounts.AsNoTracking()
+            .Select(a => new AccountNode(a.Id, a.ParentAccountId))
+            .ToListAsync(cancellationToken);
+    }
+
     /// <summary>
     /// Returns <paramref name="root"/> together with all of its transitive descendants.
     /// </summary>
@@ -89,7 +103,7 @@ internal static class AccountTree
         return memo;
     }
 
-    private static Dictionary<AccountId, List<AccountId>> BuildChildrenMap(
+    public static Dictionary<AccountId, List<AccountId>> BuildChildrenMap(
         IReadOnlyCollection<AccountNode> nodes
     )
     {

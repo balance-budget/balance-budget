@@ -17,7 +17,6 @@ internal static class AccountEndpoints
         var group = app.MapGroup(PathPrefix).WithTags("Accounts");
         group.MapGet("", ListAsync).WithName("ListAccounts");
         group.MapGet("/{id}", GetAsync).WithName("GetAccount");
-        group.MapGet("/{id}/balance", GetBalanceAsync).WithName("GetAccountBalance");
         group
             .MapGet("/{id}/register", ListRegisterAsync)
             .WithValidation<ListAccountRegisterRequest>()
@@ -102,18 +101,6 @@ internal static class AccountEndpoints
             request.Bucket!.Value,
             cancellationToken
         );
-        return result.ToOkReadOnly();
-    }
-
-    private static async Task<
-        Results<Ok<Money>, NotFound<ProblemDetails>, ValidationProblem>
-    > GetBalanceAsync(
-        [FromRoute] AccountId id,
-        [FromServices] IAccountBalanceService accountBalanceService,
-        CancellationToken cancellationToken
-    )
-    {
-        var result = await accountBalanceService.GetBalanceAsync(id, cancellationToken);
         return result.ToOkReadOnly();
     }
 
