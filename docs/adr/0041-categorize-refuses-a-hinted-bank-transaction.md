@@ -11,4 +11,4 @@ One movement is one `JournalEntry`. A `BankTransaction` carrying a unique **Atta
 
 - The conflict is reachable from both the Inbox and the Categorize detail page. Neither screen pre-empts it; the error message names the matched entry and says to attach instead.
 - The guard costs one hint computation per categorize call, the same read the Inbox already performs per row.
-- The Inbox's bulk actions mirror the rule client-side so the user sees it before saving: a hinted row is skipped by `Apply suggestions`, and when both legs of one self-transfer are selected, only the earlier-dated leg is filled.
+- The Inbox's bulk actions mirror the rule client-side so the user sees it before saving: a row with any Attach match is skipped by bulk Apply, and when both legs of one self-transfer are selected, only the earlier-dated leg is filled (ADR-0044).
