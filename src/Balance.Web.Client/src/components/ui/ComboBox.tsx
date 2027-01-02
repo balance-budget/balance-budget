@@ -217,7 +217,7 @@ export function ComboBox<T>({
                                     actOn(() => onClear?.());
                                 }}
                             >
-                                {noneLabel}
+                                <span className="truncate">{noneLabel}</span>
                             </DropdownItem>
                         )}
                         {buckets.map(bucket =>
