@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Form, ListBox, ListBoxItem } from 'react-aria-components';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Trans, useLingui } from '@lingui/react/macro';
@@ -170,7 +170,7 @@ function CategorizeForm({
 
     const scale = scaleOf(bt.money.currencyCode, catalog);
 
-    const formatMagnitude = useMemo(() => formatMagnitudeFor(scale), [scale]);
+    const formatMagnitude = formatMagnitudeFor(scale);
 
     const [form, setForm] = useState<CategorizeFormState>(() =>
         initialForm({
@@ -191,34 +191,30 @@ function CategorizeForm({
     const proposal = useLoanPaymentProposal(loanId, bt.bookingDate);
     const [includedParts, setIncludedParts] = useState<ReadonlySet<string> | null>(null);
 
-    // Track whether the user has interacted with the lines so the loan-mode
-    // pre-fill doesn't clobber their edits when the proposal lands.
-    const pristine = useRef(true);
+    // Whether the user has edited the lines, so the loan-mode pre-fill doesn't
+    // clobber their edits when the proposal lands.
+    const [pristine, setPristine] = useState(true);
 
     // Loan-mode pre-fill: (re-)apply whenever the proposal lands or the part
     // subset changes; manual edits stop the re-fill until the subset changes
     // again (changing the subset is an explicit "start over from the engine").
-    const lastAppliedLoanKey = useRef<string | null>(null);
-    useEffect(() => {
-        const data = proposal.data;
-        if (loanId === null || !data) return;
-        const key = `${loanId}|${includedParts === null ? '*' : [...includedParts].sort().join(',')}`;
-        if (lastAppliedLoanKey.current === key) return;
-        if (lastAppliedLoanKey.current !== null && !pristine.current) {
-            // subset change overrides edits deliberately
-        } else if (!pristine.current) {
-            return;
-        }
+    const [appliedLoanKey, setAppliedLoanKey] = useState<string | null>(null);
+    const loanProposal = proposal.data;
+    const loanKey =
+        loanProposal === undefined || loanProposal === null
+            ? null
+            : `${loanProposal.loanId}|${includedParts === null ? '*' : [...includedParts].sort().join(',')}`;
+    if (loanProposal && loanKey !== appliedLoanKey && (appliedLoanKey !== null || pristine)) {
+        setAppliedLoanKey(loanKey);
+        setPristine(true);
         setForm(prev => ({
             ...prev,
-            lines: linesFromLoanProposal(data, includedParts, formatMagnitude),
+            lines: linesFromLoanProposal(loanProposal, includedParts, formatMagnitude),
         }));
-        pristine.current = true;
-        lastAppliedLoanKey.current = key;
-    }, [loanId, proposal.data, includedParts, formatMagnitude]);
+    }
 
     function setLines(updater: (lines: LineInput[]) => LineInput[]) {
-        pristine.current = false;
+        setPristine(false);
         setForm(prev => ({ ...prev, lines: updater(prev.lines) }));
     }
 
