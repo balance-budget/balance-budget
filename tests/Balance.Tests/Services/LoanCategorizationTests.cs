@@ -130,7 +130,7 @@ internal sealed class LoanCategorizationTests : EndpointsTestsBase
             annualRatePercent: 2.4m
         );
 
-        var month = DateOnly.FromDateTime(DateTime.UtcNow);
+        var month = TestClock.Today;
         var result = await fixture.ProjectionService.GetPaymentProposalAsync(
             loan.Id,
             month,
@@ -191,7 +191,7 @@ internal sealed class LoanCategorizationTests : EndpointsTestsBase
                 [
                     new LoanScenarioExtraRepaymentInput(
                         part.Id,
-                        DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(2),
+                        TestClock.Today.AddMonths(2),
                         1_000_000
                     ),
                 ],
@@ -338,7 +338,7 @@ internal sealed class LoanCategorizationTests : EndpointsTestsBase
             decimal annualRatePercent = 3.6m
         )
         {
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today = TestClock.Today;
             var partInputs = Enumerable
                 .Range(1, parts)
                 .Select(i => new CreateLoanPartInput(
@@ -387,7 +387,7 @@ internal sealed class LoanCategorizationTests : EndpointsTestsBase
             var result = await BankTransactionService.CreateAsync(
                 new CreateBankTransactionInput(
                     BankAccountId: CheckingBankAccountId,
-                    BookingDate: DateOnly.FromDateTime(DateTime.UtcNow),
+                    BookingDate: TestClock.Today,
                     Amount: amount,
                     CurrencyCode: Eur,
                     Description: "loan-test",

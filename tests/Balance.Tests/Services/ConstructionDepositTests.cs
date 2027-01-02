@@ -33,7 +33,7 @@ internal sealed class ConstructionDepositTests : EndpointsTestsBase
             cancellationToken
         );
 
-        var month = FirstOfMonth(DateOnly.FromDateTime(DateTime.UtcNow));
+        var month = FirstOfMonth(TestClock.Today);
         // Post a same-month credit that differs from the balance × rate fallback so we can tell
         // the read-through from the estimate.
         await fixture.PostInterestCreditAsync(2_500, month, cancellationToken);
@@ -62,7 +62,7 @@ internal sealed class ConstructionDepositTests : EndpointsTestsBase
             cancellationToken
         );
 
-        var month = FirstOfMonth(DateOnly.FromDateTime(DateTime.UtcNow));
+        var month = FirstOfMonth(TestClock.Today);
         await fixture.PostInterestCreditAsync(
             2_500,
             month.AddMonths(-1).AddDays(14),
@@ -95,7 +95,7 @@ internal sealed class ConstructionDepositTests : EndpointsTestsBase
             cancellationToken
         );
 
-        var month = FirstOfMonth(DateOnly.FromDateTime(DateTime.UtcNow));
+        var month = FirstOfMonth(TestClock.Today);
         var result = await fixture.ProjectionService.GetPaymentProposalAsync(
             loan.Id,
             month,
@@ -114,7 +114,7 @@ internal sealed class ConstructionDepositTests : EndpointsTestsBase
         await using var fixture = await SeedAsync(cancellationToken);
         var loan = await fixture.CreateLoanWithDepositAsync(openingBalance: 0, cancellationToken);
 
-        var month = FirstOfMonth(DateOnly.FromDateTime(DateTime.UtcNow));
+        var month = FirstOfMonth(TestClock.Today);
         var result = await fixture.ProjectionService.GetPaymentProposalAsync(
             loan.Id,
             month,
@@ -474,12 +474,12 @@ internal sealed class ConstructionDepositTests : EndpointsTestsBase
                     openingBalance,
                     EquityAccountId,
                     -openingBalance,
-                    DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(-2),
+                    TestClock.Today.AddMonths(-2),
                     counterpartyId: null,
                     cancellationToken
                 );
 
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today = TestClock.Today;
             var result = await LoanService.CreateAsync(
                 new CreateLoanInput(
                     $"Loan-{Guid.NewGuid():N}"[..20],
@@ -539,7 +539,7 @@ internal sealed class ConstructionDepositTests : EndpointsTestsBase
                 -amount,
                 EquityAccountId,
                 amount,
-                DateOnly.FromDateTime(DateTime.UtcNow),
+                TestClock.Today,
                 counterpartyId: null,
                 ct
             );
@@ -590,7 +590,7 @@ internal sealed class ConstructionDepositTests : EndpointsTestsBase
                 depositLineAmount,
                 IncomeAccountId,
                 -depositLineAmount,
-                DateOnly.FromDateTime(DateTime.UtcNow),
+                TestClock.Today,
                 counterpartyId: LenderId,
                 cancellationToken
             );
@@ -652,7 +652,7 @@ internal sealed class ConstructionDepositTests : EndpointsTestsBase
             var result = await svc.CreateAsync(
                 new CreateBankTransactionInput(
                     BankAccountId: bankAccountId,
-                    BookingDate: DateOnly.FromDateTime(DateTime.UtcNow),
+                    BookingDate: TestClock.Today,
                     Amount: amount,
                     CurrencyCode: Eur,
                     Description: "deposit-test",

@@ -16,7 +16,7 @@ internal sealed class OutlookProjectionServiceTests : EndpointsTestsBase
 {
     private static DateOnly AnchorMonth()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = TestClock.Today;
         return new DateOnly(today.Year, today.Month, 1);
     }
 

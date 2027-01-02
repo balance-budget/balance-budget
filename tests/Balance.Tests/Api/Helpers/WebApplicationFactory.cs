@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Balance.Tests.Api.Helpers;
 
@@ -14,6 +16,16 @@ internal class WebApplicationFactory : TestWebApplicationFactoryBase
 
         builder.ConfigureTestServices(services =>
         {
+            // Each read advances the clock by a millisecond so timestamps stay ordered while
+            // the date stays fixed.
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(
+                new FakeTimeProvider(TestClock.Now)
+                {
+                    AutoAdvanceAmount = TimeSpan.FromMilliseconds(1),
+                }
+            );
+
             // Add the TestAuth scheme and make it the default so RequireAuthorization on
             // /api passes for every test client request without each test having to set
             // up login state.
