@@ -14,7 +14,7 @@ import {
 import { useCurrencyCatalog } from '../api/currencies';
 import { useReassignJournalLines } from '../api/journalLines';
 import {
-    useAccountRegister,
+    useAccountRegisterPage,
     type RegisterFilters,
     type RegisterRow,
     type RegisterStatusFilter,
@@ -344,7 +344,7 @@ function RegisterTable({
     const skip = (page - 1) * REGISTER_PAGE_SIZE;
     const debouncedQ = useDebouncedValue(q, 200);
     const registerFilters: RegisterFilters = { q: debouncedQ, ...filters };
-    const register = useAccountRegister(account.id, skip, REGISTER_PAGE_SIZE, registerFilters);
+    const register = useAccountRegisterPage(account.id, skip, REGISTER_PAGE_SIZE, registerFilters);
     const catalog = useCurrencyCatalog();
     const [selected, setSelected] = useState<ReadonlySet<JournalLineId>>(new Set());
 

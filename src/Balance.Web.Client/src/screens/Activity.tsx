@@ -1,7 +1,7 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { ToOptions } from '@tanstack/react-router';
 import { useAccountIndex, type Account } from '../api/accounts';
-import { useJournalEntries, type JournalEntry } from '../api/journalEntries';
+import { useJournalEntriesPage, type JournalEntry } from '../api/journalEntries';
 import { AccountSelect } from '../components/AccountSelect';
 import { DateRangePicker } from '../components/ui/DateRangePicker';
 import { SearchField } from '../components/ui/SearchField';
@@ -48,7 +48,7 @@ export function Activity({
     const { t } = useLingui();
     const skip = (page - 1) * PAGE_SIZE;
     const debouncedQ = useDebouncedValue(q, 200);
-    const entries = useJournalEntries(skip, PAGE_SIZE, debouncedQ, {
+    const entries = useJournalEntriesPage(skip, PAGE_SIZE, debouncedQ, {
         accountId: filters.account,
         from: filters.from,
         to: filters.to,
@@ -130,7 +130,7 @@ function JournalBody({
     filtered,
     hrefForPage,
 }: {
-    entries: ReturnType<typeof useJournalEntries>;
+    entries: ReturnType<typeof useJournalEntriesPage>;
     page: number;
     query: string;
     filtered: boolean;

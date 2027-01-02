@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { t } from '@lingui/core/macro';
 import type { components } from '../lib/api-types.gen';
 import {
@@ -183,6 +183,7 @@ export function useBankAccountsPage(
 ) {
     return useQuery({
         queryKey: bankAccountsKeys.page(skip, take, q, owner),
+        placeholderData: keepPreviousData,
         queryFn: async ({ signal }): Promise<Page<BankAccount>> => {
             const wire = await getJson<WirePagedBankAccounts>(
                 withQuery('/api/bank-accounts', { skip, take, owner, q }),

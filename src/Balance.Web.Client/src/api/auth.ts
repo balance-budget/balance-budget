@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components } from '../lib/api-types.gen';
-import { getJson, postJson, putJson, refreshAntiforgeryToken } from '../lib/http';
+import { ApiError, getJson, postJson, putJson, refreshAntiforgeryToken } from '../lib/http';
 import { queryRoots } from './queryKeys';
 
 type WireCurrentUser = components['schemas']['CurrentUserResponse'];
@@ -50,13 +50,7 @@ export function useCurrentUser() {
                 );
                 return toCurrentUser(wire);
             } catch (err) {
-                if (
-                    err instanceof Error &&
-                    'status' in err &&
-                    (err as { status: number }).status === 401
-                ) {
-                    return null;
-                }
+                if (err instanceof ApiError && err.status === 401) return null;
                 throw err;
             }
         },

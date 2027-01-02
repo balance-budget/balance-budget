@@ -115,7 +115,7 @@ function renderInbox({
     const queryClient = new QueryClient({
         defaultOptions: { queries: { retry: false, staleTime: Infinity } },
     });
-    queryClient.setQueryData(bankTransactionsKeys.list(0, 50, 'Inbox', ''), {
+    queryClient.setQueryData(bankTransactionsKeys.page(0, 50, 'Inbox', ''), {
         items: bankTransactions,
         totalCount: bankTransactions.length,
     });

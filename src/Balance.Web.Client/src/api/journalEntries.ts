@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toBankTransactionDetail, type BankTransactionDetail } from './bankTransactions';
 import type { components } from '../lib/api-types.gen';
 import {
@@ -59,10 +59,10 @@ export type JournalEntriesFilters = {
 
 export const journalEntriesKeys = {
     all: queryRoots.journalEntries,
-    list: (skip: number, take: number, q: string, filters: JournalEntriesFilters) =>
+    page: (skip: number, take: number, q: string, filters: JournalEntriesFilters) =>
         [
             ...journalEntriesKeys.all,
-            'list',
+            'page',
             {
                 skip,
                 take,
@@ -114,14 +114,15 @@ function toEntryDetail(wire: WireEntryDetail): JournalEntryDetail {
     };
 }
 
-export function useJournalEntries(
+export function useJournalEntriesPage(
     skip: number,
     take: number,
     q: string,
     filters: JournalEntriesFilters = {},
 ) {
     return useQuery({
-        queryKey: journalEntriesKeys.list(skip, take, q, filters),
+        queryKey: journalEntriesKeys.page(skip, take, q, filters),
+        placeholderData: keepPreviousData,
         queryFn: async ({ signal }): Promise<Page<JournalEntry>> => {
             const wire = await getJson<WirePagedEntries>(
                 withQuery('/api/journal-entries', {

@@ -4,7 +4,7 @@ import type { ToOptions } from '@tanstack/react-router';
 import { useNavigate } from '@tanstack/react-router';
 import { useAccountIndex, type Account } from '../api/accounts';
 import { useCounterparty, useDeleteCounterparty } from '../api/counterparties';
-import { useJournalEntries, type JournalEntry } from '../api/journalEntries';
+import { useJournalEntriesPage, type JournalEntry } from '../api/journalEntries';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/ErrorState';
 import { AccountLegs } from '../components/AccountLegs';
@@ -132,7 +132,7 @@ function JournalEntriesSection({
 }) {
     const { t } = useLingui();
     const skip = (page - 1) * PAGE_SIZE;
-    const entries = useJournalEntries(skip, PAGE_SIZE, '', { counterpartyId });
+    const entries = useJournalEntriesPage(skip, PAGE_SIZE, '', { counterpartyId });
     const accountById = useAccountIndex();
 
     if (entries.isPending) {

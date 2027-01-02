@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { components } from '../lib/api-types.gen';
 import {
     type AccountId,
@@ -61,7 +61,7 @@ export type RegisterFilters = {
 
 export const registerKeys = {
     all: [...queryRoots.accounts, 'register'] as const,
-    list: (accountId: AccountId, skip: number, take: number, filters: RegisterFilters) =>
+    page: (accountId: AccountId, skip: number, take: number, filters: RegisterFilters) =>
         [...registerKeys.all, accountId, { skip, take, ...filters }] as const,
     summary: (
         accountId: AccountId,
@@ -119,14 +119,15 @@ function toRegisterRow(wire: WireRegisterRow): RegisterRow {
     };
 }
 
-export function useAccountRegister(
+export function useAccountRegisterPage(
     accountId: AccountId,
     skip: number,
     take: number,
     filters: RegisterFilters,
 ) {
     return useQuery({
-        queryKey: registerKeys.list(accountId, skip, take, filters),
+        queryKey: registerKeys.page(accountId, skip, take, filters),
+        placeholderData: keepPreviousData,
         queryFn: async ({ signal }): Promise<Page<RegisterRow>> => {
             const wire = await fetchRegister(accountId, skip, take, filters, signal);
             return toPage(wire, toRegisterRow);

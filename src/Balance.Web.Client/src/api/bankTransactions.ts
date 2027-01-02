@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+    keepPreviousData,
+    skipToken,
+    useMutation,
+    useQuery,
+    useQueryClient,
+} from '@tanstack/react-query';
 import type { components } from '../lib/api-types.gen';
 import {
     asAccountId,
@@ -123,8 +129,8 @@ export type BankTransactionDetail = BankTransaction & {
 
 export const bankTransactionsKeys = {
     all: queryRoots.bankTransactions,
-    list: (skip: number, take: number, filter: BankTransactionFilter, q: string) =>
-        [...bankTransactionsKeys.all, 'list', { skip, take, filter, q }] as const,
+    page: (skip: number, take: number, filter: BankTransactionFilter, q: string) =>
+        [...bankTransactionsKeys.all, 'page', { skip, take, filter, q }] as const,
     detail: (id: BankTransactionId) => [...bankTransactionsKeys.all, 'detail', id] as const,
     attachCandidates: (id: BankTransactionId | null, dateWindowDays: number) =>
         [...bankTransactionsKeys.all, 'attach-candidates', id, dateWindowDays] as const,
@@ -226,14 +232,15 @@ export function toBankTransactionDetail(wire: WireBankTransactionDetail): BankTr
     };
 }
 
-export function useBankTransactions(
+export function useBankTransactionsPage(
     skip: number,
     take: number,
     filter: BankTransactionFilter,
     q: string,
 ) {
     return useQuery({
-        queryKey: bankTransactionsKeys.list(skip, take, filter, q),
+        queryKey: bankTransactionsKeys.page(skip, take, filter, q),
+        placeholderData: keepPreviousData,
         queryFn: async ({ signal }): Promise<Page<BankTransaction>> => {
             const wire = await getJson<WirePagedBankTransactions>(
                 withQuery('/api/bank-transactions', { skip, take, filter, q }),
@@ -342,15 +349,19 @@ export function useDetachBankTransaction() {
 export function useAttachCandidates(id: BankTransactionId | null, dateWindowDays: number) {
     return useQuery({
         queryKey: bankTransactionsKeys.attachCandidates(id, dateWindowDays),
-        enabled: id !== null,
-        queryFn: async ({ signal }) => {
-            const wire = await getJson<WireAttachCandidate[]>(
-                withQuery(`/api/bank-transactions/${id}/attach-candidates`, { dateWindowDays }),
-                signal,
-                'load attach candidates',
-            );
-            return wire.map(toAttachCandidate);
-        },
+        queryFn:
+            id === null
+                ? skipToken
+                : async ({ signal }) => {
+                      const wire = await getJson<WireAttachCandidate[]>(
+                          withQuery(`/api/bank-transactions/${id}/attach-candidates`, {
+                              dateWindowDays,
+                          }),
+                          signal,
+                          'load attach candidates',
+                      );
+                      return wire.map(toAttachCandidate);
+                  },
     });
 }
 
