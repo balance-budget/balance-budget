@@ -19,7 +19,7 @@ internal static class JournalEntryFilters
     )
     {
         ArgumentNullException.ThrowIfNull(dbContext);
-        var pattern = $"%{needle}%";
+        var pattern = LikePattern.Contains(needle);
         return e =>
             (e.Description != null && DbFunction.CaseInsensitiveLike(e.Description, pattern))
             || (

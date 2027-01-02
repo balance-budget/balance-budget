@@ -46,7 +46,7 @@ internal sealed class BankAccountService : IBankAccountService
         var needle = search?.Trim();
         if (!string.IsNullOrEmpty(needle))
         {
-            var pattern = $"%{needle}%";
+            var pattern = LikePattern.Contains(needle);
             // Match the bank account's own identifying fields, plus the name of the
             // linked owner — resolved via EXISTS subqueries since BankAccount carries
             // only the foreign keys, not navigation properties.

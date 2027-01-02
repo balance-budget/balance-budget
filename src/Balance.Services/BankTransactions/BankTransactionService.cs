@@ -59,11 +59,12 @@ internal sealed class BankTransactionService : IBankTransactionService
         var needle = search?.Trim();
         if (!string.IsNullOrEmpty(needle))
         {
+            var pattern = LikePattern.Contains(needle);
             filtered = filtered.Where(b =>
-                DbFunction.CaseInsensitiveLike(b.Description, $"%{needle}%")
+                DbFunction.CaseInsensitiveLike(b.Description, pattern)
                 || (
                     b.CounterpartyName != null
-                    && DbFunction.CaseInsensitiveLike(b.CounterpartyName, $"%{needle}%")
+                    && DbFunction.CaseInsensitiveLike(b.CounterpartyName, pattern)
                 )
             );
         }

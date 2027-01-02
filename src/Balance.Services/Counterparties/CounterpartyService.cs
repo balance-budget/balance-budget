@@ -28,7 +28,7 @@ internal sealed class CounterpartyService : ICounterpartyService
         var needle = search?.Trim();
         if (!string.IsNullOrEmpty(needle))
         {
-            var pattern = $"%{needle}%";
+            var pattern = LikePattern.Contains(needle);
             filtered = filtered.Where(c => DbFunction.CaseInsensitiveLike(c.Name, pattern));
         }
 

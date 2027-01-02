@@ -25,13 +25,13 @@ internal sealed class SearchService : ISearchService
         ArgumentException.ThrowIfNullOrWhiteSpace(query);
 
         var needle = query.Trim();
-        var likePattern = $"%{needle}%";
+        var likePattern = LikePattern.Contains(needle);
         // Card identifiers are stored normalized (uppercase, spaces stripped). Normalize
         // the query the same way so that "1234 5678" matches "1234************5678".
         var cardNeedle = needle
             .Replace(" ", string.Empty, StringComparison.Ordinal)
             .ToUpperInvariant();
-        var cardLikePattern = $"%{cardNeedle}%";
+        var cardLikePattern = LikePattern.Contains(cardNeedle);
 
         var accounts = await SearchAccountsAsync(likePattern, cancellationToken);
         var counterparties = await SearchCounterpartiesAsync(likePattern, cancellationToken);

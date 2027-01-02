@@ -85,6 +85,41 @@ internal sealed class CounterpartyEndpointsTests : EndpointsTestsBase
     }
 
     [Test]
+    [Arguments("50%", "50% off", "500 off")]
+    [Arguments("a_b", "a_b shop", "axb shop")]
+    public async Task ListCounterparties_q_matches_wildcard_characters_literally(
+        string needle,
+        string matching,
+        string wildcardOnly
+    )
+    {
+        using var client = Factory.CreateClient();
+
+        var token = Guid.NewGuid().ToString("N")[..8];
+        foreach (var name in new[] { $"{token} {matching}", $"{token} {wildcardOnly}" })
+        {
+            using var created = await client.PostAsJsonAsync(
+                new Uri("/api/counterparties", UriKind.Relative),
+                new CreateCounterpartyRequestDto(name)
+            );
+            await Assert.That(created.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        }
+
+        using var response = await client.GetAsync(
+            new Uri(
+                $"/api/counterparties?q={Uri.EscapeDataString($"{token} {needle}")}",
+                UriKind.Relative
+            )
+        );
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        var names = (await response.Content.ReadPagedItemsAsync<CounterpartyDto>())
+            .Select(c => c.Name)
+            .ToList();
+        await Assert.That(names).IsEquivalentTo([$"{token} {matching}"]);
+    }
+
+    [Test]
     public async Task ListCounterparties_q_above_max_length_returns_400()
     {
         using var client = Factory.CreateClient();
