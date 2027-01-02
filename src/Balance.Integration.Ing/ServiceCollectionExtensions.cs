@@ -16,7 +16,7 @@ public static class ServiceCollectionExtensions
             .AddScoped<IIngCreditCardStatementParser, IngLegacyCreditCardStatementParser>()
             .AddScoped<IIngCreditCardStatementParser, IngModernCreditCardStatementParser>()
             .AddScoped<IIngCreditCardStatementParser, IngCreditCardCsvStatementParser>()
-            .AddScoped<IBankTransactionExtractor, IngBankTransactionExtractor>()
+            .AddScoped<IBankTransactionExtractor, IngCurrentAccountTransactionExtractor>()
             .AddScoped<IBankTransactionExtractor, IngSavingsAccountTransactionExtractor>()
             .AddScoped<IBankTransactionExtractor, IngCreditCardTransactionExtractor>();
 }

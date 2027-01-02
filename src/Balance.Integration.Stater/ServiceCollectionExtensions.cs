@@ -13,5 +13,5 @@ public static class ServiceCollectionExtensions
     ) =>
         services
             .AddScoped<IStaterStatementParser, StaterStatementParser>()
-            .AddScoped<IBankTransactionExtractor, StaterConstructionDepositExtractor>();
+            .AddScoped<IBankTransactionExtractor, StaterConstructionDepositTransactionExtractor>();
 }

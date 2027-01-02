@@ -7,14 +7,14 @@ using Balance.Services.Contracts;
 
 namespace Balance.Tests.Integrations.Ing;
 
-internal sealed class IngBankTransactionExtractorTests
+internal sealed class IngCurrentAccountTransactionExtractorTests
 {
     private const string Header =
         "\"Date\";\"Name / Description\";\"Account\";\"Counterparty\";\"Code\";"
         + "\"Debit/credit\";\"Amount (EUR)\";\"Transaction type\";\"Notifications\";"
         + "\"Resulting balance\";\"Tag\"";
 
-    private static IngBankTransactionExtractor BuildExtractor() =>
+    private static IngCurrentAccountTransactionExtractor BuildExtractor() =>
         new(new IngCurrentAccountStatementParser(), new IngNoteParser());
 
     private static BankAccount OwnedEurAccount(string iban = "NL69INGB0123456789") =>
