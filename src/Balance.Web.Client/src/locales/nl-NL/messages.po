@@ -195,8 +195,8 @@ msgstr "{suggestedCount, plural, one {# rij ingevuld op basis van je geschiedeni
 msgid "/mo"
 msgstr "/mnd"
 
-msgid "← Activity"
-msgstr "← Activiteit"
+#~ msgid "← Activity"
+#~ msgstr "← Activiteit"
 
 #. placeholder {0}: moreCount.toString()
 #. placeholder {1}: title.toLowerCase()
@@ -489,8 +489,8 @@ msgstr "Automatisch (systeem volgen)"
 msgid "Auto-matched to journal entry on {0}"
 msgstr "Automatisch gekoppeld aan journaalpost op {0}"
 
-msgid "Back to inbox"
-msgstr "Terug naar postvak"
+#~ msgid "Back to inbox"
+#~ msgstr "Terug naar postvak"
 
 msgid "Balance"
 msgstr "Saldo"

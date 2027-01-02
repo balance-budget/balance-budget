@@ -195,8 +195,8 @@ msgstr "{suggestedCount, plural, other {已依你的紀錄填入 # 列}}"
 msgid "/mo"
 msgstr "/月"
 
-msgid "← Activity"
-msgstr "← 明細"
+#~ msgid "← Activity"
+#~ msgstr "← 明細"
 
 #. placeholder {0}: moreCount.toString()
 #. placeholder {1}: title.toLowerCase()
@@ -489,8 +489,8 @@ msgstr "自動（跟隨系統）"
 msgid "Auto-matched to journal entry on {0}"
 msgstr "已自動比對至 {0} 的日記帳分錄"
 
-msgid "Back to inbox"
-msgstr "返回收件匣"
+#~ msgid "Back to inbox"
+#~ msgstr "返回收件匣"
 
 msgid "Balance"
 msgstr "餘額"

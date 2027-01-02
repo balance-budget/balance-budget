@@ -27,6 +27,7 @@ import { FormErrorBanner } from '../components/FormErrorBanner';
 import { SuggestedAccountChips } from '../components/SuggestedAccountChips';
 import { Icon } from '../components/Icon';
 import { Modal, ModalFooter } from '../components/ui/Modal';
+import { usePageHeader } from '../components/PageHeader';
 import { Panel, SectionHead } from '../components/Panel';
 import { Skeleton } from '../components/Skeleton';
 import { IconButton } from '../components/ui/Button';
@@ -63,6 +64,9 @@ type Props = { id: BankTransactionId; loanId: LoanId | null };
 
 export function BankTransactionCategorize({ id, loanId }: Props) {
     const { t } = useLingui();
+    usePageHeader({
+        breadcrumb: [{ label: t`Bank transactions`, href: { to: '/bank-transactions' } }],
+    });
     const bt = useBankTransaction(id);
     const accounts = useAccounts();
     const counterparties = useCounterparties();
@@ -144,18 +148,6 @@ function NotCategorizableState({ bt }: { bt: BankTransaction }) {
         : t`This row is dismissed. Undismiss it first to categorize.`;
     return (
         <Panel>
-            <SectionHead
-                title={t`Categorize bank transaction`}
-                action={
-                    <Link
-                        to="/bank-transactions"
-                        search={{ page: 1, filter: 'Inbox', q: '' }}
-                        className="text-xs text-fg-3 hover:text-fg-1"
-                    >
-                        ← <Trans>Back to inbox</Trans>
-                    </Link>
-                }
-            />
             <div className="py-6 flex flex-col items-center gap-2 text-center">
                 <span className="text-sm text-fg-2">{reason}</span>
             </div>
@@ -286,19 +278,7 @@ function CategorizeForm({
             }}
         >
             <Panel>
-                <SectionHead
-                    title={t`Categorize bank transaction`}
-                    subtitle={t`Turn this bank row into a journal entry.`}
-                    action={
-                        <Link
-                            to="/bank-transactions"
-                            search={{ page: 1, filter: 'Inbox', q: '' }}
-                            className="text-xs text-fg-3 hover:text-fg-1"
-                        >
-                            ← <Trans>Cancel</Trans>
-                        </Link>
-                    }
-                />
+                <SectionHead subtitle={t`Turn this bank row into a journal entry.`} />
                 <div className="mb-4">
                     <BankTransactionDetails bt={bt} catalog={catalog} />
                 </div>
