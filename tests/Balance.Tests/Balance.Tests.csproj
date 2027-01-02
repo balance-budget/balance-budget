@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <PackageReference Include="GitHubActionsTestLogger" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="TUnit.AspNetCore" />
     <PackageReference Include="TUnit" />
     <PackageReference Include="TUnit.Mocks" />

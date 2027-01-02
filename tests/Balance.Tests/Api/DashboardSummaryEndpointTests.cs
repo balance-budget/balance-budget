@@ -18,7 +18,7 @@ internal sealed class DashboardSummaryEndpointTests : EndpointsTestsBase
         var summary = await response.Content.ReadFromJsonAsync<DashboardSummaryDto>();
         await Assert.That(summary).IsNotNull();
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = TestClock.Today;
         var expectedStart = new DateOnly(today.Year, today.Month, 1);
         var expectedEnd = expectedStart.AddMonths(1).AddDays(-1);
 
@@ -205,7 +205,7 @@ internal sealed class DashboardSummaryEndpointTests : EndpointsTestsBase
     {
         using var client = Factory.CreateClient();
         var currency = await CreateIsolatedCurrencyAsync(client);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = TestClock.Today;
 
         var salary = await CreateAccountAsync(
             client,
@@ -239,7 +239,7 @@ internal sealed class DashboardSummaryEndpointTests : EndpointsTestsBase
     {
         using var client = Factory.CreateClient();
         var currency = await CreateIsolatedCurrencyAsync(client);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = TestClock.Today;
 
         var groceries = await CreateAccountAsync(
             client,
@@ -273,7 +273,7 @@ internal sealed class DashboardSummaryEndpointTests : EndpointsTestsBase
     {
         using var client = Factory.CreateClient();
         var currency = await CreateIsolatedCurrencyAsync(client);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = TestClock.Today;
         var priorPeriodEnd = today.AddMonths(-1);
         var priorPeriodStart = new DateOnly(priorPeriodEnd.Year, priorPeriodEnd.Month, 1);
 
@@ -318,7 +318,7 @@ internal sealed class DashboardSummaryEndpointTests : EndpointsTestsBase
     {
         using var client = Factory.CreateClient();
         var currency = await CreateIsolatedCurrencyAsync(client);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = TestClock.Today;
         var priorPeriodEnd = today.AddMonths(-1);
         var priorPeriodStart = new DateOnly(priorPeriodEnd.Year, priorPeriodEnd.Month, 1);
 
@@ -405,7 +405,7 @@ internal sealed class DashboardSummaryEndpointTests : EndpointsTestsBase
     {
         using var client = Factory.CreateClient();
         var currency = await CreateIsolatedCurrencyAsync(client);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = TestClock.Today;
         var priorPeriodEnd = today.AddMonths(-1);
         var dayAfterPriorEnd = priorPeriodEnd.AddDays(1);
 
@@ -469,6 +469,78 @@ internal sealed class DashboardSummaryEndpointTests : EndpointsTestsBase
         await Assert.That(summary.IncomeMtd!.Amount).IsEqualTo(0L);
         await Assert.That(summary.ExpensesMtd!.Amount).IsEqualTo(0L);
         await Assert.That(summary.NetWorth!.Amount).IsEqualTo(999_999L);
+    }
+
+    [Test]
+    public async Task GetTopExpenses_ranks_this_months_spend_and_folds_the_tail_into_other()
+    {
+        using var client = Factory.CreateClient();
+        var currency = await CreateIsolatedCurrencyAsync(client);
+        var checking = await CreateAccountAsync(
+            client,
+            $"TE-Checking-{Guid.NewGuid():N}",
+            "Asset",
+            currency
+        );
+
+        // Seven expense accounts spending 100..700 this month: the top six are listed and the
+        // smallest folds into Other.
+        var expenses = new List<AccountDto>();
+        for (var i = 1; i <= 7; i++)
+        {
+            var expense = await CreateAccountAsync(
+                client,
+                $"TE-Expense-{i}-{Guid.NewGuid():N}",
+                "Expense",
+                currency
+            );
+            expenses.Add(expense);
+            await PostJournalEntryAsync(
+                client,
+                TestClock.Today,
+                [
+                    new CreateJournalLineRequestDto(expense.Id, i * 100L, null),
+                    new CreateJournalLineRequestDto(checking.Id, -i * 100L, null),
+                ]
+            );
+        }
+
+        // Last month's spend and a net refund this month are both left out.
+        await PostJournalEntryAsync(
+            client,
+            TestClock.Today.AddMonths(-1),
+            [
+                new CreateJournalLineRequestDto(expenses[0].Id, 10_000L, null),
+                new CreateJournalLineRequestDto(checking.Id, -10_000L, null),
+            ]
+        );
+        var refunded = await CreateAccountAsync(
+            client,
+            $"TE-Refunded-{Guid.NewGuid():N}",
+            "Expense",
+            currency
+        );
+        await PostJournalEntryAsync(
+            client,
+            TestClock.Today,
+            [
+                new CreateJournalLineRequestDto(checking.Id, 50L, null),
+                new CreateJournalLineRequestDto(refunded.Id, -50L, null),
+            ]
+        );
+
+        using var response = await client.GetAsync(
+            new Uri($"/api/dashboard/top-expenses?currency={currency}", UriKind.Relative)
+        );
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        var top = await response.Content.ReadFromJsonAsync<TopExpensesDto>();
+        await Assert
+            .That(top!.Slices.Select(s => s.Amount))
+            .IsEquivalentTo([700L, 600L, 500L, 400L, 300L, 200L]);
+        await Assert.That(top.Slices[0].AccountId).IsEqualTo(expenses[6].Id);
+        await Assert.That(top.OtherAmount).IsEqualTo(100L);
+        await Assert.That(top.TotalAmount).IsEqualTo(2_800L);
     }
 
     // Mints a fresh CurrencyCode per test so each test's accounts and journal lines
@@ -552,3 +624,14 @@ internal sealed record DashboardSummaryDto(
     DateOnly PeriodEnd,
     string CurrencyCode
 );
+
+internal sealed record TopExpensesDto(
+    IReadOnlyList<TopExpenseDto> Slices,
+    long OtherAmount,
+    long TotalAmount,
+    DateOnly PeriodStart,
+    DateOnly PeriodEnd,
+    string CurrencyCode
+);
+
+internal sealed record TopExpenseDto(Guid AccountId, string AccountName, long Amount);

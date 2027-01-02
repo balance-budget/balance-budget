@@ -26,6 +26,7 @@
       Include="Microsoft.Extensions.Options.ConfigurationExtensions"
       Version="11.0.1"
     />
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <PackageVersion Include="PdfPig" Version="0.1.16" />
     <PackageVersion Include="Quartz" Version="4.10.1" />

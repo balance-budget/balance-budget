@@ -18,7 +18,7 @@ internal sealed class AccountBalanceTrendEndpointTests : EndpointsTestsBase
         var trend = await response.Content.ReadFromJsonAsync<AccountBalanceTrendDto>();
         await Assert.That(trend).IsNotNull();
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = TestClock.Today;
         var expectedStart = today.AddMonths(-3);
 
         await Assert.That(trend!.Range).IsEqualTo("ThreeMonths");
@@ -46,7 +46,7 @@ internal sealed class AccountBalanceTrendEndpointTests : EndpointsTestsBase
 
         var trend = await GetTrendAsync(client, range: "OneMonth");
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = TestClock.Today;
         await Assert.That(trend.Range).IsEqualTo("OneMonth");
         await Assert.That(trend.PeriodStart).IsEqualTo(today.AddMonths(-1));
         await Assert.That(trend.PeriodEnd).IsEqualTo(today);
@@ -59,7 +59,7 @@ internal sealed class AccountBalanceTrendEndpointTests : EndpointsTestsBase
 
         var trend = await GetTrendAsync(client, range: "OneYear");
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = TestClock.Today;
         await Assert.That(trend.Range).IsEqualTo("OneYear");
         await Assert.That(trend.PeriodStart).IsEqualTo(today.AddYears(-1));
         await Assert.That(trend.PeriodEnd).IsEqualTo(today);
@@ -108,7 +108,7 @@ internal sealed class AccountBalanceTrendEndpointTests : EndpointsTestsBase
     {
         using var client = Factory.CreateClient();
         var currency = await CreateIsolatedCurrencyAsync(client);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = TestClock.Today;
 
         var asset = await CreateAccountAsync(
             client,
@@ -386,7 +386,7 @@ internal sealed class AccountBalanceTrendEndpointTests : EndpointsTestsBase
         await Assert.That(trend.CurrencyCode).IsEqualTo("EUR");
         // One point per month across the trailing year, inclusive of both ends.
         await Assert.That(trend.Points.Count).IsEqualTo(13);
-        await Assert.That(trend.Points[^1].AsOf).IsEqualTo(DateOnly.FromDateTime(DateTime.UtcNow));
+        await Assert.That(trend.Points[^1].AsOf).IsEqualTo(TestClock.Today);
     }
 
     [Test]
@@ -417,7 +417,7 @@ internal sealed class AccountBalanceTrendEndpointTests : EndpointsTestsBase
         );
 
         // Both opened within the trailing year so they land in the window.
-        var openDate = DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(-2);
+        var openDate = TestClock.Today.AddMonths(-2);
         await PostJournalEntryAsync(
             client,
             openDate,
