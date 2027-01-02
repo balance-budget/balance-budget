@@ -33,8 +33,8 @@ import {
     EditLoanPartModal,
     EditRatePeriodModal,
 } from './LoanForm';
-import { ScheduleTable } from './LoanScheduleTable';
-import { Simulator } from './LoanSimulator';
+import { LoanScheduleTable } from './LoanScheduleTable';
+import { LoanSimulator } from './LoanSimulator';
 import { buildScenario, initialSimulator, type SimulatorState } from './loanDetail.state';
 import { scaleOf } from '../lib/money';
 import { EntityActions } from '../components/EntityActions';
@@ -208,7 +208,7 @@ function LoanDetailLoaded({ loan }: { loan: LoanDetailModel }) {
                         title={<Trans>What if…</Trans>}
                         subtitle={<Trans>Hypothetical extra repayments. Nothing is saved.</Trans>}
                     />
-                    <Simulator
+                    <LoanSimulator
                         loan={loan}
                         simulator={simulator}
                         onChange={setSimulator}
@@ -253,7 +253,7 @@ function LoanDetailLoaded({ loan }: { loan: LoanDetailModel }) {
                     }
                 />
                 {projection.data ? (
-                    <ScheduleTable projection={projection.data} />
+                    <LoanScheduleTable projection={projection.data} />
                 ) : (
                     <Skeleton className="h-32" />
                 )}

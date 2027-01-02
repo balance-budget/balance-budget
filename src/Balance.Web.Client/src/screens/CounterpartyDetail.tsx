@@ -19,7 +19,7 @@ import { formatTableDate } from '../lib/dates';
 import { type AccountId, type CounterpartyId } from '../lib/domain';
 import { handleActionError } from '../lib/formErrors';
 import { projectEntry } from '../lib/journalProjection';
-import { LinkedBankAccountsSection } from './LinkedBankAccounts';
+import { LinkedBankAccounts } from './LinkedBankAccounts';
 import { CounterpartyFormModal } from './CounterpartyForm';
 import { EntityActions } from '../components/EntityActions';
 import { EmptyState } from '../components/EmptyState';
@@ -82,7 +82,7 @@ export function CounterpartyDetail({ id, page }: Props) {
                         />
                     }
                 />
-                <LinkedBankAccountsSection owner={{ kind: 'counterparty', id: cp.id }} />
+                <LinkedBankAccounts owner={{ kind: 'counterparty', id: cp.id }} />
             </Panel>
 
             <Panel>
