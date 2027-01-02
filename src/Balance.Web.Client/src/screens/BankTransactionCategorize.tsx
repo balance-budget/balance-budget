@@ -261,9 +261,12 @@ function CategorizeForm({
             return;
         }
         try {
-            const created = await categorize.mutateAsync({ id: bt.id, request: result.request });
+            const journalEntryId = await categorize.mutateAsync({
+                id: bt.id,
+                request: result.request,
+            });
             toast.success(t`Categorized.`);
-            await navigate({ to: '/journal/$id', params: { id: created.id } });
+            await navigate({ to: '/journal/$id', params: { id: journalEntryId } });
         } catch (err) {
             handleFormError(err, { setFieldErrors, setTopError, toast: toast.error });
         }
@@ -755,9 +758,9 @@ function AttachOptionsPanel({
 
     async function attachTo(journalEntryId: JournalEntryId) {
         try {
-            const detail = await attach.mutateAsync({ id: bt.id, journalEntryId });
+            await attach.mutateAsync({ id: bt.id, journalEntryId });
             toast.success(t`Attached.`);
-            await navigate({ to: '/journal/$id', params: { id: detail.id } });
+            await navigate({ to: '/journal/$id', params: { id: journalEntryId } });
         } catch (err) {
             if (err instanceof Error) {
                 toast.error(err.message);

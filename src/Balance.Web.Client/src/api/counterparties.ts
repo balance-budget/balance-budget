@@ -81,6 +81,7 @@ const crud = createResourceCrud<
     toView: toCounterparty,
 });
 
+export const createCounterparty = crud.create;
 export const useCounterparty = crud.useDetail;
 export const useCreateCounterparty = crud.useCreate;
 export const useUpdateCounterparty = crud.useUpdate;
