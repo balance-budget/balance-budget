@@ -53,8 +53,8 @@ msgid "{0, plural, one {# part} other {# parts}}"
 msgstr "{0, plural, other {# 個部分}}"
 
 #. placeholder {0}: matches.length
-msgid "{0, plural, one {Attach to…} other {Attach to one of # entries…}}"
-msgstr "{0, plural, other {附加至 # 筆分錄之一…}}"
+#~ msgid "{0, plural, one {Attach to…} other {Attach to one of # entries…}}"
+#~ msgstr "{0, plural, other {附加至 # 筆分錄之一…}}"
 
 #. placeholder {0}: suggestion.support
 msgid "{0, plural, one {Based on # similar entry} other {Based on # similar entries}}"
@@ -492,6 +492,9 @@ msgstr "附加"
 
 #~ msgid "Attach the selected rows to the journal entry each one matches."
 #~ msgstr "將選取的橫列項目分別附加到與其相符的日記帳分錄。"
+
+msgid "Attach this bank row to the journal entry it belongs to."
+msgstr "將此銀行列附加至它所屬的日記帳分錄。"
 
 msgid "Attach to"
 msgstr "附加至"
@@ -1645,8 +1648,8 @@ msgid "Loan payment"
 msgstr "貸款支付"
 
 #. placeholder {0}: hint.loanName
-msgid "Loan payment · {0}"
-msgstr "貸款支付 · {0}"
+#~ msgid "Loan payment · {0}"
+#~ msgstr "貸款支付 · {0}"
 
 msgid "Loan payment · {loanName}"
 msgstr "貸款支付 · {loanName}"
