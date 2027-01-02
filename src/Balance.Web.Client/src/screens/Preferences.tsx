@@ -4,7 +4,7 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { useCurrentUser, useUpdatePreferences } from '../api/auth';
 import { Panel, SectionHead } from '../components/Panel';
 import { useTheme } from '../components/ThemeProvider';
-import type { ThemePreference } from '../lib/theme';
+import { THEME_PREFERENCES, type ThemePreference } from '../lib/theme';
 import { Button } from '../components/ui/Button';
 import { Select, SelectItem } from '../components/ui/Select';
 import { useToast } from '../components/ui/Toast';
@@ -76,7 +76,7 @@ export function Preferences() {
                             setTheme(key as ThemePreference);
                         }}
                     >
-                        {(['auto', 'light', 'dark'] as const).map(pref => (
+                        {THEME_PREFERENCES.map(pref => (
                             <SelectItem key={pref} id={pref}>
                                 {i18n._(THEME_PREFERENCE_LABELS[pref])}
                             </SelectItem>
