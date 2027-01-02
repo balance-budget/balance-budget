@@ -14,17 +14,14 @@ import { Route as AccountsRouteImport } from './routes/accounts'
 import { Route as ActivityRouteImport } from './routes/activity'
 import { Route as BankImportsRouteImport } from './routes/bank-imports'
 import { Route as BankTransactionsRouteImport } from './routes/bank-transactions'
-import { Route as BudgetsRouteImport } from './routes/budgets'
 import { Route as CounterpartiesRouteImport } from './routes/counterparties'
 import { Route as JournalRouteImport } from './routes/journal'
 import { Route as LoansRouteImport } from './routes/loans'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OutlookRouteImport } from './routes/outlook'
-import { Route as PiggyBanksRouteImport } from './routes/piggy-banks'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SetupRouteImport } from './routes/setup'
-import { Route as SubscriptionsRouteImport } from './routes/subscriptions'
 import { Route as AccountsIndexRouteImport } from './routes/accounts.index'
 import { Route as AccountsIdRouteImport } from './routes/accounts.$id'
 import { Route as BankTransactionsIndexRouteImport } from './routes/bank-transactions.index'
@@ -69,11 +66,6 @@ const BankTransactionsRoute = BankTransactionsRouteImport.update({
   path: '/bank-transactions',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BudgetsRoute = BudgetsRouteImport.update({
-  id: '/budgets',
-  path: '/budgets',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const CounterpartiesRoute = CounterpartiesRouteImport.update({
   id: '/counterparties',
   path: '/counterparties',
@@ -99,11 +91,6 @@ const OutlookRoute = OutlookRouteImport.update({
   path: '/outlook',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PiggyBanksRoute = PiggyBanksRouteImport.update({
-  id: '/piggy-banks',
-  path: '/piggy-banks',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ReportsRoute = ReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
@@ -117,11 +104,6 @@ const SettingsRoute = SettingsRouteImport.update({
 const SetupRoute = SetupRouteImport.update({
   id: '/setup',
   path: '/setup',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SubscriptionsRoute = SubscriptionsRouteImport.update({
-  id: '/subscriptions',
-  path: '/subscriptions',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AccountsIndexRoute = AccountsIndexRouteImport.update({
@@ -223,17 +205,14 @@ export interface FileRoutesByFullPath {
   '/activity': typeof ActivityRoute
   '/bank-imports': typeof BankImportsRoute
   '/bank-transactions': typeof BankTransactionsRouteWithChildren
-  '/budgets': typeof BudgetsRoute
   '/counterparties': typeof CounterpartiesRouteWithChildren
   '/journal': typeof JournalRouteWithChildren
   '/loans': typeof LoansRouteWithChildren
   '/login': typeof LoginRoute
   '/outlook': typeof OutlookRoute
-  '/piggy-banks': typeof PiggyBanksRoute
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRouteWithChildren
   '/setup': typeof SetupRoute
-  '/subscriptions': typeof SubscriptionsRoute
   '/accounts/$id': typeof AccountsIdRoute
   '/counterparties/$id': typeof CounterpartiesIdRoute
   '/journal/$id': typeof JournalIdRoute
@@ -257,14 +236,11 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/activity': typeof ActivityRoute
   '/bank-imports': typeof BankImportsRoute
-  '/budgets': typeof BudgetsRoute
   '/journal': typeof JournalRouteWithChildren
   '/login': typeof LoginRoute
   '/outlook': typeof OutlookRoute
-  '/piggy-banks': typeof PiggyBanksRoute
   '/reports': typeof ReportsRoute
   '/setup': typeof SetupRoute
-  '/subscriptions': typeof SubscriptionsRoute
   '/accounts/$id': typeof AccountsIdRoute
   '/counterparties/$id': typeof CounterpartiesIdRoute
   '/journal/$id': typeof JournalIdRoute
@@ -290,17 +266,14 @@ export interface FileRoutesById {
   '/activity': typeof ActivityRoute
   '/bank-imports': typeof BankImportsRoute
   '/bank-transactions': typeof BankTransactionsRouteWithChildren
-  '/budgets': typeof BudgetsRoute
   '/counterparties': typeof CounterpartiesRouteWithChildren
   '/journal': typeof JournalRouteWithChildren
   '/loans': typeof LoansRouteWithChildren
   '/login': typeof LoginRoute
   '/outlook': typeof OutlookRoute
-  '/piggy-banks': typeof PiggyBanksRoute
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRouteWithChildren
   '/setup': typeof SetupRoute
-  '/subscriptions': typeof SubscriptionsRoute
   '/accounts/$id': typeof AccountsIdRoute
   '/counterparties/$id': typeof CounterpartiesIdRoute
   '/journal/$id': typeof JournalIdRoute
@@ -328,17 +301,14 @@ export interface FileRouteTypes {
     | '/activity'
     | '/bank-imports'
     | '/bank-transactions'
-    | '/budgets'
     | '/counterparties'
     | '/journal'
     | '/loans'
     | '/login'
     | '/outlook'
-    | '/piggy-banks'
     | '/reports'
     | '/settings'
     | '/setup'
-    | '/subscriptions'
     | '/accounts/$id'
     | '/counterparties/$id'
     | '/journal/$id'
@@ -362,14 +332,11 @@ export interface FileRouteTypes {
     | '/'
     | '/activity'
     | '/bank-imports'
-    | '/budgets'
     | '/journal'
     | '/login'
     | '/outlook'
-    | '/piggy-banks'
     | '/reports'
     | '/setup'
-    | '/subscriptions'
     | '/accounts/$id'
     | '/counterparties/$id'
     | '/journal/$id'
@@ -394,17 +361,14 @@ export interface FileRouteTypes {
     | '/activity'
     | '/bank-imports'
     | '/bank-transactions'
-    | '/budgets'
     | '/counterparties'
     | '/journal'
     | '/loans'
     | '/login'
     | '/outlook'
-    | '/piggy-banks'
     | '/reports'
     | '/settings'
     | '/setup'
-    | '/subscriptions'
     | '/accounts/$id'
     | '/counterparties/$id'
     | '/journal/$id'
@@ -431,17 +395,14 @@ export interface RootRouteChildren {
   ActivityRoute: typeof ActivityRoute
   BankImportsRoute: typeof BankImportsRoute
   BankTransactionsRoute: typeof BankTransactionsRouteWithChildren
-  BudgetsRoute: typeof BudgetsRoute
   CounterpartiesRoute: typeof CounterpartiesRouteWithChildren
   JournalRoute: typeof JournalRouteWithChildren
   LoansRoute: typeof LoansRouteWithChildren
   LoginRoute: typeof LoginRoute
   OutlookRoute: typeof OutlookRoute
-  PiggyBanksRoute: typeof PiggyBanksRoute
   ReportsRoute: typeof ReportsRoute
   SettingsRoute: typeof SettingsRouteWithChildren
   SetupRoute: typeof SetupRoute
-  SubscriptionsRoute: typeof SubscriptionsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -481,13 +442,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BankTransactionsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/budgets': {
-      id: '/budgets'
-      path: '/budgets'
-      fullPath: '/budgets'
-      preLoaderRoute: typeof BudgetsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/counterparties': {
       id: '/counterparties'
       path: '/counterparties'
@@ -523,13 +477,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OutlookRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/piggy-banks': {
-      id: '/piggy-banks'
-      path: '/piggy-banks'
-      fullPath: '/piggy-banks'
-      preLoaderRoute: typeof PiggyBanksRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/reports': {
       id: '/reports'
       path: '/reports'
@@ -549,13 +496,6 @@ declare module '@tanstack/react-router' {
       path: '/setup'
       fullPath: '/setup'
       preLoaderRoute: typeof SetupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/subscriptions': {
-      id: '/subscriptions'
-      path: '/subscriptions'
-      fullPath: '/subscriptions'
-      preLoaderRoute: typeof SubscriptionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/accounts/': {
@@ -794,17 +734,14 @@ const rootRouteChildren: RootRouteChildren = {
   ActivityRoute: ActivityRoute,
   BankImportsRoute: BankImportsRoute,
   BankTransactionsRoute: BankTransactionsRouteWithChildren,
-  BudgetsRoute: BudgetsRoute,
   CounterpartiesRoute: CounterpartiesRouteWithChildren,
   JournalRoute: JournalRouteWithChildren,
   LoansRoute: LoansRouteWithChildren,
   LoginRoute: LoginRoute,
   OutlookRoute: OutlookRoute,
-  PiggyBanksRoute: PiggyBanksRoute,
   ReportsRoute: ReportsRoute,
   SettingsRoute: SettingsRouteWithChildren,
   SetupRoute: SetupRoute,
-  SubscriptionsRoute: SubscriptionsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

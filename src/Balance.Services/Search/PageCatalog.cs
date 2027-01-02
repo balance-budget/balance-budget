@@ -22,9 +22,6 @@ internal static class PageCatalog
             ["inbox", "bt", "tx", "transactions"]
         ),
         new PageEntry("Bank imports", "/bank-imports", ["import", "upload", "statement"]),
-        new PageEntry("Budgets", "/budgets", []),
-        new PageEntry("Subscriptions", "/subscriptions", []),
-        new PageEntry("Piggy banks", "/piggy-banks", ["savings", "goals"]),
         new PageEntry("Reports", "/reports", []),
         new PageEntry("Settings", "/settings", []),
         new PageEntry("Settings · Bank accounts", "/settings/bank-accounts", ["iban", "ledger"]),
