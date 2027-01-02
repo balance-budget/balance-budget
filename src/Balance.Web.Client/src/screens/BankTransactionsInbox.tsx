@@ -39,7 +39,6 @@ import { TooltipHint } from '../components/ui/Tooltip';
 import { TextField } from '../components/ui/TextField';
 import { SearchField } from '../components/ui/SearchField';
 import { selectedKey } from '../components/ui/selection';
-import { Tag, TagGroup } from '../components/ui/TagGroup';
 import { Pagination } from '../components/Pagination';
 import { Panel, SectionHead } from '../components/Panel';
 import { Skeleton } from '../components/Skeleton';
@@ -61,6 +60,7 @@ import {
 } from './bankTransactionsInbox.state';
 import { useInboxEditor, type ActionBarProps } from './bankTransactionsInbox.hooks';
 import { bankAccountTypeIcon } from '../lib/visualHints';
+import { ToggleButton, ToggleButtonGroup } from '../components/ui/ToggleButtonGroup';
 
 const PAGE_SIZE = 50;
 
@@ -176,9 +176,8 @@ function FilterChips({
 }) {
     const { t } = useLingui();
     return (
-        <TagGroup
+        <ToggleButtonGroup
             aria-label={t`Filter`}
-            selectionMode="single"
             disallowEmptySelection
             selectedKeys={[value]}
             onSelectionChange={keys => {
@@ -187,11 +186,11 @@ function FilterChips({
             }}
         >
             {BANK_TRANSACTION_FILTERS.map(filter => (
-                <Tag key={filter} id={filter} shape="chip">
+                <ToggleButton key={filter} id={filter}>
                     {filterLabel(filter)}
-                </Tag>
+                </ToggleButton>
             ))}
-        </TagGroup>
+        </ToggleButtonGroup>
     );
 }
 

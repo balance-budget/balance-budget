@@ -16,7 +16,6 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import type { LoanProjection } from '../api/loans';
 import { useCurrencyCatalog, type CurrencyCatalog } from '../api/currencies';
 import { formatCalendarDate } from '../i18n/format';
-import { cx } from '../lib/cx';
 import { formatMoney, formatMoneyAxis } from '../lib/money';
 import { moneyAxis } from '../lib/chartAxis';
 import {
@@ -26,6 +25,8 @@ import {
 } from '../components/ChartTooltip';
 import { buildChartColorMap, chartColorByIndex } from '../lib/visualHints';
 import { buildChartRows, buildPaymentRows } from './loanDetail.state';
+import { ToggleButton, ToggleButtonGroup } from '../components/ui/ToggleButtonGroup';
+import { selectedKey } from '../components/ui/selection';
 
 type LoanChartProps = {
     projection: LoanProjection;
@@ -272,26 +273,19 @@ function SegmentedToggle({
     onChange: (m: ChartMode) => void;
 }) {
     const { t } = useLingui();
-    const item = (value: ChartMode, label: string) => (
-        <button
-            type="button"
-            onClick={() => {
-                onChange(value);
-            }}
-            className={cx(
-                'px-2.5 py-1 text-xs font-medium rounded-md transition-colors',
-                mode === value ? 'bg-bg-1 text-fg-1 shadow-sm' : 'text-fg-3 hover:text-fg-1',
-            )}
-            aria-pressed={mode === value}
-        >
-            {label}
-        </button>
-    );
     return (
-        <div className="inline-flex items-center gap-0.5 rounded-lg bg-surface-2 p-0.5">
-            {item('balance', t`Balance`)}
-            {item('payments', t`Payments`)}
-        </div>
+        <ToggleButtonGroup
+            aria-label={t`Chart`}
+            disallowEmptySelection
+            selectedKeys={[mode]}
+            onSelectionChange={keys => {
+                const next = selectedKey(keys);
+                if (next !== undefined) onChange(next as ChartMode);
+            }}
+        >
+            <ToggleButton id="balance">{t`Balance`}</ToggleButton>
+            <ToggleButton id="payments">{t`Payments`}</ToggleButton>
+        </ToggleButtonGroup>
     );
 }
 

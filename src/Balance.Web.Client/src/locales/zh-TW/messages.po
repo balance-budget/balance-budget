@@ -612,6 +612,9 @@ msgstr "已分類。"
 msgid "Categorizing…"
 msgstr "分類中…"
 
+msgid "Chart"
+msgstr "圖表"
+
 msgid "Choose a bank account"
 msgstr "選擇銀行帳戶"
 
@@ -1036,6 +1039,9 @@ msgstr "已儲存顯示偏好設定。"
 
 msgid "Distribution"
 msgstr "分佈"
+
+msgid "Distribution type"
+msgstr "分佈類型"
 
 msgid "Double-entry detail."
 msgstr "複式記帳明細。"

@@ -20,6 +20,8 @@ import { ErrorState } from './ErrorState';
 import { Panel, SectionHead } from './Panel';
 import { Breadcrumb, Breadcrumbs } from './ui/Breadcrumbs';
 import { Skeleton } from './Skeleton';
+import { ToggleButton, ToggleButtonGroup } from './ui/ToggleButtonGroup';
+import { selectedKey } from './ui/selection';
 
 type DistributionChartProps = {
     period: ReportPeriod;
@@ -57,25 +59,21 @@ export function DistributionChart({ period, currency }: DistributionChartProps) 
     };
 
     const toggle = (
-        <div className="flex items-center gap-[6px]">
+        <ToggleButtonGroup
+            aria-label={i18n._(msg`Distribution type`)}
+            disallowEmptySelection
+            selectedKeys={[type]}
+            onSelectionChange={keys => {
+                const next = selectedKey(keys);
+                if (next !== undefined) switchType(next as DistributionType);
+            }}
+        >
             {TYPES.map(t => (
-                <button
-                    key={t.token}
-                    type="button"
-                    onClick={() => {
-                        switchType(t.token);
-                    }}
-                    className={cx(
-                        'px-[10px] py-[5px] rounded-full text-xs font-medium select-none',
-                        t.token === type
-                            ? 'bg-brand-primary-soft text-brand-primary'
-                            : 'text-fg-3 hover:text-fg-1',
-                    )}
-                >
+                <ToggleButton key={t.token} id={t.token}>
                     {i18n._(t.label)}
-                </button>
+                </ToggleButton>
             ))}
-        </div>
+        </ToggleButtonGroup>
     );
 
     return (

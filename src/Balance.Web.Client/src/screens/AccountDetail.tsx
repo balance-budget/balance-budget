@@ -37,7 +37,6 @@ import { usePageHeader } from '../components/PageHeader';
 import { RegisterSummaryChart } from '../components/RegisterSummaryChart';
 import { Skeleton } from '../components/Skeleton';
 import { selectedKey } from '../components/ui/selection';
-import { Tag, TagGroup } from '../components/ui/TagGroup';
 import { useToast } from '../components/ui/Toast';
 import { accountAncestors, accountPathLabel } from '../lib/accountTree';
 import { disabledLineKeys, prunePageSelection, selectableLineIds } from './accountRegister.state';
@@ -52,6 +51,7 @@ import { LinkedBankAccountsSection } from './LinkedBankAccounts';
 import { EntityActions } from '../components/EntityActions';
 import { ButtonLink } from '../components/ui/Button';
 import { Button } from '../components/ui/Button';
+import { ToggleButton, ToggleButtonGroup } from '../components/ui/ToggleButtonGroup';
 
 const REGISTER_PAGE_SIZE = 50;
 
@@ -307,9 +307,8 @@ function RegisterFilterBar({
                 }}
                 fieldClassName="text-xs py-[5px]"
             />
-            <TagGroup
+            <ToggleButtonGroup
                 aria-label={t`Status filter`}
-                selectionMode="single"
                 disallowEmptySelection
                 selectedKeys={[filters.status === '' ? 'all' : filters.status]}
                 onSelectionChange={keys => {
@@ -321,15 +320,14 @@ function RegisterFilterBar({
                 }}
             >
                 {STATUS_FILTERS.map(status => (
-                    <Tag
+                    <ToggleButton
                         key={status === '' ? 'all' : status}
                         id={status === '' ? 'all' : status}
-                        shape="chip"
                     >
                         {statusLabel[status]}
-                    </Tag>
+                    </ToggleButton>
                 ))}
-            </TagGroup>
+            </ToggleButtonGroup>
         </div>
     );
 }

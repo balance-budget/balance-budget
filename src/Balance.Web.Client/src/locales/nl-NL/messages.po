@@ -612,6 +612,9 @@ msgstr "Gecategoriseerd."
 msgid "Categorizing…"
 msgstr "Categoriseren…"
 
+msgid "Chart"
+msgstr "Grafiek"
+
 msgid "Choose a bank account"
 msgstr "Kies een bankrekening"
 
@@ -1036,6 +1039,9 @@ msgstr "Weergavevoorkeuren opgeslagen."
 
 msgid "Distribution"
 msgstr "Verdeling"
+
+msgid "Distribution type"
+msgstr "Verdelingstype"
 
 msgid "Double-entry detail."
 msgstr "Detail van dubbel boekhouden."

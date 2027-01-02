@@ -31,6 +31,7 @@ import { formatCalendarDate } from '../i18n/format';
 import { DEFAULT_CURRENCY, formatMoney } from '../lib/money';
 import { JournalEntryTemplateForm } from './JournalEntryTemplateForm';
 import { OutlookProjectionChart } from '../components/OutlookProjectionChart';
+import { selectedKey } from '../components/ui/selection';
 
 const HORIZONS = [6, 12, 24] as const;
 
@@ -185,7 +186,7 @@ function ProjectionPanel({
                             disallowEmptySelection
                             selectedKeys={[String(horizon)]}
                             onSelectionChange={keys => {
-                                const next = [...keys][0];
+                                const next = selectedKey(keys);
                                 if (next !== undefined) onHorizon(Number(next));
                             }}
                         >
@@ -213,25 +214,21 @@ function ProjectionPanel({
                 />
             ) : (
                 <div className="flex flex-col gap-4">
-                    <div className="flex flex-wrap gap-2">
+                    <ToggleButtonGroup
+                        aria-label={t`Account`}
+                        disallowEmptySelection
+                        selectedKeys={selected ? [selected.accountId] : []}
+                        onSelectionChange={keys => {
+                            const next = selectedKey(keys);
+                            if (next !== undefined) onSelect(next as AccountId);
+                        }}
+                    >
                         {accounts.map(a => (
-                            <button
-                                key={a.accountId}
-                                type="button"
-                                onClick={() => {
-                                    onSelect(a.accountId);
-                                }}
-                                className={cx(
-                                    'px-3 py-1.5 rounded-lg text-sm font-medium transition-colors',
-                                    a.accountId === selected?.accountId
-                                        ? 'bg-brand-primary-soft text-brand-primary'
-                                        : 'text-fg-2 hover:bg-surface-2',
-                                )}
-                            >
+                            <ToggleButton key={a.accountId} id={a.accountId}>
                                 {pathLabel(a.accountId, a.accountName)}
-                            </button>
+                            </ToggleButton>
                         ))}
-                    </div>
+                    </ToggleButtonGroup>
 
                     {selected && <ProjectionDetail account={selected} />}
                 </div>
