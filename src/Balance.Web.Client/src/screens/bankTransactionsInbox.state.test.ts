@@ -1,33 +1,36 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { BankAccount } from '../api/bankAccounts';
-import type { BankTransaction, Suggestion } from '../api/bankTransactions';
+import type { AttachMatch, BankTransaction, Suggestion } from '../api/bankTransactions';
 import {
     asAccountId,
     asBankAccountId,
     asBankTransactionId,
     asCounterpartyId,
     asJournalEntryId,
+    asLoanId,
     type BankTransactionId,
     type CounterpartyId,
 } from '../lib/domain';
 import {
+    actionFor,
     applyBulkPatchToOverride,
-    attachableRows,
     buildRowRequest,
     findDeferredSiblings,
-    releaseDeferrals,
     collectNewCounterpartyNames,
     distinctRowCurrencies,
     emptyDraft,
     isPristine,
-    prefillFromSuggestion,
+    prefillFor,
     removeKeysFor,
+    rowSlot,
     rowStatus,
-    runAttachMatches,
     runSaveAll,
     setBulkDismissDrafts,
+    skipsBulkApply,
     suggestedAccountPatch,
+    withDeferredSiblings,
     type RowDraft,
+    type SaveAllOutcome,
     type SaveAllRow,
     type SaveAllAction,
 } from './bankTransactionsInbox.state';
@@ -90,6 +93,7 @@ describe('rowStatus', () => {
     it('returns ready when an existing counterparty and account are set', () => {
         expect(
             rowStatus({
+                ...emptyDraft(),
                 counterpartyMode: 'existing',
                 counterpartyId: cpA,
                 newCounterpartyName: '',
@@ -101,6 +105,7 @@ describe('rowStatus', () => {
     it('returns ready for a self-transfer (existing mode, null cp, account set)', () => {
         expect(
             rowStatus({
+                ...emptyDraft(),
                 counterpartyMode: 'existing',
                 counterpartyId: null,
                 newCounterpartyName: '',
@@ -112,6 +117,7 @@ describe('rowStatus', () => {
     it('returns ready for a new-counterparty row with an account', () => {
         expect(
             rowStatus({
+                ...emptyDraft(),
                 counterpartyMode: 'new',
                 counterpartyId: null,
                 newCounterpartyName: 'New Vendor',
@@ -123,6 +129,7 @@ describe('rowStatus', () => {
     it('returns invalid when the counterparty side is set but no account', () => {
         expect(
             rowStatus({
+                ...emptyDraft(),
                 counterpartyMode: 'existing',
                 counterpartyId: cpA,
                 newCounterpartyName: '',
@@ -134,43 +141,13 @@ describe('rowStatus', () => {
     it('returns invalid when an account is set but new-counterparty name is blank', () => {
         expect(
             rowStatus({
+                ...emptyDraft(),
                 counterpartyMode: 'new',
                 counterpartyId: null,
                 newCounterpartyName: '   ',
                 accountId: accGroceries,
             }),
         ).toBe('invalid');
-    });
-});
-
-describe('prefillFromSuggestion', () => {
-    it('fills the first Account and the Counterparty of a confident suggestion', () => {
-        expect(prefillFromSuggestion(bt({ suggestion: suggestion() }))).toEqual({
-            counterpartyMode: 'existing',
-            counterpartyId: cpB,
-            newCounterpartyName: '',
-            accountId: accGroceries,
-        });
-    });
-
-    it('leaves the row empty when the suggestion is not confident', () => {
-        expect(prefillFromSuggestion(bt({ suggestion: suggestion({ prefill: false }) }))).toEqual(
-            emptyDraft(),
-        );
-    });
-
-    it('leaves a row that already matches a journal entry empty, so Save cannot duplicate it', () => {
-        const row = bt({
-            suggestion: suggestion(),
-            matchingJournalEntry: {
-                id: asJournalEntryId('e0000001-0000-0000-0000-000000000000'),
-                date: '2026-05-20',
-                description: null,
-                otherAccountId: accSavings,
-                otherAccountName: 'Savings',
-            },
-        });
-        expect(prefillFromSuggestion(row)).toEqual(emptyDraft());
     });
 });
 
@@ -318,24 +295,25 @@ describe('findDeferredSiblings', () => {
         const deferred = findDeferredSiblings([outgoing, incoming, third], bankAccounts);
         expect([...deferred.keys()]).toEqual([incoming.id]);
     });
-});
 
-describe('releaseDeferrals', () => {
-    const generator = asBankTransactionId('bt000001-0000-0000-0000-000000000000');
-    const sibling = asBankTransactionId('bt000002-0000-0000-0000-000000000000');
-    const unrelated = asBankTransactionId('bt000003-0000-0000-0000-000000000000');
-    const deferredBy = new Map([[sibling, generator]]);
-
-    it('releases a deferral when its own row is touched', () => {
-        expect(releaseDeferrals(deferredBy, [sibling]).size).toBe(0);
+    it('attaches the later leg to the entry the earlier leg creates, after every other row', () => {
+        const other = bt({ id: asBankTransactionId('bt000003-0000-0000-0000-000000000000') });
+        const draft = { ...emptyDraft(), accountId: accSavings };
+        const rows: SaveAllRow[] = [incoming, outgoing, other].map(row => ({
+            id: row.id,
+            bt: row,
+            action: { kind: 'categorize', draft },
+        }));
+        const planned = withDeferredSiblings(rows, bankAccounts);
+        expect(planned.map(r => r.id)).toEqual([outgoing.id, other.id, incoming.id]);
+        expect(planned[2]?.action).toEqual({ kind: 'attachToCreated', generatorId: outgoing.id });
     });
 
-    it('releases a deferral when the row that would create the entry is touched', () => {
-        expect(releaseDeferrals(deferredBy, [generator]).size).toBe(0);
-    });
-
-    it('keeps deferrals that neither end of the pair is involved in', () => {
-        expect(releaseDeferrals(deferredBy, [unrelated])).toBe(deferredBy);
+    it('leaves a lone leg to categorize', () => {
+        const rows: SaveAllRow[] = [
+            { id: incoming.id, bt: incoming, action: { kind: 'categorize', draft: emptyDraft() } },
+        ];
+        expect(withDeferredSiblings(rows, bankAccounts)).toEqual(rows);
     });
 });
 
@@ -355,6 +333,7 @@ describe('buildRowRequest', () => {
     it('projects a ready row to a single-line categorize request with the inverse sign', () => {
         const row = bt({ money: { amount: -4200, currencyCode: 'EUR' } });
         const draft: RowDraft = {
+            ...emptyDraft(),
             counterpartyMode: 'existing',
             counterpartyId: cpA,
             newCounterpartyName: '',
@@ -372,6 +351,7 @@ describe('buildRowRequest', () => {
     it('uses a negative line amount for an incoming BT', () => {
         const row = bt({ money: { amount: 25_000, currencyCode: 'EUR' } });
         const draft: RowDraft = {
+            ...emptyDraft(),
             counterpartyMode: 'existing',
             counterpartyId: cpA,
             newCounterpartyName: '',
@@ -383,6 +363,7 @@ describe('buildRowRequest', () => {
 
     it('emits a null counterpartyId for a self-transfer', () => {
         const draft: RowDraft = {
+            ...emptyDraft(),
             counterpartyMode: 'existing',
             counterpartyId: null,
             newCounterpartyName: '',
@@ -394,6 +375,7 @@ describe('buildRowRequest', () => {
 
     it('rewrites a new-CP row to its preflight-created counterpartyId', () => {
         const draft: RowDraft = {
+            ...emptyDraft(),
             counterpartyMode: 'new',
             counterpartyId: null,
             newCounterpartyName: 'Acme Co',
@@ -407,6 +389,7 @@ describe('buildRowRequest', () => {
 
     it('returns null for a not-ready row', () => {
         const draft: RowDraft = {
+            ...emptyDraft(),
             counterpartyMode: 'existing',
             counterpartyId: cpA,
             newCounterpartyName: '',
@@ -417,10 +400,12 @@ describe('buildRowRequest', () => {
 });
 
 describe('runSaveAll', () => {
+    const entryId = asJournalEntryId('e0000001-0000-0000-0000-0000000000aa');
     function categorizeAction(draft: Partial<RowDraft> = {}): SaveAllAction {
         return {
             kind: 'categorize',
             draft: {
+                ...emptyDraft(),
                 counterpartyMode: 'existing',
                 counterpartyId: cpA,
                 newCounterpartyName: '',
@@ -468,6 +453,7 @@ describe('runSaveAll', () => {
             await Promise.resolve();
             order.push(id);
             inFlight -= 1;
+            return entryId;
         });
         const rows = [
             readyRow('bt000001-0000-0000-0000-000000000001'),
@@ -477,9 +463,10 @@ describe('runSaveAll', () => {
         const summary = await runSaveAll(rows, {
             createCounterparty: vi.fn(),
             categorize,
+            attach: vi.fn(),
             dismiss: vi.fn(),
         });
-        expect(summary).toEqual({ categorized: 3, dismissed: 0, failed: 0 });
+        expect(summary).toEqual({ categorized: 3, attached: 0, dismissed: 0, failed: 0 });
         expect(order).toEqual(rows.map(r => r.id));
         expect(maxInFlight).toBe(1);
     });
@@ -492,7 +479,7 @@ describe('runSaveAll', () => {
         });
         const categorize = vi.fn((id: BankTransactionId) => {
             events.push(`categorize:${id}`);
-            return Promise.resolve();
+            return Promise.resolve(entryId);
         });
         const rows = [
             readyRow('bt000001-0000-0000-0000-00000000000a', {
@@ -515,6 +502,7 @@ describe('runSaveAll', () => {
         const summary = await runSaveAll(rows, {
             createCounterparty,
             categorize,
+            attach: vi.fn(),
             dismiss: vi.fn(),
         });
 
@@ -534,7 +522,7 @@ describe('runSaveAll', () => {
         const categorize = vi.fn(() => {
             call += 1;
             if (call === 2) return Promise.reject(new Error('boom'));
-            return Promise.resolve();
+            return Promise.resolve(entryId);
         });
         const rows = [
             readyRow('bt000001-0000-0000-0000-000000000011'),
@@ -544,13 +532,14 @@ describe('runSaveAll', () => {
         const summary = await runSaveAll(rows, {
             createCounterparty: vi.fn(),
             categorize,
+            attach: vi.fn(),
             dismiss: vi.fn(),
             onRowResult: (id, outcome) =>
                 outcomes.push(
                     outcome.ok ? { id, ok: true } : { id, ok: false, error: outcome.error },
                 ),
         });
-        expect(summary).toEqual({ categorized: 2, dismissed: 0, failed: 1 });
+        expect(summary).toEqual({ categorized: 2, attached: 0, dismissed: 0, failed: 1 });
         expect(categorize).toHaveBeenCalledTimes(3);
         expect(outcomes).toEqual([
             { id: rows[0]?.id, ok: true },
@@ -564,7 +553,7 @@ describe('runSaveAll', () => {
             if (name === 'Bad') return Promise.reject(new Error('cp boom'));
             return Promise.resolve(cpB);
         });
-        const categorize = vi.fn(() => Promise.resolve());
+        const categorize = vi.fn(() => Promise.resolve(entryId));
         const rows = [
             readyRow('bt000001-0000-0000-0000-000000000021', {
                 counterpartyMode: 'new',
@@ -586,12 +575,13 @@ describe('runSaveAll', () => {
         const summary = await runSaveAll(rows, {
             createCounterparty,
             categorize,
+            attach: vi.fn(),
             dismiss: vi.fn(),
             onRowResult: (id, outcome) => {
                 if (!outcome.ok) failures.push({ id, error: outcome.error });
             },
         });
-        expect(summary).toEqual({ categorized: 1, dismissed: 0, failed: 2 });
+        expect(summary).toEqual({ categorized: 1, attached: 0, dismissed: 0, failed: 2 });
         expect(categorize).toHaveBeenCalledTimes(1);
         expect(failures.map(f => f.id)).toEqual([rows[0]?.id, rows[1]?.id]);
     });
@@ -604,7 +594,8 @@ describe('runSaveAll', () => {
         ];
         await runSaveAll(rows, {
             createCounterparty: vi.fn(),
-            categorize: vi.fn(() => Promise.resolve()),
+            categorize: vi.fn(() => Promise.resolve(entryId)),
+            attach: vi.fn(),
             dismiss: vi.fn(),
             onProgress: (done, total) => progress.push([done, total]),
         });
@@ -617,7 +608,7 @@ describe('runSaveAll', () => {
 
     it('routes dismiss-action rows to deps.dismiss with the row reason', async () => {
         const dismiss = vi.fn(() => Promise.resolve());
-        const categorize = vi.fn(() => Promise.resolve());
+        const categorize = vi.fn(() => Promise.resolve(entryId));
         const rows = [
             dismissRow('bt000001-0000-0000-0000-000000000041', 'fee correction'),
             dismissRow('bt000001-0000-0000-0000-000000000042', 'test transaction'),
@@ -625,9 +616,10 @@ describe('runSaveAll', () => {
         const summary = await runSaveAll(rows, {
             createCounterparty: vi.fn(),
             categorize,
+            attach: vi.fn(),
             dismiss,
         });
-        expect(summary).toEqual({ categorized: 0, dismissed: 2, failed: 0 });
+        expect(summary).toEqual({ categorized: 0, attached: 0, dismissed: 2, failed: 0 });
         expect(categorize).not.toHaveBeenCalled();
         expect(dismiss).toHaveBeenNthCalledWith(1, rows[0]?.id, 'fee correction');
         expect(dismiss).toHaveBeenNthCalledWith(2, rows[1]?.id, 'test transaction');
@@ -637,7 +629,7 @@ describe('runSaveAll', () => {
         const events: string[] = [];
         const categorize = vi.fn((id: BankTransactionId) => {
             events.push(`categorize:${id}`);
-            return Promise.resolve();
+            return Promise.resolve(entryId);
         });
         const dismiss = vi.fn((id: BankTransactionId, reason: string) => {
             events.push(`dismiss:${id}:${reason}`);
@@ -652,9 +644,10 @@ describe('runSaveAll', () => {
         const summary = await runSaveAll(rows, {
             createCounterparty: vi.fn(),
             categorize,
+            attach: vi.fn(),
             dismiss,
         });
-        expect(summary).toEqual({ categorized: 2, dismissed: 2, failed: 0 });
+        expect(summary).toEqual({ categorized: 2, attached: 0, dismissed: 2, failed: 0 });
         expect(events).toEqual([
             `categorize:${rows[0]?.id ?? ''}`,
             `dismiss:${rows[1]?.id ?? ''}:self-transfer sibling`,
@@ -678,13 +671,14 @@ describe('runSaveAll', () => {
         const summary = await runSaveAll(rows, {
             createCounterparty: vi.fn(),
             categorize: vi.fn(),
+            attach: vi.fn(),
             dismiss,
             onRowResult: (id, outcome) =>
                 outcomes.push(
                     outcome.ok ? { id, ok: true } : { id, ok: false, error: outcome.error },
                 ),
         });
-        expect(summary).toEqual({ categorized: 0, dismissed: 1, failed: 1 });
+        expect(summary).toEqual({ categorized: 0, attached: 0, dismissed: 1, failed: 1 });
         expect(dismiss).toHaveBeenCalledTimes(2);
         expect(outcomes).toEqual([
             { id: rows[0]?.id, ok: false, error: 'dismiss boom' },
@@ -701,6 +695,7 @@ describe('runSaveAll', () => {
         await runSaveAll(rows, {
             createCounterparty,
             categorize: vi.fn(),
+            attach: vi.fn(),
             dismiss: vi.fn(() => Promise.resolve()),
         });
         expect(createCounterparty).not.toHaveBeenCalled();
@@ -743,6 +738,7 @@ describe('applyBulkPatchToOverride', () => {
             accountId: accGroceries,
         });
         expect(out).toEqual({
+            attachTo: null,
             counterpartyMode: 'existing',
             counterpartyId: cpB,
             newCounterpartyName: '',
@@ -917,91 +913,205 @@ describe('bulk dismiss-draft mutual exclusion', () => {
     });
 });
 
-describe('attachableRows', () => {
-    it('keeps only rows with an Attach hint, paired with the hinted entry', () => {
-        const je = asJournalEntryId('e0000001-0000-0000-0000-000000000000');
-        const hinted = bt({
-            id: asBankTransactionId('bt000002-0000-0000-0000-000000000000'),
-            matchingJournalEntry: {
-                id: je,
-                date: '2026-05-20',
-                description: null,
-                otherAccountId: accSavings,
-                otherAccountName: 'Savings',
-            },
+const matchA: AttachMatch = {
+    id: asJournalEntryId('e0000001-0000-0000-0000-000000000001'),
+    date: '2026-05-20',
+    description: null,
+    otherAccountId: accSavings,
+    otherAccountName: 'Savings',
+};
+const matchB: AttachMatch = {
+    ...matchA,
+    id: asJournalEntryId('e0000001-0000-0000-0000-000000000002'),
+    date: '2026-05-22',
+};
+
+describe('prefillFor', () => {
+    it('pre-selects the Attach hint', () => {
+        expect(prefillFor(bt({ attachMatches: [matchA], suggestion: suggestion() }))).toEqual({
+            ...emptyDraft(),
+            attachTo: matchA,
         });
-        expect(attachableRows([bt(), hinted])).toEqual([{ id: hinted.id, journalEntryId: je }]);
+    });
+
+    it('leaves a row with several Attach matches empty, so the user picks one', () => {
+        expect(
+            prefillFor(bt({ attachMatches: [matchA, matchB], suggestion: suggestion() })),
+        ).toEqual(emptyDraft());
+    });
+
+    it('fills the first Account and the Counterparty of a confident suggestion', () => {
+        expect(prefillFor(bt({ suggestion: suggestion() }))).toEqual({
+            ...emptyDraft(),
+            counterpartyMode: 'existing',
+            counterpartyId: cpB,
+            newCounterpartyName: '',
+            accountId: accGroceries,
+        });
+    });
+
+    it('leaves the row empty when the suggestion is not confident', () => {
+        expect(prefillFor(bt({ suggestion: suggestion({ prefill: false }) }))).toEqual(
+            emptyDraft(),
+        );
     });
 });
 
-describe('runAttachMatches', () => {
-    const je = asJournalEntryId('e0000001-0000-0000-0000-000000000000');
-    const id1 = asBankTransactionId('bt000001-0000-0000-0000-000000000000');
-    const id2 = asBankTransactionId('bt000002-0000-0000-0000-000000000000');
-    const id3 = asBankTransactionId('bt000003-0000-0000-0000-000000000000');
+describe('rowSlot', () => {
+    const loanPaymentHint = {
+        loanId: asLoanId('10000000-0000-0000-0000-000000000000'),
+        loanName: 'Mortgage',
+    };
 
-    it('attaches sequentially in row order', async () => {
-        const order: string[] = [];
-        let inFlight = 0;
-        const attach = vi.fn(async (id: BankTransactionId) => {
-            inFlight += 1;
-            expect(inFlight).toBe(1);
-            await Promise.resolve();
-            order.push(id);
-            inFlight -= 1;
+    it('shows the attach slot for a row with Attach matches', () => {
+        expect(rowSlot(bt({ attachMatches: [matchA, matchB] }), emptyDraft(), false)).toBe(
+            'attach',
+        );
+    });
+
+    it('shows the pickers once the user opts out of several matches', () => {
+        const row = bt({ attachMatches: [matchA, matchB] });
+        expect(rowSlot(row, { ...emptyDraft(), createNew: true }, false)).toBe('categorize');
+    });
+
+    it('shows the attach slot for an entry picked with the wide picker', () => {
+        expect(rowSlot(bt(), { ...emptyDraft(), attachTo: matchA }, false)).toBe('attach');
+    });
+
+    it('ranks a deferred leg above a Loan payment hint', () => {
+        expect(rowSlot(bt({ loanPaymentHint }), emptyDraft(), true)).toBe('deferred');
+        expect(rowSlot(bt({ loanPaymentHint }), emptyDraft(), false)).toBe('loan');
+    });
+
+    it('shows the pickers otherwise', () => {
+        expect(rowSlot(bt(), emptyDraft(), false)).toBe('categorize');
+    });
+});
+
+describe('rowStatus with an entry to attach to', () => {
+    it('is ready', () => {
+        expect(rowStatus({ ...emptyDraft(), attachTo: matchA })).toBe('ready');
+    });
+});
+
+describe('skipsBulkApply', () => {
+    it('skips any row with Attach matches', () => {
+        expect(skipsBulkApply(bt({ attachMatches: [matchA] }))).toBe(true);
+        expect(skipsBulkApply(bt({ attachMatches: [matchA, matchB] }))).toBe(true);
+        expect(skipsBulkApply(bt())).toBe(false);
+    });
+});
+
+describe('applyBulkPatchToOverride with an entry to attach to', () => {
+    it('drops the entry: the user said what the row is', () => {
+        const out = applyBulkPatchToOverride(
+            { attachTo: matchA },
+            { counterparty: null, accountId: accGroceries },
+        );
+        expect(out.attachTo).toBeNull();
+    });
+});
+
+describe('actionFor', () => {
+    it('attaches when the draft names an entry', () => {
+        expect(actionFor({ ...emptyDraft(), attachTo: matchA })).toEqual({
+            kind: 'attach',
+            journalEntryId: matchA.id,
         });
-        const summary = await runAttachMatches(
-            [
-                { id: id1, journalEntryId: je },
-                { id: id2, journalEntryId: je },
-            ],
-            { attach },
-        );
-        expect(order).toEqual([id1, id2]);
-        expect(summary).toEqual({ attached: 2, failed: 0 });
     });
 
-    it('continues past a failed attach and reports the failure per row', async () => {
-        const results = new Map<BankTransactionId, unknown>();
-        const attach = vi.fn((id: BankTransactionId) =>
-            id === id2 ? Promise.reject(new Error('Already attached')) : Promise.resolve(),
-        );
-        const summary = await runAttachMatches(
+    it('categorizes otherwise', () => {
+        const draft = { ...emptyDraft(), accountId: accGroceries };
+        expect(actionFor(draft)).toEqual({ kind: 'categorize', draft });
+    });
+});
+
+describe('runSaveAll attach actions', () => {
+    const first = asBankTransactionId('bt000001-0000-0000-0000-000000000201');
+    const second = asBankTransactionId('bt000001-0000-0000-0000-000000000202');
+    const created = asJournalEntryId('e0000001-0000-0000-0000-0000000000cc');
+
+    it('attaches a deferred leg to the entry its sibling created in the same batch', async () => {
+        const attach = vi.fn(() => Promise.resolve());
+        const summary = await runSaveAll(
             [
-                { id: id1, journalEntryId: je },
-                { id: id2, journalEntryId: je },
-                { id: id3, journalEntryId: je },
+                {
+                    id: first,
+                    bt: bt({ id: first }),
+                    action: {
+                        kind: 'categorize',
+                        draft: { ...emptyDraft(), accountId: accSavings },
+                    },
+                },
+                {
+                    id: second,
+                    bt: bt({ id: second }),
+                    action: { kind: 'attachToCreated', generatorId: first },
+                },
             ],
             {
+                createCounterparty: vi.fn(),
+                categorize: vi.fn(() => Promise.resolve(created)),
                 attach,
-                onRowResult: (id, outcome) => {
-                    results.set(id, outcome);
-                },
+                dismiss: vi.fn(),
             },
         );
-        expect(summary).toEqual({ attached: 2, failed: 1 });
-        expect(results.get(id2)).toEqual({ ok: false, error: 'Already attached' });
-        expect(results.get(id3)).toEqual({ ok: true });
+        expect(summary).toEqual({ categorized: 1, attached: 1, dismissed: 0, failed: 0 });
+        expect(attach).toHaveBeenCalledWith(second, created);
     });
 
-    it('reports progress per row', async () => {
-        const seen: [number, number][] = [];
-        await runAttachMatches(
+    it('fails a deferred leg whose sibling did not save', async () => {
+        const attach = vi.fn(() => Promise.resolve());
+        const outcomes = new Map<BankTransactionId, SaveAllOutcome>();
+        const summary = await runSaveAll(
             [
-                { id: id1, journalEntryId: je },
-                { id: id2, journalEntryId: je },
+                {
+                    id: first,
+                    bt: bt({ id: first }),
+                    action: {
+                        kind: 'categorize',
+                        draft: { ...emptyDraft(), accountId: accSavings },
+                    },
+                },
+                {
+                    id: second,
+                    bt: bt({ id: second }),
+                    action: { kind: 'attachToCreated', generatorId: first },
+                },
             ],
             {
-                attach: () => Promise.resolve(),
-                onProgress: (done, total) => {
-                    seen.push([done, total]);
-                },
+                createCounterparty: vi.fn(),
+                categorize: vi.fn(() => Promise.reject(new Error('boom'))),
+                attach,
+                dismiss: vi.fn(),
+                onRowResult: (id, outcome) => outcomes.set(id, outcome),
             },
         );
-        expect(seen).toEqual([
-            [0, 2],
-            [1, 2],
-            [2, 2],
-        ]);
+        expect(summary).toEqual({ categorized: 0, attached: 0, dismissed: 0, failed: 2 });
+        expect(attach).not.toHaveBeenCalled();
+        expect(outcomes.get(second)).toEqual({ ok: false, error: "The other leg didn't save" });
+    });
+
+    it('attaches to the chosen entry and continues past a refused attach', async () => {
+        const attach = vi.fn((id: BankTransactionId) =>
+            id === first ? Promise.reject(new Error('Already attached')) : Promise.resolve(),
+        );
+        const summary = await runSaveAll(
+            [
+                {
+                    id: first,
+                    bt: bt({ id: first }),
+                    action: { kind: 'attach', journalEntryId: matchA.id },
+                },
+                {
+                    id: second,
+                    bt: bt({ id: second }),
+                    action: { kind: 'attach', journalEntryId: matchB.id },
+                },
+            ],
+            { createCounterparty: vi.fn(), categorize: vi.fn(), attach, dismiss: vi.fn() },
+        );
+        expect(summary).toEqual({ categorized: 0, attached: 1, dismissed: 0, failed: 1 });
+        expect(attach).toHaveBeenNthCalledWith(2, second, matchB.id);
     });
 });

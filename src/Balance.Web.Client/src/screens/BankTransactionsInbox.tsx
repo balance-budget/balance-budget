@@ -2,7 +2,7 @@ import { memo, useMemo, useState } from 'react';
 import type { MessageDescriptor } from '@lingui/core';
 import { msg, plural } from '@lingui/core/macro';
 import { Plural, Trans, useLingui } from '@lingui/react/macro';
-import { useAccountIndex, useAccounts } from '../api/accounts';
+import { useAccounts } from '../api/accounts';
 import {
     formatBankAccountIdentifier,
     formatBankAccountLabel,
@@ -10,19 +10,21 @@ import {
     type BankAccount,
 } from '../api/bankAccounts';
 import {
+    attachHintOf,
     BANK_TRANSACTION_FILTERS,
-    useAttachBankTransaction,
     useBankTransactionsPage,
     useDismissBankTransaction,
     useUndismissBankTransaction,
+    type AttachMatch,
     type BankTransaction,
     type BankTransactionFilter,
+    type LoanPaymentHint,
     type Suggestion,
 } from '../api/bankTransactions';
 import { useCounterparties } from '../api/counterparties';
 import { useCurrencyCatalog, type CurrencyCatalog } from '../api/currencies';
-import { AccountLabel } from '../components/AccountLabel';
 import { AccountSelect } from '../components/AccountSelect';
+import { AttachEntryPickerModal, AttachMatchLabel } from '../components/AttachEntryPicker';
 import { SuggestedAccountChips } from '../components/SuggestedAccountChips';
 import { CounterpartySelect } from '../components/CounterpartySelect';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -35,6 +37,7 @@ import { CollectionSelectionCheckbox } from '../components/ui/collectionSelectio
 import { GridList, GridListItem } from '../components/ui/GridList';
 import { Modal, ModalFooter } from '../components/ui/Modal';
 import { Checkbox } from '../components/ui/Checkbox';
+import { Select, SelectItem } from '../components/ui/Select';
 import { TooltipHint } from '../components/ui/Tooltip';
 import { TextField } from '../components/ui/TextField';
 import { SearchField } from '../components/ui/SearchField';
@@ -43,7 +46,6 @@ import { Pagination } from '../components/Pagination';
 import { Panel, SectionHead } from '../components/Panel';
 import { Skeleton } from '../components/Skeleton';
 import { useToast } from '../components/ui/Toast';
-import { accountPathText } from '../lib/accountTree';
 import { cx } from '../lib/cx';
 import { formatTableDate } from '../lib/dates';
 import { type AccountId } from '../lib/domain';
@@ -53,6 +55,7 @@ import { useDebouncedValue } from '../lib/useDebouncedValue';
 import {
     emptyDraft,
     isPristine,
+    rowSlot,
     rowStatus,
     suggestedAccountPatch,
     type RowDraft,
@@ -317,6 +320,7 @@ function ReadOnlyRow({
                     <ReferenceLine reference={bankTransaction.reference} />
                     <SourceBankAccountLine bankAccount={bankAccount} />
                     <StateChip bankTransaction={bankTransaction} />
+                    <ProposalLine bankTransaction={bankTransaction} />
                 </div>
                 <CounterpartyCell bankTransaction={bankTransaction} />
                 <AmountCell bankTransaction={bankTransaction} catalog={catalog} />
@@ -334,6 +338,7 @@ function ReadOnlyRow({
                 <SourceBankAccountLine bankAccount={bankAccount} />
                 <CounterpartyCell bankTransaction={bankTransaction} />
                 <StateChip bankTransaction={bankTransaction} />
+                <ProposalLine bankTransaction={bankTransaction} />
                 <div className="pt-1">
                     <ReadOnlyActions bankTransaction={bankTransaction} onDismiss={onDismiss} />
                 </div>
@@ -356,6 +361,43 @@ function StateChip({ bankTransaction }: { bankTransaction: BankTransaction }) {
             <span className="text-xs text-fg-3 tabular-nums truncate">
                 <Trans>Dismissed</Trans>
                 {reason ? ` · ${reason}` : ''}
+            </span>
+        );
+    }
+    return null;
+}
+
+/** The Inbox row's proposed exit as read-only text (ADR-0044). */
+function ProposalLine({ bankTransaction }: { bankTransaction: BankTransaction }) {
+    const matches = bankTransaction.attachMatches;
+    const hint = attachHintOf(bankTransaction);
+    if (hint !== null) {
+        return (
+            <span className="text-xs text-brand-primary inline-flex items-center gap-1 min-w-0">
+                <Icon name="link" size={11} strokeWidth={2} className="shrink-0" />
+                <span className="shrink-0">
+                    <Trans>Matches</Trans>
+                </span>
+                <AttachMatchLabel match={hint} />
+            </span>
+        );
+    }
+    if (matches.length > 1) {
+        return (
+            <span className="text-xs text-brand-primary inline-flex items-center gap-1">
+                <Icon name="link" size={11} strokeWidth={2} className="shrink-0" />
+                <Plural value={matches.length} one="Matches # entry" other="Matches # entries" />
+            </span>
+        );
+    }
+    if (bankTransaction.loanPaymentHint) {
+        const loanName = bankTransaction.loanPaymentHint.loanName;
+        return (
+            <span className="text-xs text-brand-primary inline-flex items-center gap-1 min-w-0">
+                <Icon name="landmark" size={11} strokeWidth={2} className="shrink-0" />
+                <span className="truncate">
+                    <Trans>Loan payment · {loanName}</Trans>
+                </span>
             </span>
         );
     }
@@ -581,13 +623,9 @@ function InboxEditorReady({
         deferredIds,
         bankAccountsById,
         dirtyCount,
-        selectionCount,
-        bulkDismissOpen,
-        setBulkDismissOpen,
-        attachableCount,
-        attachMatchesOpen,
-        setAttachMatchesOpen,
-        confirmAttachMatches,
+        dismissTargets,
+        openDismiss,
+        closeDismiss,
         discardOpen,
         setDiscardOpen,
         blocker,
@@ -595,7 +633,7 @@ function InboxEditorReady({
         resetRow,
         onSelectionChange,
         onToggleSelectAll,
-        applyBulkDismiss,
+        stageDismiss,
         discardAll,
     } = useInboxEditor({ bankTransactions, bankAccounts });
 
@@ -668,12 +706,11 @@ function InboxEditorReady({
                             dismissDraft={dismissDrafts.get(bt.id) ?? null}
                             error={rowErrors.get(bt.id) ?? null}
                             deferred={deferredIds.has(bt.id)}
-
                             catalog={catalog}
                             saving={saving}
                             onPatch={patchDraft}
                             onReset={resetRow}
-                            onDismiss={onDismiss}
+                            onDismiss={openDismiss}
                         />
                     )}
                 </GridList>
@@ -691,16 +728,11 @@ function InboxEditorReady({
             </div>
             <Pagination page={page} pageSize={PAGE_SIZE} totalCount={totalCount} />
 
-            {bulkDismissOpen && (
-                <BulkDismissDialog
-                    selectionCount={selectionCount}
-                    onClose={() => {
-                        setBulkDismissOpen(false);
-                    }}
-                    onConfirm={reason => {
-                        applyBulkDismiss(reason);
-                        setBulkDismissOpen(false);
-                    }}
+            {dismissTargets !== null && (
+                <StageDismissDialog
+                    count={dismissTargets.length}
+                    onClose={closeDismiss}
+                    onConfirm={stageDismiss}
                 />
             )}
 
@@ -721,20 +753,6 @@ function InboxEditorReady({
                 }
                 confirmLabel={t`Discard`}
                 variant="destructive"
-            />
-
-            <ConfirmDialog
-                open={attachMatchesOpen}
-                onClose={() => {
-                    setAttachMatchesOpen(false);
-                }}
-                onConfirm={() => {
-                    setAttachMatchesOpen(false);
-                    confirmAttachMatches();
-                }}
-                title={t`Attach matched rows?`}
-                message={t`${attachableCount.toString()} selected rows attach to the journal entry each one matches. You can detach a row afterwards.`}
-                confirmLabel={t`Attach`}
             />
 
             {blocker.status === 'blocked' && (
@@ -784,11 +802,10 @@ function ActionBar({
     onBulkCounterpartyChange,
     onBulkAccountIdChange,
     onApply,
-    attachableCount,
-    suggestedCount,
+    skippedCount,
+    prefilledCount,
     confirmCount,
-    onConfirmSuggestions,
-    onAttachMatches,
+    onConfirm,
     onBulkDismiss,
     onClearSelection,
     onSave,
@@ -797,13 +814,13 @@ function ActionBar({
     const { t } = useLingui();
     const showSelection = selectionCount > 0;
     const showSave = dirtyCount > 0 || saving;
-    const showSuggestions = suggestedCount > 0 && !saving;
+    const showPrefilled = prefilledCount > 0 && !saving;
 
     const mixedCurrency = selectedCurrencies.length > 1;
     const accountDisabled = saving || mixedCurrency;
     const canApply = !saving && (bulkCounterparty !== null || bulkAccountId !== null);
 
-    if (!showSelection && !showSave && !showSuggestions) return null;
+    if (!showSelection && !showSave && !showPrefilled) return null;
 
     return (
         <div className="hidden lg:block mb-3 rounded-lg bg-brand-primary-soft border border-brand-primary/30">
@@ -863,16 +880,6 @@ function ActionBar({
                         <Button variant="primary" onPress={onApply} isDisabled={!canApply}>
                             <Trans>Apply to {selectionCount.toString()} selected</Trans>
                         </Button>
-                        <TooltipHint
-                            hint={t`Attach the selected rows to the journal entry each one matches.`}
-                        >
-                            <Button
-                                onPress={onAttachMatches}
-                                isDisabled={saving || attachableCount === 0}
-                            >
-                                <Trans>Attach matches</Trans>
-                            </Button>
-                        </TooltipHint>
                         <Button variant="secondary" onPress={onBulkDismiss} isDisabled={saving}>
                             <Trans>Dismiss with reason…</Trans>
                         </Button>
@@ -888,30 +895,35 @@ function ActionBar({
                             </Trans>
                         </p>
                     )}
+                    {skippedCount > 0 && (
+                        <p className="mt-1 text-xs text-fg-3">
+                            <Plural
+                                value={skippedCount}
+                                one="# skipped: it matches an existing entry."
+                                other="# skipped: they match an existing entry."
+                            />
+                        </p>
+                    )}
                 </div>
             )}
-            {showSuggestions && (
+            {showPrefilled && (
                 <>
                     {showSelection && <div className="border-t border-border-soft" />}
                     <div className="flex items-center justify-between gap-3 px-3 py-2">
                         <span className="text-xs text-fg-2">
                             <Plural
-                                value={suggestedCount}
-                                one="# row filled in from your history"
-                                other="# rows filled in from your history"
+                                value={prefilledCount}
+                                one="# row filled in for you"
+                                other="# rows filled in for you"
                             />
                         </span>
-                        <Button onPress={onConfirmSuggestions} isDisabled={confirmCount === 0}>
-                            <Plural
-                                value={confirmCount}
-                                one="Confirm # suggestion"
-                                other="Confirm # suggestions"
-                            />
+                        <Button onPress={onConfirm} isDisabled={confirmCount === 0}>
+                            <Trans>Confirm {confirmCount.toString()}</Trans>
                         </Button>
                     </div>
                 </>
             )}
-            {(showSelection || showSuggestions) && showSave && (
+            {(showSelection || showPrefilled) && showSave && (
                 <div className="border-t border-border-soft" />
             )}
             {showSave && (
@@ -955,6 +967,9 @@ function ActionBar({
 
 const EMPTY_DRAFT = emptyDraft();
 
+const FIND_ANOTHER_ENTRY = '__find__';
+const CREATE_NEW_ENTRY = '__create__';
+
 /**
  * Memoized because every row holds two pickers whose option lists span all
  * accounts and counterparties: re-rendering the whole page on each edit makes
@@ -986,19 +1001,26 @@ const InboxRow = memo(function InboxRow({
     saving: boolean;
     onPatch: (id: BankTransaction['id'], patch: Partial<RowDraft>) => void;
     onReset: (id: BankTransaction['id']) => void;
-    onDismiss: (bt: BankTransaction) => void;
+    onDismiss: (ids: BankTransaction['id'][]) => void;
 }) {
+    const [pickerOpen, setPickerOpen] = useState(false);
     const draft = useMemo(() => ({ ...prefill, ...override }), [prefill, override]);
     const status = rowStatus(draft, deferred);
+    const slot = rowSlot(bankTransaction, draft, deferred);
     const willDismiss = dismissDraft !== null;
     const pristine = !willDismiss && (override === undefined || isPristine(draft, prefill));
     const patchRow = (patch: Partial<RowDraft>) => {
         onPatch(bankTransaction.id, patch);
     };
     const suggestion = bankTransaction.suggestion;
+    const matched = pristine && prefill.attachTo !== null;
     const suggested = pristine && prefill.accountId !== null && suggestion !== null;
     const candidates =
-        !suggested && !willDismiss && draft.accountId === null && suggestion !== null
+        slot === 'categorize' &&
+        !suggested &&
+        !willDismiss &&
+        draft.accountId === null &&
+        suggestion !== null
             ? suggestion.accounts
             : [];
 
@@ -1018,6 +1040,8 @@ const InboxRow = memo(function InboxRow({
                 </span>
                 {willDismiss ? (
                     <WillDismissIndicator />
+                ) : matched ? (
+                    <MatchedIndicator />
                 ) : suggested ? (
                     <SuggestedIndicator suggestion={suggestion} />
                 ) : (
@@ -1046,16 +1070,6 @@ const InboxRow = memo(function InboxRow({
                 )}
                 <ReferenceLine reference={bankTransaction.reference} />
                 <SourceBankAccountLine bankAccount={bankAccount} />
-                {bankTransaction.matchingJournalEntry && (
-                    <AttachHintBadge hint={bankTransaction.matchingJournalEntry} />
-                )}
-                {deferred && !bankTransaction.matchingJournalEntry && <DeferredSiblingBadge />}
-                {bankTransaction.loanPaymentHint && (
-                    <LoanPaymentHintBadge
-                        bankTransactionId={bankTransaction.id}
-                        hint={bankTransaction.loanPaymentHint}
-                    />
-                )}
                 {dismissDraft !== null && (
                     <span className="text-xs text-warning mt-1 truncate">
                         <Trans>Reason: {dismissDraft}</Trans>
@@ -1063,25 +1077,62 @@ const InboxRow = memo(function InboxRow({
                 )}
                 {error && <span className="text-xs text-danger mt-1">{error}</span>}
             </div>
-            <CounterpartyPicker draft={draft} onPatch={patchRow} disabled={saving || willDismiss} />
-            <div className="flex flex-col gap-1 min-w-0">
-                <AccountPicker
-                    draft={draft}
-                    currencyCode={bankTransaction.money.currencyCode}
-                    excludeAccountId={bankAccount?.accountId ?? null}
-                    onPatch={patchRow}
-                    disabled={saving || willDismiss}
-                />
-                {suggestion !== null && candidates.length > 0 && (
-                    <SuggestedAccountChips
-                        accountIds={candidates.map(c => c.accountId)}
-                        disabled={saving}
-                        onPick={accountId => {
-                            patchRow(suggestedAccountPatch(draft, suggestion, accountId));
+            {slot === 'attach' && (
+                <div className="col-span-2 min-w-0">
+                    <AttachSlot
+                        bankTransaction={bankTransaction}
+                        draft={draft}
+                        disabled={saving || willDismiss}
+                        onPatch={patchRow}
+                        onFindEntry={() => {
+                            setPickerOpen(true);
                         }}
                     />
-                )}
-            </div>
+                </div>
+            )}
+            {slot === 'deferred' && (
+                <div className="col-span-2 min-w-0 pt-2 text-xs text-fg-2 inline-flex items-center gap-1">
+                    <Icon name="link" size={12} strokeWidth={2} className="shrink-0" />
+                    <span className="truncate">
+                        <Trans>Attaches to the entry the other leg creates</Trans>
+                    </span>
+                </div>
+            )}
+            {slot === 'loan' && bankTransaction.loanPaymentHint && (
+                <div className="col-span-2 min-w-0">
+                    <LoanSlot
+                        bankTransactionId={bankTransaction.id}
+                        hint={bankTransaction.loanPaymentHint}
+                    />
+                </div>
+            )}
+            {slot === 'categorize' && (
+                <>
+                    <CounterpartyPicker
+                        draft={draft}
+                        onPatch={patchRow}
+                        disabled={saving || willDismiss}
+                    />
+                    <div className="flex flex-col gap-1 min-w-0">
+                        <AccountPicker
+                            draft={draft}
+                            currencyCode={bankTransaction.money.currencyCode}
+                            excludeAccountId={bankAccount?.accountId ?? null}
+                            onPatch={patchRow}
+                            disabled={saving || willDismiss}
+                        />
+                        {suggestion !== null && candidates.length > 0 && (
+                            <SuggestedAccountChips
+                                accountIds={candidates.map(c => c.accountId)}
+                                disabled={saving}
+                                onPick={accountId => {
+                                    patchRow(suggestedAccountPatch(draft, suggestion, accountId));
+                                }}
+                            />
+                        )}
+                    </div>
+                </>
+            )}
             <div className="pt-2">
                 <AmountCell bankTransaction={bankTransaction} catalog={catalog} />
             </div>
@@ -1089,14 +1140,147 @@ const InboxRow = memo(function InboxRow({
                 bankTransaction={bankTransaction}
                 pristine={pristine}
                 disabled={saving}
+                canFindEntry={slot !== 'attach'}
+                onFindEntry={() => {
+                    setPickerOpen(true);
+                }}
                 onReset={() => {
                     onReset(bankTransaction.id);
                 }}
-                onDismiss={onDismiss}
+                onDismiss={() => {
+                    onDismiss([bankTransaction.id]);
+                }}
             />
+            {pickerOpen && (
+                <AttachEntryPickerModal
+                    bankTransactionId={bankTransaction.id}
+                    currencyCode={bankTransaction.money.currencyCode}
+                    catalog={catalog}
+                    onClose={() => {
+                        setPickerOpen(false);
+                    }}
+                    onPick={entry => {
+                        setPickerOpen(false);
+                        patchRow({ attachTo: toAttachMatch(entry), createNew: false });
+                    }}
+                />
+            )}
         </GridListItem>
     );
 });
+
+function toAttachMatch(entry: AttachMatch): AttachMatch {
+    return {
+        id: entry.id,
+        date: entry.date,
+        description: entry.description,
+        otherAccountId: entry.otherAccountId,
+        otherAccountName: entry.otherAccountName,
+    };
+}
+
+/** The row exits via Attach: the entry to attach to, picked from the row's Attach matches or
+ *  found with the wide picker (ADR-0044). */
+function AttachSlot({
+    bankTransaction,
+    draft,
+    disabled,
+    onPatch,
+    onFindEntry,
+}: {
+    bankTransaction: BankTransaction;
+    draft: RowDraft;
+    disabled: boolean;
+    onPatch: (patch: Partial<RowDraft>) => void;
+    onFindEntry: () => void;
+}) {
+    const { t } = useLingui();
+    const matches = bankTransaction.attachMatches;
+    const chosen = draft.attachTo;
+    const options =
+        chosen !== null && !matches.some(m => m.id === chosen.id) ? [chosen, ...matches] : matches;
+    // The server refuses to categorize a row with an Attach hint (ADR-0041).
+    const canCreateNew = attachHintOf(bankTransaction) === null;
+
+    return (
+        <Select
+            aria-label={t`Attach to`}
+            placeholder={plural(matches.length, {
+                one: 'Attach to…',
+                other: 'Attach to one of # entries…',
+            })}
+            value={chosen?.id ?? null}
+            onChange={key => {
+                if (key === FIND_ANOTHER_ENTRY) {
+                    onFindEntry();
+                } else if (key === CREATE_NEW_ENTRY) {
+                    onPatch({ attachTo: null, createNew: true });
+                } else {
+                    const picked = options.find(o => o.id === key);
+                    if (picked) onPatch({ attachTo: picked, createNew: false });
+                }
+            }}
+            isDisabled={disabled}
+        >
+            {options.map(match => (
+                <SelectItem
+                    key={match.id}
+                    id={match.id}
+                    textValue={`${formatTableDate(match.date)} ${match.otherAccountName}`}
+                >
+                    <Icon name="link" size={12} strokeWidth={2} className="shrink-0" />
+                    <AttachMatchLabel match={match} />
+                    {match.description && (
+                        <span className="text-xs text-fg-3 truncate">{match.description}</span>
+                    )}
+                </SelectItem>
+            ))}
+            <SelectItem id={FIND_ANOTHER_ENTRY} textValue={t`Find another entry…`}>
+                <Icon name="search" size={12} strokeWidth={2} className="shrink-0" />
+                <Trans>Find another entry…</Trans>
+            </SelectItem>
+            {canCreateNew && (
+                <SelectItem id={CREATE_NEW_ENTRY} textValue={t`Create new entry instead`}>
+                    <Icon name="plus" size={12} strokeWidth={2} className="shrink-0" />
+                    <Trans>Create new entry instead</Trans>
+                </SelectItem>
+            )}
+        </Select>
+    );
+}
+
+/** Loan payment hint (ADR-0025): the split is reviewed in the loan-aware categorize mode. */
+function LoanSlot({
+    bankTransactionId,
+    hint,
+}: {
+    bankTransactionId: BankTransaction['id'];
+    hint: LoanPaymentHint;
+}) {
+    return (
+        <div className="flex items-center justify-between gap-2 pt-1.5 text-xs">
+            <span className="text-fg-2 inline-flex items-center gap-1 min-w-0">
+                <Icon name="landmark" size={12} strokeWidth={2} className="shrink-0" />
+                <span className="truncate">
+                    <Trans>Loan payment · {hint.loanName}</Trans>
+                </span>
+            </span>
+            <AriaLink
+                href={{
+                    to: '/bank-transactions/$id/categorize',
+                    params: { id: bankTransactionId },
+                    search: { loan: hint.loanId },
+                }}
+                className={cx(
+                    IN_ROW_FOCUS,
+                    'shrink-0 px-2 py-1 rounded-lg text-brand-primary cursor-pointer hover:bg-brand-primary-soft',
+                )}
+            >
+                <Trans>Review</Trans>
+            </AriaLink>
+        </div>
+    );
+}
 
 function StatusIndicator({ status }: { status: RowStatus }) {
     if (status === 'ready') {
@@ -1147,64 +1331,16 @@ function SuggestedIndicator({ suggestion }: { suggestion: Suggestion }) {
     );
 }
 
-/** The other leg of this self-transfer is in the same batch and will create
- *  the entry; this row attaches to it afterwards. */
-function DeferredSiblingBadge() {
-    return (
-        <span className="text-xs text-fg-3 mt-1 inline-flex items-center gap-1 min-w-0">
-            <Icon name="link" size={11} strokeWidth={2} className="shrink-0" />
-            <Trans>Other leg selected · attach this row after saving</Trans>
-        </span>
-    );
-}
-
-function AttachHintBadge({ hint }: { hint: NonNullable<BankTransaction['matchingJournalEntry']> }) {
+/** The row's Attach hint arrived pre-selected (ADR-0044) and waits for Confirm. */
+function MatchedIndicator() {
     const { t } = useLingui();
     return (
         <span
-            className="text-xs text-brand-primary mt-1 inline-flex items-center gap-1 min-w-0"
-            title={t`Auto-matched to journal entry on ${formatTableDate(hint.date)}`}
+            className="text-xs text-brand-primary tabular-nums inline-flex items-center gap-1"
+            title={t`Matches an existing journal entry`}
         >
-            <Icon name="link" size={11} strokeWidth={2} className="shrink-0" />
-            <span className="shrink-0">
-                <Trans>Matches journal entry ·</Trans>
-            </span>
-            {/* The badge already leads with a link icon; a second glyph would crowd it. */}
-            <AccountLabel
-                accountId={hint.otherAccountId}
-                fallbackName={hint.otherAccountName}
-                glyph="none"
-            />
+            <Icon name="link" size={11} strokeWidth={2} /> <Trans>matched</Trans>
         </span>
-    );
-}
-
-/** Loan-payment hint (ADR-0025): one click into the loan-aware categorize mode. */
-function LoanPaymentHintBadge({
-    bankTransactionId,
-    hint,
-}: {
-    bankTransactionId: BankTransaction['id'];
-    hint: NonNullable<BankTransaction['loanPaymentHint']>;
-}) {
-    const { t } = useLingui();
-    return (
-        <TooltipHint hint={t`Looks like a payment on ${hint.loanName}`}>
-            <AriaLink
-                href={{
-                    to: '/bank-transactions/$id/categorize',
-                    params: { id: bankTransactionId },
-                    search: { loan: hint.loanId },
-                }}
-                className={cx(
-                    IN_ROW_FOCUS,
-                    'text-xs text-brand-primary mt-1 truncate inline-flex items-center gap-1 rounded-sm cursor-pointer hover:underline',
-                )}
-            >
-                <Icon name="landmark" size={11} strokeWidth={2} />
-                <Trans>Loan payment · {hint.loanName}</Trans>
-            </AriaLink>
-        </TooltipHint>
     );
 }
 
@@ -1293,57 +1429,38 @@ function InboxRowActions({
     bankTransaction,
     pristine,
     disabled,
+    canFindEntry,
+    onFindEntry,
     onReset,
     onDismiss,
 }: {
     bankTransaction: BankTransaction;
     pristine: boolean;
     disabled: boolean;
+    canFindEntry: boolean;
+    onFindEntry: () => void;
     onReset: () => void;
-    onDismiss: (bt: BankTransaction) => void;
+    onDismiss: () => void;
 }) {
     const { t } = useLingui();
-    const attach = useAttachBankTransaction();
-    const toast = useToast();
-    const hint = bankTransaction.matchingJournalEntry;
-    const byId = useAccountIndex();
-    const hintPath = hint ? accountPathText(byId, hint.otherAccountId, hint.otherAccountName) : '';
-
-    async function onAttachClick() {
-        if (!hint) return;
-        try {
-            await attach.mutateAsync({
-                id: bankTransaction.id,
-                journalEntryId: hint.id,
-            });
-            toast.success(t`Attached to ${hintPath}.`);
-        } catch (err) {
-            if (err instanceof Error) {
-                toast.error(err.message);
-            }
-        }
-    }
 
     // React Aria controls, not native ones: a native button or anchor only keeps a
     // press out of the row's selection when the press lands on the element itself,
     // not on its icon.
     return (
         <div className="flex items-center justify-end gap-1 pt-1">
-            {hint && (
-                <TooltipHint
-                    hint={t`Attach to journal entry on ${formatTableDate(hint.date)} (${hintPath})`}
-                >
+            {canFindEntry && (
+                <TooltipHint hint={t`Attach to an existing entry`}>
                     <AriaButton
-                        onPress={() => void onAttachClick()}
-                        isDisabled={disabled || attach.isPending}
-                        aria-label={t`Attach to ${hintPath}`}
+                        onPress={onFindEntry}
+                        isDisabled={disabled}
+                        aria-label={t`Attach to an existing entry`}
                         className={cx(
                             IN_ROW_FOCUS,
-                            'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-brand-primary cursor-pointer hover:bg-brand-primary-soft disabled:opacity-60 disabled:cursor-default',
+                            'inline-flex items-center justify-center p-1 rounded-lg text-fg-3 cursor-pointer hover:text-fg-1 hover:bg-surface-2 disabled:opacity-40 disabled:cursor-default',
                         )}
                     >
                         <Icon name="link" size={14} strokeWidth={2} />
-                        <Trans>Attach</Trans>
                     </AriaButton>
                 </TooltipHint>
             )}
@@ -1377,9 +1494,7 @@ function InboxRowActions({
             </TooltipHint>
             <TooltipHint hint={t`Dismiss this row`}>
                 <AriaButton
-                    onPress={() => {
-                        onDismiss(bankTransaction);
-                    }}
+                    onPress={onDismiss}
                     isDisabled={disabled}
                     aria-label={t`Dismiss`}
                     className={cx(
@@ -1492,12 +1607,12 @@ function DismissDialog({
     );
 }
 
-function BulkDismissDialog({
-    selectionCount,
+function StageDismissDialog({
+    count,
     onClose,
     onConfirm,
 }: {
-    selectionCount: number;
+    count: number;
     onClose: () => void;
     onConfirm: (reason: string) => void;
 }) {
@@ -1515,7 +1630,7 @@ function BulkDismissDialog({
         <Modal
             open
             onClose={onClose}
-            title={t`Dismiss ${plural(selectionCount, {
+            title={t`Dismiss ${plural(count, {
                 one: '# bank transaction',
                 other: '# bank transactions',
             })}`}
@@ -1544,7 +1659,7 @@ function BulkDismissDialog({
                         <Trans>Cancel</Trans>
                     </Button>
                     <Button variant="primary" type="submit" isDisabled={!canSubmit}>
-                        <Plural value={selectionCount} one="Dismiss # row" other="Dismiss # rows" />
+                        <Plural value={count} one="Dismiss # row" other="Dismiss # rows" />
                     </Button>
                 </ModalFooter>
             </Form>

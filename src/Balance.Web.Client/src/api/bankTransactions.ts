@@ -26,7 +26,7 @@ type WireBankTransactionMetadataEntry = components['schemas']['BankTransactionMe
 type WireCategorizeRequest = components['schemas']['CategorizeBankTransactionRequest'];
 type WireJournalEntry = components['schemas']['JournalEntryOutput'];
 type WireJournalEntryDetail = components['schemas']['JournalEntryDetailOutput'];
-type WireAttachHint = components['schemas']['AttachHintOutput'];
+type WireAttachMatch = components['schemas']['AttachMatchOutput'];
 type WireAttachCandidate = components['schemas']['AttachCandidateOutput'];
 type WireCounterSideBankAccount = components['schemas']['CounterSideBankAccountOutput'];
 type WireSuggestion = components['schemas']['SuggestionOutput'];
@@ -59,7 +59,9 @@ export type BankTransaction = {
     journalEntryId: JournalEntryId | null;
     dismissedAt: string | null;
     dismissedReason: string | null;
-    matchingJournalEntry: AttachHint | null;
+    /** Entries the Attach predicate accepts, nearest date first (ADR-0044). Empty outside
+     *  the Inbox. */
+    attachMatches: AttachMatch[];
     loanPaymentHint: LoanPaymentHint | null;
     counterSideBankAccount: CounterSideBankAccount | null;
     suggestion: Suggestion | null;
@@ -88,13 +90,20 @@ export type CounterSideBankAccount = {
     counterpartyId: CounterpartyId | null;
 };
 
-export type AttachHint = {
+/** A journal entry the row can attach to: an Attach match, or an entry picked from the
+ *  wide JE-picker. */
+export type AttachMatch = {
     id: JournalEntryId;
     date: string;
     description: string | null;
     otherAccountId: AccountId;
     otherAccountName: string;
 };
+
+/** The Attach hint: the row's sole Attach match, or null with zero or several. */
+export function attachHintOf(bt: Pick<BankTransaction, 'attachMatches'>): AttachMatch | null {
+    return bt.attachMatches.length === 1 ? (bt.attachMatches[0] ?? null) : null;
+}
 
 /** Inbox hint that a row looks like a Loan payment from a known lender (ADR-0025). */
 export type LoanPaymentHint = {
@@ -150,9 +159,7 @@ function toBankTransaction(wire: WireBankTransaction): BankTransaction {
         journalEntryId: wire.journalEntryId ? asJournalEntryId(wire.journalEntryId) : null,
         dismissedAt: wire.dismissedAt,
         dismissedReason: wire.dismissedReason,
-        matchingJournalEntry: wire.matchingJournalEntry
-            ? toAttachHint(wire.matchingJournalEntry)
-            : null,
+        attachMatches: (wire.attachMatches ?? []).map(toAttachMatch),
         loanPaymentHint: wire.loanPaymentHint
             ? {
                   loanId: asLoanId(wire.loanPaymentHint.loanId),
@@ -188,7 +195,7 @@ function toCounterSideBankAccount(wire: WireCounterSideBankAccount): CounterSide
     };
 }
 
-function toAttachHint(wire: WireAttachHint): AttachHint {
+function toAttachMatch(wire: WireAttachMatch): AttachMatch {
     return {
         id: asJournalEntryId(wire.id),
         date: wire.date,

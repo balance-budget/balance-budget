@@ -84,7 +84,7 @@ export function aBankTransaction(overrides: BankTransactionOverrides = {}): Bank
         journalEntryId: null,
         dismissedAt: null,
         dismissedReason: null,
-        matchingJournalEntry: null,
+        attachMatches: [],
         loanPaymentHint: null,
         counterSideBankAccount: null,
         suggestion: null,

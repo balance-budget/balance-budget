@@ -52,14 +52,30 @@ msgstr "{0, plural, one {# bank account} other {# bank accounts}}"
 msgid "{0, plural, one {# part} other {# parts}}"
 msgstr "{0, plural, one {# part} other {# parts}}"
 
+#. placeholder {0}: matches.length
+msgid "{0, plural, one {Attach to…} other {Attach to one of # entries…}}"
+msgstr "{0, plural, one {Attach to…} other {Attach to one of # entries…}}"
+
 #. placeholder {0}: suggestion.support
 msgid "{0, plural, one {Based on # similar entry} other {Based on # similar entries}}"
 msgstr "{0, plural, one {Based on # similar entry} other {Based on # similar entries}}"
+
+#. placeholder {0}: matches.length
+msgid "{0, plural, one {Matches # entry} other {Matches # entries}}"
+msgstr "{0, plural, one {Matches # entry} other {Matches # entries}}"
+
+#. placeholder {0}: matches.length
+msgid "{0, plural, one {Show the matching entry} other {Show the # matching entries}}"
+msgstr "{0, plural, one {Show the matching entry} other {Show the # matching entries}}"
 
 #. placeholder {0}: feedback.skipped
 #. placeholder {0}: outcome.skippedAsDuplicate
 msgid "{0, plural, one {skipped # duplicate} other {skipped # duplicates}}"
 msgstr "{0, plural, one {skipped # duplicate} other {skipped # duplicates}}"
+
+#. placeholder {0}: matches.length
+msgid "{0, plural, one {This row matches an existing journal entry.} other {This row matches # existing journal entries. Pick the one it belongs to.}}"
+msgstr "{0, plural, one {This row matches an existing journal entry.} other {This row matches # existing journal entries. Pick the one it belongs to.}}"
 
 #. placeholder {0}: part.label
 msgid "{0} - interest"
@@ -86,16 +102,23 @@ msgstr "{0} · interest on {1}"
 
 #. placeholder {0}: summary.attached.toString()
 #. placeholder {1}: summary.failed.toString()
-msgid "{0} attached, {1} failed."
-msgstr "{0} attached, {1} failed."
+#~ msgid "{0} attached, {1} failed."
+#~ msgstr "{0} attached, {1} failed."
+
+#. placeholder {0}: summary.categorized.toString()
+#. placeholder {1}: summary.attached.toString()
+#. placeholder {2}: summary.dismissed.toString()
+#. placeholder {3}: summary.failed.toString()
+msgid "{0} categorized, {1} attached, {2} dismissed, {3} failed."
+msgstr "{0} categorized, {1} attached, {2} dismissed, {3} failed."
 
 #. placeholder {0}: summary.categorized.toString()
 #. placeholder {1}: summary.dismissed.toString()
 #. placeholder {2}: summary.failed.toString()
-msgid "{0} categorized, {1} dismissed, {2} failed."
-msgstr "{0} categorized, {1} dismissed, {2} failed."
+#~ msgid "{0} categorized, {1} dismissed, {2} failed."
+#~ msgstr "{0} categorized, {1} dismissed, {2} failed."
 
-#. placeholder {0}: summary.categorized.toString()
+#. placeholder {0}: confirmed.toString()
 #. placeholder {1}: summary.failed.toString()
 msgid "{0} confirmed, {1} failed."
 msgstr "{0} confirmed, {1} failed."
@@ -134,8 +157,8 @@ msgid "{0} selected"
 msgstr "{0} selected"
 
 #. placeholder {0}: attachableCount.toString()
-msgid "{0} selected rows attach to the journal entry each one matches. You can detach a row afterwards."
-msgstr "{0} selected rows attach to the journal entry each one matches. You can detach a row afterwards."
+#~ msgid "{0} selected rows attach to the journal entry each one matches. You can detach a row afterwards."
+#~ msgstr "{0} selected rows attach to the journal entry each one matches. You can detach a row afterwards."
 
 #. placeholder {0}: pending.toString()
 #~ msgid "{0} still loading"
@@ -151,18 +174,21 @@ msgstr "{0} unsaved · {1} ready"
 #~ msgstr "{0} wait for the other leg to save"
 
 #. placeholder {0}: waiting.toString()
-msgid "{0} wait for the other leg to save."
-msgstr "{0} wait for the other leg to save."
+#~ msgid "{0} wait for the other leg to save."
+#~ msgstr "{0} wait for the other leg to save."
 
 #. placeholder {0}: Math.abs(percent)
 msgid "{0}% vs Last month"
 msgstr "{0}% vs Last month"
 
-msgid "{confirmCount, plural, one {Confirm # suggestion} other {Confirm # suggestions}}"
-msgstr "{confirmCount, plural, one {Confirm # suggestion} other {Confirm # suggestions}}"
+#~ msgid "{confirmCount, plural, one {Confirm # suggestion} other {Confirm # suggestions}}"
+#~ msgstr "{confirmCount, plural, one {Confirm # suggestion} other {Confirm # suggestions}}"
 
 msgid "{count, plural, one {# line selected} other {# lines selected}}"
 msgstr "{count, plural, one {# line selected} other {# lines selected}}"
+
+msgid "{count, plural, one {Dismiss # row} other {Dismiss # rows}}"
+msgstr "{count, plural, one {Dismiss # row} other {Dismiss # rows}}"
 
 msgid "{from}–{to} of {totalCount}"
 msgstr "{from}–{to} of {totalCount}"
@@ -182,6 +208,9 @@ msgstr "{label} (projected)"
 msgid "{pending} (new)"
 msgstr "{pending} (new)"
 
+msgid "{prefilledCount, plural, one {# row filled in for you} other {# rows filled in for you}}"
+msgstr "{prefilledCount, plural, one {# row filled in for you} other {# rows filled in for you}}"
+
 #. placeholder {0}: formatTableDate(fixedUntil)
 msgid "{rate} · fixed until {0}"
 msgstr "{rate} · fixed until {0}"
@@ -192,11 +221,14 @@ msgstr "{readyCount, plural, one {Save # row} other {Save # rows}}"
 msgid "{scale, plural, one {At most # decimal place} other {At most # decimal places}}"
 msgstr "{scale, plural, one {At most # decimal place} other {At most # decimal places}}"
 
-msgid "{selectionCount, plural, one {Dismiss # row} other {Dismiss # rows}}"
-msgstr "{selectionCount, plural, one {Dismiss # row} other {Dismiss # rows}}"
+#~ msgid "{selectionCount, plural, one {Dismiss # row} other {Dismiss # rows}}"
+#~ msgstr "{selectionCount, plural, one {Dismiss # row} other {Dismiss # rows}}"
 
-msgid "{suggestedCount, plural, one {# row filled in from your history} other {# rows filled in from your history}}"
-msgstr "{suggestedCount, plural, one {# row filled in from your history} other {# rows filled in from your history}}"
+msgid "{skippedCount, plural, one {# skipped: it matches an existing entry.} other {# skipped: they match an existing entry.}}"
+msgstr "{skippedCount, plural, one {# skipped: it matches an existing entry.} other {# skipped: they match an existing entry.}}"
+
+#~ msgid "{suggestedCount, plural, one {# row filled in from your history} other {# rows filled in from your history}}"
+#~ msgstr "{suggestedCount, plural, one {# row filled in from your history} other {# rows filled in from your history}}"
 
 msgid "/mo"
 msgstr "/mo"
@@ -452,26 +484,32 @@ msgstr "At most 200 characters"
 msgid "Attach"
 msgstr "Attach"
 
-msgid "Attach matched rows?"
-msgstr "Attach matched rows?"
+#~ msgid "Attach matched rows?"
+#~ msgstr "Attach matched rows?"
 
-msgid "Attach matches"
-msgstr "Attach matches"
+#~ msgid "Attach matches"
+#~ msgstr "Attach matches"
 
-msgid "Attach the selected rows to the journal entry each one matches."
-msgstr "Attach the selected rows to the journal entry each one matches."
+#~ msgid "Attach the selected rows to the journal entry each one matches."
+#~ msgstr "Attach the selected rows to the journal entry each one matches."
+
+msgid "Attach to"
+msgstr "Attach to"
 
 #. placeholder {0}: hint.otherAccountName
 #~ msgid "Attach to {0}"
 #~ msgstr "Attach to {0}"
 
-msgid "Attach to {hintPath}"
-msgstr "Attach to {hintPath}"
+#~ msgid "Attach to {hintPath}"
+#~ msgstr "Attach to {hintPath}"
+
+msgid "Attach to an existing entry"
+msgstr "Attach to an existing entry"
 
 #. placeholder {0}: formatTableDate(hint.date)
 #. placeholder {1}: hint.otherAccountName
-msgid "Attach to journal entry on {0} · {1}"
-msgstr "Attach to journal entry on {0} · {1}"
+#~ msgid "Attach to journal entry on {0} · {1}"
+#~ msgstr "Attach to journal entry on {0} · {1}"
 
 #. placeholder {0}: hint.date
 #. placeholder {1}: hint.otherAccountName
@@ -479,25 +517,28 @@ msgstr "Attach to journal entry on {0} · {1}"
 #~ msgstr "Attach to journal entry on {0} ({1})"
 
 #. placeholder {0}: formatTableDate(hint.date)
-msgid "Attach to journal entry on {0} ({hintPath})"
-msgstr "Attach to journal entry on {0} ({hintPath})"
+#~ msgid "Attach to journal entry on {0} ({hintPath})"
+#~ msgstr "Attach to journal entry on {0} ({hintPath})"
 
 #. placeholder {0}: hint.otherAccountName
 #~ msgid "Attached to {0}."
 #~ msgstr "Attached to {0}."
 
-msgid "Attached to {hintPath}."
-msgstr "Attached to {hintPath}."
+#~ msgid "Attached to {hintPath}."
+#~ msgstr "Attached to {hintPath}."
 
 msgid "Attached."
 msgstr "Attached."
+
+msgid "Attaches to the entry the other leg creates"
+msgstr "Attaches to the entry the other leg creates"
 
 msgid "Auto (match system)"
 msgstr "Auto (match system)"
 
 #. placeholder {0}: formatTableDate(hint.date)
-msgid "Auto-matched to journal entry on {0}"
-msgstr "Auto-matched to journal entry on {0}"
+#~ msgid "Auto-matched to journal entry on {0}"
+#~ msgstr "Auto-matched to journal entry on {0}"
 
 #~ msgid "Back to inbox"
 #~ msgstr "Back to inbox"
@@ -604,6 +645,10 @@ msgstr "Categorize"
 msgid "Categorize an inbox row to see it here."
 msgstr "Categorize an inbox row to see it here."
 
+#. placeholder {0}: bt.loanPaymentHint.loanName
+msgid "Categorize as loan payment · {0}"
+msgstr "Categorize as loan payment · {0}"
+
 msgid "Categorize bank transaction"
 msgstr "Categorize bank transaction"
 
@@ -669,6 +714,10 @@ msgstr "Computing the proposal…"
 
 msgid "Confirm"
 msgstr "Confirm"
+
+#. placeholder {0}: confirmCount.toString()
+msgid "Confirm {0}"
+msgstr "Confirm {0}"
 
 msgid "Construction deposit"
 msgstr "Construction deposit"
@@ -829,6 +878,9 @@ msgstr "Create journal entry"
 
 msgid "Create loan"
 msgstr "Create loan"
+
+msgid "Create new entry instead"
+msgstr "Create new entry instead"
 
 msgid "Create one manually or import a bank statement."
 msgstr "Create one manually or import a bank statement."
@@ -1014,8 +1066,11 @@ msgstr "Discard unsaved drafts?"
 msgid "Dismiss"
 msgstr "Dismiss"
 
-msgid "Dismiss {selectionCount, plural, one {# bank transaction} other {# bank transactions}}"
-msgstr "Dismiss {selectionCount, plural, one {# bank transaction} other {# bank transactions}}"
+msgid "Dismiss {count, plural, one {# bank transaction} other {# bank transactions}}"
+msgstr "Dismiss {count, plural, one {# bank transaction} other {# bank transactions}}"
+
+#~ msgid "Dismiss {selectionCount, plural, one {# bank transaction} other {# bank transactions}}"
+#~ msgstr "Dismiss {selectionCount, plural, one {# bank transaction} other {# bank transactions}}"
 
 msgid "Dismiss bank transaction"
 msgstr "Dismiss bank transaction"
@@ -1195,6 +1250,9 @@ msgstr "Enter Debit or Credit."
 msgid "Enter your email and password to continue."
 msgstr "Enter your email and password to continue."
 
+msgid "Entries with an open slot for this row. Widen the date window to find near-misses."
+msgstr "Entries with an open slot for this row. Widen the date window to find near-misses."
+
 msgid "Equity"
 msgstr "Equity"
 
@@ -1291,6 +1349,12 @@ msgstr "Filter candidates"
 
 msgid "Filter…"
 msgstr "Filter…"
+
+msgid "Find an entry to attach to"
+msgstr "Find an entry to attach to"
+
+msgid "Find another entry…"
+msgstr "Find another entry…"
 
 msgid "First / next date"
 msgstr "First / next date"
@@ -1584,6 +1648,9 @@ msgstr "Loan payment"
 msgid "Loan payment · {0}"
 msgstr "Loan payment · {0}"
 
+msgid "Loan payment · {loanName}"
+msgstr "Loan payment · {loanName}"
+
 msgid "Loan updated."
 msgstr "Loan updated."
 
@@ -1597,8 +1664,8 @@ msgid "Long-term holdings"
 msgstr "Long-term holdings"
 
 #. placeholder {0}: hint.loanName
-msgid "Looks like a payment on {0}"
-msgstr "Looks like a payment on {0}"
+#~ msgid "Looks like a payment on {0}"
+#~ msgstr "Looks like a payment on {0}"
 
 msgid "Lower the monthly payment (default)"
 msgstr "Lower the monthly payment (default)"
@@ -1615,11 +1682,20 @@ msgstr "Mark this row as not needing a journal entry. You can undismiss later."
 msgid "Match language"
 msgstr "Match language"
 
+msgid "matched"
+msgstr "matched"
+
 msgid "Matched"
 msgstr "Matched"
 
-msgid "Matches journal entry ·"
-msgstr "Matches journal entry ·"
+msgid "Matches"
+msgstr "Matches"
+
+msgid "Matches an existing journal entry"
+msgstr "Matches an existing journal entry"
+
+#~ msgid "Matches journal entry ·"
+#~ msgstr "Matches journal entry ·"
 
 #. placeholder {0}: hint.otherAccountName
 #~ msgid "Matches journal entry · {0}"
@@ -1786,6 +1862,9 @@ msgstr "No counterparty bank accounts."
 msgid "No currencies yet."
 msgstr "No currencies yet."
 
+msgid "No entries in this window. Try a wider date range."
+msgstr "No entries in this window. Try a wider date range."
+
 msgid "No importer configured"
 msgstr "No importer configured"
 
@@ -1843,8 +1922,8 @@ msgstr "No short-term accounts yet."
 msgid "No spending yet this month."
 msgstr "No spending yet this month."
 
-msgid "No structural matches in this window. Widen the date range or fall back to creating a new journal entry below."
-msgstr "No structural matches in this window. Widen the date range or fall back to creating a new journal entry below."
+#~ msgid "No structural matches in this window. Widen the date range or fall back to creating a new journal entry below."
+#~ msgstr "No structural matches in this window. Widen the date range or fall back to creating a new journal entry below."
 
 #~ msgid "No suggestions to apply."
 #~ msgstr "No suggestions to apply."
@@ -1916,14 +1995,14 @@ msgstr "Optional"
 msgid "Or import to a specific account"
 msgstr "Or import to a specific account"
 
-msgid "or scroll down to create a new journal entry."
-msgstr "or scroll down to create a new journal entry."
+#~ msgid "or scroll down to create a new journal entry."
+#~ msgstr "or scroll down to create a new journal entry."
 
 msgid "Other"
 msgstr "Other"
 
-msgid "Other leg selected · attach this row after saving"
-msgstr "Other leg selected · attach this row after saving"
+#~ msgid "Other leg selected · attach this row after saving"
+#~ msgstr "Other leg selected · attach this row after saving"
 
 msgid "Others"
 msgstr "Others"
@@ -2022,11 +2101,11 @@ msgstr "Period presets"
 msgid "Personal access tokens for CLI scripts, importers, and third-party callers."
 msgstr "Personal access tokens for CLI scripts, importers, and third-party callers."
 
-msgid "Pick a journal entry to attach to"
-msgstr "Pick a journal entry to attach to"
+#~ msgid "Pick a journal entry to attach to"
+#~ msgstr "Pick a journal entry to attach to"
 
-msgid "Pick a journal entry to attach to…"
-msgstr "Pick a journal entry to attach to…"
+#~ msgid "Pick a journal entry to attach to…"
+#~ msgstr "Pick a journal entry to attach to…"
 
 msgid "Pick account…"
 msgstr "Pick account…"
@@ -2195,6 +2274,9 @@ msgstr "Restored to inbox."
 msgid "Retry"
 msgstr "Retry"
 
+msgid "Review"
+msgstr "Review"
+
 msgid "Revoke"
 msgstr "Revoke"
 
@@ -2335,8 +2417,8 @@ msgstr "Short-term spending"
 msgid "Show rate history"
 msgstr "Show rate history"
 
-msgid "Sibling-of-self-transfer?"
-msgstr "Sibling-of-self-transfer?"
+#~ msgid "Sibling-of-self-transfer?"
+#~ msgstr "Sibling-of-self-transfer?"
 
 msgid "Side"
 msgstr "Side"
@@ -2393,8 +2475,8 @@ msgstr "Still expected in"
 msgid "Still expected out"
 msgstr "Still expected out"
 
-msgid "Structural matches with an Uncleared bank-side slot. Widen the date window to surface near-misses."
-msgstr "Structural matches with an Uncleared bank-side slot. Widen the date window to surface near-misses."
+#~ msgid "Structural matches with an Uncleared bank-side slot. Widen the date window to surface near-misses."
+#~ msgstr "Structural matches with an Uncleared bank-side slot. Widen the date window to surface near-misses."
 
 msgid "Sub-account…"
 msgstr "Sub-account…"
@@ -2461,6 +2543,9 @@ msgstr "The loan needs a name."
 
 msgid "The matched bank account has no importer configured."
 msgstr "The matched bank account has no importer configured."
+
+msgid "The other leg didn't save"
+msgstr "The other leg didn't save"
 
 msgid "The part definition and its rate history are removed. Its account and every posted entry stay untouched. It becomes an ordinary account again."
 msgstr "The part definition and its rate history are removed. Its account and every posted entry stay untouched. It becomes an ordinary account again."
