@@ -1,8 +1,11 @@
+import { twMerge, type ClassNameValue } from 'tailwind-merge';
+
 /**
  * Conditional className concatenation. Falsy parts are dropped, so callers can
- * inline `condition && 'class'` without wrapping in a ternary that returns ''.
- * Equivalent to the popular `clsx` package — pulled in-tree to avoid the dep.
+ * inline `condition && 'class'`, and when two Tailwind classes set the same
+ * property the later one wins, so a caller's `className` overrides a
+ * component's default instead of racing it in CSS order.
  */
-export function cx(...parts: (string | false | null | undefined)[]): string {
-    return parts.filter(Boolean).join(' ');
+export function cx(...parts: ClassNameValue[]): string {
+    return twMerge(parts);
 }
