@@ -4,13 +4,7 @@ import { Plural, Trans, useLingui } from '@lingui/react/macro';
 import type { ToOptions } from '@tanstack/react-router';
 import { useNavigate } from '@tanstack/react-router';
 import { type Selection } from 'react-aria-components';
-import {
-    accountRegisterLink,
-    useAccount,
-    useAccountIndex,
-    useDeleteAccount,
-    type Account,
-} from '../api/accounts';
+import { useAccount, useAccountIndex, useDeleteAccount, type Account } from '../api/accounts';
 import { useCurrencyCatalog } from '../api/currencies';
 import { useReassignJournalLines } from '../api/journalLines';
 import {
@@ -33,7 +27,7 @@ import { ErrorState } from '../components/ErrorState';
 import { Icon } from '../components/Icon';
 import { Pagination } from '../components/Pagination';
 import { Panel, SectionHead } from '../components/Panel';
-import { usePageHeader } from '../components/PageHeader';
+import { usePageHeader, type Crumb } from '../components/PageHeader';
 import { RegisterSummaryChart } from '../components/RegisterSummaryChart';
 import { Skeleton } from '../components/Skeleton';
 import { selectedKey } from '../components/ui/selection';
@@ -97,9 +91,9 @@ export function AccountDetail({
         title: query.data?.name,
         breadcrumb: [
             { label: t`Accounts`, href: { to: '/accounts' } },
-            ...accountAncestors(byId, id).map(ancestor => ({
+            ...accountAncestors(byId, id).map((ancestor): Crumb => ({
                 label: ancestor.name,
-                href: accountRegisterLink(ancestor.id),
+                href: { to: '/accounts/$id', params: { id: ancestor.id } },
             })),
         ],
     });

@@ -243,7 +243,7 @@ function DeleteCounterpartyDialog({
         try {
             await del.mutateAsync(id);
             toast.success(t`Deleted “${name}”.`);
-            await navigate({ to: '/counterparties', search: { page: 1, q: '' } });
+            await navigate({ to: '/counterparties' });
         } catch (err) {
             handleActionError(err, { setError, toast: toast.error });
         }

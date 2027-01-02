@@ -1,10 +1,12 @@
 import { msg } from '@lingui/core/macro';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, stripSearchParams, useNavigate } from '@tanstack/react-router';
 import { BANK_ACCOUNT_OWNER_FILTERS, type BankAccountOwnerFilter } from '../api/bankAccounts';
 import { BankAccounts } from '../screens/BankAccounts';
-import { parsePage, parseQ } from '../lib/routeSearch';
+import { PAGE_Q_DEFAULTS, parsePage, parseQ, type SearchInput } from '../lib/routeSearch';
 
 type Search = { owner: BankAccountOwnerFilter; page: number; q: string };
+
+const DEFAULTS: Search = { ...PAGE_Q_DEFAULTS, owner: 'Mine' };
 
 function isOwner(value: unknown): value is BankAccountOwnerFilter {
     return (
@@ -40,9 +42,10 @@ export const Route = createFileRoute('/_app/settings/bank-accounts/')({
         );
     },
     staticData: { title: msg`Bank accounts` },
-    validateSearch: (raw: Record<string, unknown>): Search => ({
-        owner: isOwner(raw.owner) ? raw.owner : 'Mine',
+    validateSearch: (raw: SearchInput<Search>): Search => ({
+        owner: isOwner(raw.owner) ? raw.owner : DEFAULTS.owner,
         page: parsePage(raw.page),
         q: parseQ(raw.q),
     }),
+    search: { middlewares: [stripSearchParams(DEFAULTS)] },
 });

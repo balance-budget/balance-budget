@@ -1,9 +1,16 @@
 import { msg } from '@lingui/core/macro';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, stripSearchParams, useNavigate } from '@tanstack/react-router';
 import type { RegisterStatusFilter } from '../api/register';
 import { AccountDetail, type RegisterFilterState } from '../screens/AccountDetail';
 import { asAccountId } from '../lib/domain';
-import { parseDate, parsePage, parseQ, type PageQSearch } from '../lib/routeSearch';
+import {
+    PAGE_Q_DEFAULTS,
+    parseDate,
+    parsePage,
+    parseQ,
+    type PageQSearch,
+    type SearchInput,
+} from '../lib/routeSearch';
 
 const STATUS_VALUES: readonly RegisterStatusFilter[] = ['Uncleared', 'Cleared', 'Reconciled'];
 
@@ -13,6 +20,15 @@ type RegisterSearch = PageQSearch & {
     from: string;
     to: string;
     status: RegisterStatusFilter;
+};
+
+const DEFAULTS: RegisterSearch = {
+    ...PAGE_Q_DEFAULTS,
+    posted: '',
+    counter: '',
+    from: '',
+    to: '',
+    status: '',
 };
 
 function parseAccountParam(raw: unknown): string {
@@ -69,7 +85,7 @@ export const Route = createFileRoute('/_app/accounts/$id')({
         );
     },
     staticData: { title: msg`Account` },
-    validateSearch: (raw: Record<string, unknown>): RegisterSearch => ({
+    validateSearch: (raw: SearchInput<RegisterSearch>): RegisterSearch => ({
         page: parsePage(raw.page),
         q: parseQ(raw.q),
         posted: parseAccountParam(raw.posted),
@@ -78,4 +94,5 @@ export const Route = createFileRoute('/_app/accounts/$id')({
         to: parseDate(raw.to),
         status: parseStatus(raw.status),
     }),
+    search: { middlewares: [stripSearchParams(DEFAULTS)] },
 });

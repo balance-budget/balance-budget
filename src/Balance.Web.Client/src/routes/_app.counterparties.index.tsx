@@ -1,7 +1,13 @@
 import { msg } from '@lingui/core/macro';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, stripSearchParams, useNavigate } from '@tanstack/react-router';
 import { Counterparties } from '../screens/Counterparties';
-import { parsePage, parseQ, type PageQSearch } from '../lib/routeSearch';
+import {
+    PAGE_Q_DEFAULTS,
+    parsePage,
+    parseQ,
+    type PageQSearch,
+    type SearchInput,
+} from '../lib/routeSearch';
 
 export const Route = createFileRoute('/_app/counterparties/')({
     component: function CounterpartiesRoute() {
@@ -26,8 +32,9 @@ export const Route = createFileRoute('/_app/counterparties/')({
         );
     },
     staticData: { title: msg`Counterparties` },
-    validateSearch: (raw: Record<string, unknown>): PageQSearch => ({
+    validateSearch: (raw: SearchInput<PageQSearch>): PageQSearch => ({
         page: parsePage(raw.page),
         q: parseQ(raw.q),
     }),
+    search: { middlewares: [stripSearchParams(PAGE_Q_DEFAULTS)] },
 });

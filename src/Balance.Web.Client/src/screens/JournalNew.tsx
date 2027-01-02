@@ -247,13 +247,7 @@ function JournalNewForm({
                     />
                 )}
                 <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-border-soft">
-                    <ButtonLink
-                        variant="ghost"
-                        href={{
-                            to: '/activity',
-                            search: { page: 1, q: '', account: '', from: '', to: '' },
-                        }}
-                    >
+                    <ButtonLink variant="ghost" href={{ to: '/activity' }}>
                         <Trans>Cancel</Trans>
                     </ButtonLink>
                     <Button type="submit" variant="primary" isDisabled={create.isPending}>

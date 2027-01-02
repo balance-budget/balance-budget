@@ -755,7 +755,6 @@ function DeleteJournalEntryDialog({
             toast.success(t`Deleted journal entry “${label}”.`);
             await navigate({
                 to: '/activity',
-                search: { page: 1, q: '', account: '', from: '', to: '' },
             });
         } catch (err) {
             handleActionError(err, { setError, toast: toast.error });
