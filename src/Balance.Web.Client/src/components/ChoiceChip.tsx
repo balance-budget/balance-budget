@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Button as AriaButton } from 'react-aria-components';
+import type { ComponentProps, ReactNode } from 'react';
+import { Button as AriaButton, Link as AriaLink } from 'react-aria-components';
 import { cx } from '../lib/cx';
 
 /**
@@ -7,6 +7,31 @@ import { cx } from '../lib/cx';
  * a Suggestion's candidate Accounts, a row's Attach matches (ADR-0044). The `ghost` variant is
  * the way out of the proposals (e.g. creating a new entry instead).
  */
+const chipStyles = (variant: 'default' | 'ghost') =>
+    cx(
+        'max-w-full inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs border cursor-pointer outline-none',
+        'focus-visible:ring-1 focus-visible:ring-brand-primary hover:text-fg-1 hover:bg-surface-2',
+        'disabled:opacity-60 disabled:cursor-default',
+        variant === 'ghost'
+            ? 'border-dashed border-border-soft text-fg-3'
+            : 'border-border-soft text-fg-2',
+    );
+
+/** A chip that navigates instead of picking, for a proposal reviewed on another page. */
+export function ChoiceChipLink({
+    href,
+    children,
+}: {
+    href: ComponentProps<typeof AriaLink>['href'];
+    children: ReactNode;
+}) {
+    return (
+        <AriaLink href={href} className={chipStyles('default')}>
+            {children}
+        </AriaLink>
+    );
+}
+
 export function ChoiceChip({
     onPress,
     isDisabled = false,
@@ -27,14 +52,7 @@ export function ChoiceChip({
             onPress={onPress}
             isDisabled={isDisabled}
             aria-label={ariaLabel}
-            className={cx(
-                'max-w-full inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs border cursor-pointer outline-none',
-                'focus-visible:ring-1 focus-visible:ring-brand-primary hover:text-fg-1 hover:bg-surface-2',
-                'disabled:opacity-60 disabled:cursor-default',
-                variant === 'ghost'
-                    ? 'border-dashed border-border-soft text-fg-3'
-                    : 'border-border-soft text-fg-2',
-            )}
+            className={chipStyles(variant)}
         >
             {title !== undefined ? (
                 <span className="inline-flex items-center gap-1 min-w-0" title={title}>

@@ -963,24 +963,36 @@ describe('rowSlot', () => {
         loanName: 'Mortgage',
     };
 
-    it('shows the attach slot for a row with Attach matches', () => {
+    it('offers the Attach matches as chips', () => {
         expect(rowSlot(bt({ attachMatches: [matchA, matchB] }), emptyDraft(), false)).toBe(
-            'attach',
+            'matches',
         );
     });
 
-    it('shows the pickers once the user opts out of several matches', () => {
-        const row = bt({ attachMatches: [matchA, matchB] });
-        expect(rowSlot(row, { ...emptyDraft(), createNew: true }, false)).toBe('categorize');
+    it('shows the pickers once the user opts out of the proposals', () => {
+        const manual = { ...emptyDraft(), manual: true };
+        expect(rowSlot(bt({ attachMatches: [matchA, matchB] }), manual, false)).toBe('categorize');
+        expect(rowSlot(bt({ loanPaymentHint }), manual, false)).toBe('categorize');
+        expect(rowSlot(bt({ suggestion: suggestion({ prefill: false }) }), manual, false)).toBe(
+            'categorize',
+        );
     });
 
-    it('shows the attach slot for an entry picked with the wide picker', () => {
+    it('shows the entry to attach to as a line', () => {
         expect(rowSlot(bt(), { ...emptyDraft(), attachTo: matchA }, false)).toBe('attach');
     });
 
     it('ranks a deferred leg above a Loan payment hint', () => {
         expect(rowSlot(bt({ loanPaymentHint }), emptyDraft(), true)).toBe('deferred');
         expect(rowSlot(bt({ loanPaymentHint }), emptyDraft(), false)).toBe('loan');
+    });
+
+    it('offers candidate Accounts as chips until the row is filled in', () => {
+        const row = bt({ suggestion: suggestion({ prefill: false }) });
+        expect(rowSlot(row, emptyDraft(), false)).toBe('candidates');
+        expect(rowSlot(row, { ...emptyDraft(), accountId: accGroceries }, false)).toBe(
+            'categorize',
+        );
     });
 
     it('shows the pickers otherwise', () => {

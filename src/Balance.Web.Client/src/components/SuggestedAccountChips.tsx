@@ -1,4 +1,4 @@
-import { useLingui } from '@lingui/react/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
 import { useAccountIndex } from '../api/accounts';
 import { accountPathText } from '../lib/accountTree';
 import type { AccountId } from '../lib/domain';
@@ -11,10 +11,13 @@ export function SuggestedAccountChips({
     accountIds,
     disabled = false,
     onPick,
+    onOther,
 }: {
     accountIds: AccountId[];
     disabled?: boolean;
     onPick: (accountId: AccountId) => void;
+    /** Adds the way out to picking another Account by hand. */
+    onOther?: () => void;
 }) {
     const { t } = useLingui();
     const byId = useAccountIndex();
@@ -32,6 +35,11 @@ export function SuggestedAccountChips({
                     <AccountLabel accountId={accountId} glyph="none" />
                 </ChoiceChip>
             ))}
+            {onOther && (
+                <ChoiceChip variant="ghost" onPress={onOther} isDisabled={disabled}>
+                    <Trans>Other account…</Trans>
+                </ChoiceChip>
+            )}
         </div>
     );
 }

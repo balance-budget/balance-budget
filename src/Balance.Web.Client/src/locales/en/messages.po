@@ -1828,6 +1828,10 @@ msgstr "New recurring item"
 msgid "New this month"
 msgstr "New this month"
 
+#. placeholder {0}: s.newCounterpartyName
+msgid "New: {0}"
+msgstr "New: {0}"
+
 #. placeholder {0}: formatDueDate(template.nextDueDate)
 msgid "next {0}"
 msgstr "next {0}"
@@ -2003,6 +2007,9 @@ msgstr "Or import to a specific account"
 
 msgid "Other"
 msgstr "Other"
+
+msgid "Other account…"
+msgstr "Other account…"
 
 #~ msgid "Other leg selected · attach this row after saving"
 #~ msgstr "Other leg selected · attach this row after saving"
@@ -2277,8 +2284,8 @@ msgstr "Restored to inbox."
 msgid "Retry"
 msgstr "Retry"
 
-msgid "Review"
-msgstr "Review"
+#~ msgid "Review"
+#~ msgstr "Review"
 
 msgid "Revoke"
 msgstr "Revoke"
