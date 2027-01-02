@@ -20,21 +20,22 @@
 
 import { getLocalTimeZone, parseDate } from '@internationalized/date';
 import { DEFAULT_LANGUAGE } from './i18n';
-import { DEFAULT_REGION, type DateFormatPref, type NumberFormatPref } from './region';
+import {
+    DEFAULT_REGION,
+    type DateFormatPref,
+    type NumberFormatPref,
+    type RegionSettings,
+} from './region';
 
-let activeRegion = DEFAULT_REGION;
+let activeRegion: RegionSettings = DEFAULT_REGION;
 let activeLanguage: string = DEFAULT_LANGUAGE;
 
-export function setActiveRegion(region: typeof DEFAULT_REGION): void {
+export function setActiveRegion(region: RegionSettings): void {
     activeRegion = region;
 }
 
 export function setActiveLanguage(language: string): void {
     activeLanguage = language;
-}
-
-export function getActiveRegion(): typeof DEFAULT_REGION {
-    return activeRegion;
 }
 
 // ── Dates ───────────────────────────────────────────────────────────────────
@@ -173,6 +174,20 @@ export function formatInstant(isoTimestamp: string): string {
 // (comma group, dot decimal) by swapping the group separator.
 const ISO_GROUP_SEPARATOR = '\u202F';
 
+// Money renders in every row of every table, so number formatters are cached
+// like the date formatters above.
+const numberFormatterCache = new Map<string, Intl.NumberFormat>();
+
+function numberFormatter(locale: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
+    const key = `${locale}|${JSON.stringify(options)}`;
+    let formatter = numberFormatterCache.get(key);
+    if (!formatter) {
+        formatter = new Intl.NumberFormat(locale, options);
+        numberFormatterCache.set(key, formatter);
+    }
+    return formatter;
+}
+
 function numberToString(
     language: string,
     numberFormat: NumberFormatPref,
@@ -180,12 +195,12 @@ function numberToString(
     options: Intl.NumberFormatOptions,
 ): string {
     if (numberFormat === 'iso') {
-        return new Intl.NumberFormat('en-US', { useGrouping: true, ...options })
+        return numberFormatter('en-US', { useGrouping: true, ...options })
             .formatToParts(value)
             .map(part => (part.type === 'group' ? ISO_GROUP_SEPARATOR : part.value))
             .join('');
     }
-    return new Intl.NumberFormat(language, options).format(value);
+    return numberFormatter(language, options).format(value);
 }
 
 /** Format a number with the active grouping/decimal preference. */
@@ -208,7 +223,7 @@ export function groupInteger(value: number): string {
 /** The decimal mark for the active number preference — `.` in ISO mode. */
 export function activeDecimalSeparator(): '.' | ',' {
     if (activeRegion.numberFormat === 'iso') return '.';
-    const decimal = new Intl.NumberFormat(activeLanguage)
+    const decimal = numberFormatter(activeLanguage, {})
         .formatToParts(1.1)
         .find(part => part.type === 'decimal')?.value;
     return decimal === ',' ? ',' : '.';
