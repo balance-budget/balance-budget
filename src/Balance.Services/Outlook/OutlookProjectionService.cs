@@ -4,6 +4,7 @@ using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
 using Balance.Services.Accounts;
 using Balance.Services.Contracts;
+using Balance.Services.Helpers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Balance.Services.Outlook;
@@ -35,8 +36,8 @@ internal sealed class OutlookProjectionService : IOutlookService
     )
     {
         var horizon = Math.Clamp(horizonMonths, 1, 120);
-        var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
-        var anchorMonth = FirstOfMonth(today);
+        var today = _timeProvider.GetUtcToday();
+        var anchorMonth = today.GetMonthStart();
 
         // Project from the current (partial) month; always reach December so the year-end card has a
         // figure even when the horizon toggle is shorter than the rest of the year (ADR-0028).
@@ -177,7 +178,7 @@ internal sealed class OutlookProjectionService : IOutlookService
             var monthlyNets = monthStarts
                 .Select(monthStart =>
                 {
-                    var monthEnd = LastOfMonth(monthStart);
+                    var monthEnd = monthStart.GetMonthEnd();
                     var raw = accountOccurrences
                         .Where(o => o.Date >= monthStart && o.Date <= monthEnd)
                         .Where(o => !MatchesAnyTemplate(o, accountTemplates))
@@ -495,11 +496,6 @@ internal sealed class OutlookProjectionService : IOutlookService
                     MidpointRounding.AwayFromZero
                 );
     }
-
-    private static DateOnly FirstOfMonth(DateOnly date) => new(date.Year, date.Month, 1);
-
-    private static DateOnly LastOfMonth(DateOnly date) =>
-        new(date.Year, date.Month, DateTime.DaysInMonth(date.Year, date.Month));
 
     private sealed record LiquidAccount(
         AccountId Id,

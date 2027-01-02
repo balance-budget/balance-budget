@@ -1,6 +1,7 @@
 using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
 using Balance.Services.Contracts;
+using Balance.Services.Helpers;
 
 namespace Balance.Services.Loans;
 
@@ -28,7 +29,7 @@ internal static class AmortizationEngine
     {
         ArgumentNullException.ThrowIfNull(parts);
 
-        var start = FirstOfMonth(anchorMonth);
+        var start = anchorMonth.GetMonthStart();
         var rowsPerPart = new List<List<AmortizationPeriodRow>>(parts.Count);
         foreach (var part in parts)
         {
@@ -52,7 +53,7 @@ internal static class AmortizationEngine
     )
     {
         var rows = new List<AmortizationPeriodRow>();
-        var endMonth = FirstOfMonth(part.EndDate);
+        var endMonth = part.EndDate.GetMonthStart();
         var balance = part.AnchorBalance;
 
         for (var month = start; month <= endMonth; month = month.AddMonths(1))
@@ -184,7 +185,7 @@ internal static class AmortizationEngine
         var sum = 0L;
         foreach (var extra in scenario.ExtraRepayments)
         {
-            if (extra.PartId == partId && FirstOfMonth(extra.Date) == month)
+            if (extra.PartId == partId && extra.Date.GetMonthStart() == month)
                 sum += extra.Amount;
         }
 
@@ -218,8 +219,6 @@ internal static class AmortizationEngine
 
     private static int MonthsBetweenInclusive(DateOnly from, DateOnly to) =>
         (to.Year - from.Year) * 12 + (to.Month - from.Month) + 1;
-
-    private static DateOnly FirstOfMonth(DateOnly date) => new(date.Year, date.Month, 1);
 }
 
 /// <summary>One part's anchor snapshot: what the engine projects from (ADR-0025).</summary>

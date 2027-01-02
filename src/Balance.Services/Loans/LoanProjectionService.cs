@@ -2,6 +2,7 @@ using Balance.Data;
 using Balance.Data.Entities;
 using Balance.Data.Entities.Ids;
 using Balance.Services.Contracts;
+using Balance.Services.Helpers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Balance.Services.Loans;
@@ -31,7 +32,7 @@ internal sealed class LoanProjectionService : ILoanProjectionService
         // Categorizing a row from the current (or a recent) month means its payment has not
         // reduced the balance yet, so anchoring the engine at that month on today's balance is
         // exactly the proposal. For a future month, project forward from today instead.
-        var requested = FirstOfMonth(month);
+        var requested = month.GetMonthStart();
         var anchor = requested < graph.CurrentMonth ? requested : graph.CurrentMonth;
         var rows = AmortizationEngine.Project(graph.Specs, anchor);
 
@@ -117,7 +118,7 @@ internal sealed class LoanProjectionService : ILoanProjectionService
         if (incomeAccountId is not { } accountId)
             return null;
 
-        var monthStart = FirstOfMonth(month);
+        var monthStart = month.GetMonthStart();
         var nextMonth = monthStart.AddMonths(1);
         var net = await _dbContext
             .JournalLines.AsNoTracking()
@@ -224,7 +225,9 @@ internal sealed class LoanProjectionService : ILoanProjectionService
         var nextPaymentDelta = 0L;
         if (scenario.ExtraRepayments.Count > 0)
         {
-            var firstExtraMonth = scenario.ExtraRepayments.Select(e => FirstOfMonth(e.Date)).Min();
+            var firstExtraMonth = scenario
+                .ExtraRepayments.Select(e => e.Date.GetMonthStart())
+                .Min();
             var compareMonth = firstExtraMonth.AddMonths(1);
             nextPaymentDelta =
                 scenarioRows.Where(r => r.Period == compareMonth).Sum(r => r.Payment)
@@ -315,14 +318,14 @@ internal sealed class LoanProjectionService : ILoanProjectionService
             var partId = part.Part.Id;
             var principalByMonth = principalLines
                 .Where(l => partByAccount[l.AccountId] == partId)
-                .GroupBy(l => FirstOfMonth(l.Date))
+                .GroupBy(l => l.Date.GetMonthStart())
                 .ToDictionary(g => g.Key, g => g.Sum(l => l.Amount));
             if (principalByMonth.Count == 0)
                 continue;
 
             var interestByMonth = interestLines
                 .Where(l => l.LoanPartId == partId)
-                .GroupBy(l => FirstOfMonth(l.Date))
+                .GroupBy(l => l.Date.GetMonthStart())
                 .ToDictionary(g => g.Key, g => g.Sum(l => l.Amount));
 
             var firstMonth = principalByMonth.Keys.Min();
@@ -431,19 +434,17 @@ internal sealed class LoanProjectionService : ILoanProjectionService
             ? Math.Max(0L, accounts[depId].Balance)
             : 0L;
 
-        var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+        var today = _timeProvider.GetUtcToday();
         return new LoanGraph(
             loan,
             accounts[loan.ParentAccountId].CurrencyCode,
             parts,
             specs,
-            FirstOfMonth(today),
+            today.GetMonthStart(),
             loan.ConstructionDepositAccountId,
             loan.ConstructionDepositInterestIncomeAccountId,
             loan.ConstructionDepositAnnualRatePercent,
             depositBalance
         );
     }
-
-    private static DateOnly FirstOfMonth(DateOnly date) => new(date.Year, date.Month, 1);
 }
