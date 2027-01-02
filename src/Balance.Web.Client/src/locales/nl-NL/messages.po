@@ -52,14 +52,30 @@ msgstr "{0, plural, one {# bankrekening} other {# bankrekeningen}}"
 msgid "{0, plural, one {# part} other {# parts}}"
 msgstr "{0, plural, one {# deel} other {# delen}}"
 
+#. placeholder {0}: matches.length
+msgid "{0, plural, one {Attach to…} other {Attach to one of # entries…}}"
+msgstr "{0, plural, one {Koppelen aan…} other {Koppelen aan een van # journaalposten…}}"
+
 #. placeholder {0}: suggestion.support
 msgid "{0, plural, one {Based on # similar entry} other {Based on # similar entries}}"
 msgstr "{0, plural, one {Op basis van # vergelijkbare journaalpost} other {Op basis van # vergelijkbare journaalposten}}"
+
+#. placeholder {0}: matches.length
+msgid "{0, plural, one {Matches # entry} other {Matches # entries}}"
+msgstr "{0, plural, one {Komt overeen met # journaalpost} other {Komt overeen met # journaalposten}}"
+
+#. placeholder {0}: matches.length
+msgid "{0, plural, one {Show the matching entry} other {Show the # matching entries}}"
+msgstr "{0, plural, one {Toon de overeenkomende journaalpost} other {Toon de # overeenkomende journaalposten}}"
 
 #. placeholder {0}: feedback.skipped
 #. placeholder {0}: outcome.skippedAsDuplicate
 msgid "{0, plural, one {skipped # duplicate} other {skipped # duplicates}}"
 msgstr "{0, plural, one {# duplicaat overgeslagen} other {# duplicaten overgeslagen}}"
+
+#. placeholder {0}: matches.length
+msgid "{0, plural, one {This row matches an existing journal entry.} other {This row matches # existing journal entries. Pick the one it belongs to.}}"
+msgstr "{0, plural, one {Deze regel komt overeen met een bestaande journaalpost.} other {Deze regel komt overeen met # bestaande journaalposten. Kies de juiste.}}"
 
 #. placeholder {0}: part.label
 msgid "{0} - interest"
@@ -86,16 +102,23 @@ msgstr "{0} · rente op {1}"
 
 #. placeholder {0}: summary.attached.toString()
 #. placeholder {1}: summary.failed.toString()
-msgid "{0} attached, {1} failed."
-msgstr "{0} gekoppeld, {1} mislukt."
+#~ msgid "{0} attached, {1} failed."
+#~ msgstr "{0} gekoppeld, {1} mislukt."
+
+#. placeholder {0}: summary.categorized.toString()
+#. placeholder {1}: summary.attached.toString()
+#. placeholder {2}: summary.dismissed.toString()
+#. placeholder {3}: summary.failed.toString()
+msgid "{0} categorized, {1} attached, {2} dismissed, {3} failed."
+msgstr "{0} gecategoriseerd, {1} gekoppeld, {2} genegeerd, {3} mislukt."
 
 #. placeholder {0}: summary.categorized.toString()
 #. placeholder {1}: summary.dismissed.toString()
 #. placeholder {2}: summary.failed.toString()
-msgid "{0} categorized, {1} dismissed, {2} failed."
-msgstr "{0} gecategoriseerd, {1} genegeerd, {2} mislukt."
+#~ msgid "{0} categorized, {1} dismissed, {2} failed."
+#~ msgstr "{0} gecategoriseerd, {1} genegeerd, {2} mislukt."
 
-#. placeholder {0}: summary.categorized.toString()
+#. placeholder {0}: confirmed.toString()
 #. placeholder {1}: summary.failed.toString()
 msgid "{0} confirmed, {1} failed."
 msgstr "{0} bevestigd, {1} mislukt."
@@ -134,8 +157,8 @@ msgid "{0} selected"
 msgstr "{0} geselecteerd"
 
 #. placeholder {0}: attachableCount.toString()
-msgid "{0} selected rows attach to the journal entry each one matches. You can detach a row afterwards."
-msgstr "{0} geselecteerde regels worden gekoppeld aan de boeking waarmee ze overeenkomen. Je kunt een regel daarna ontkoppelen."
+#~ msgid "{0} selected rows attach to the journal entry each one matches. You can detach a row afterwards."
+#~ msgstr "{0} geselecteerde regels worden gekoppeld aan de boeking waarmee ze overeenkomen. Je kunt een regel daarna ontkoppelen."
 
 #. placeholder {0}: pending.toString()
 #~ msgid "{0} still loading"
@@ -151,18 +174,21 @@ msgstr "{0} niet opgeslagen · {1} klaar"
 #~ msgstr "{0} wachten tot de andere kant is opgeslagen"
 
 #. placeholder {0}: waiting.toString()
-msgid "{0} wait for the other leg to save."
-msgstr "{0} wachten tot de andere kant is opgeslagen."
+#~ msgid "{0} wait for the other leg to save."
+#~ msgstr "{0} wachten tot de andere kant is opgeslagen."
 
 #. placeholder {0}: Math.abs(percent)
 msgid "{0}% vs Last month"
 msgstr "{0}% t.o.v. vorige maand"
 
-msgid "{confirmCount, plural, one {Confirm # suggestion} other {Confirm # suggestions}}"
-msgstr "{confirmCount, plural, one {# suggestie bevestigen} other {# suggesties bevestigen}}"
+#~ msgid "{confirmCount, plural, one {Confirm # suggestion} other {Confirm # suggestions}}"
+#~ msgstr "{confirmCount, plural, one {# suggestie bevestigen} other {# suggesties bevestigen}}"
 
 msgid "{count, plural, one {# line selected} other {# lines selected}}"
 msgstr "{count, plural, one {# regel geselecteerd} other {# regels geselecteerd}}"
+
+msgid "{count, plural, one {Dismiss # row} other {Dismiss # rows}}"
+msgstr "{count, plural, one {# regel negeren} other {# regels negeren}}"
 
 msgid "{from}–{to} of {totalCount}"
 msgstr "{from}–{to} van {totalCount}"
@@ -182,6 +208,9 @@ msgstr "{label} (verwacht)"
 msgid "{pending} (new)"
 msgstr "{pending} (nieuw)"
 
+msgid "{prefilledCount, plural, one {# row filled in for you} other {# rows filled in for you}}"
+msgstr "{prefilledCount, plural, one {# regel voor je ingevuld} other {# regels voor je ingevuld}}"
+
 #. placeholder {0}: formatTableDate(fixedUntil)
 msgid "{rate} · fixed until {0}"
 msgstr "{rate} · vast tot {0}"
@@ -192,11 +221,14 @@ msgstr "{readyCount, plural, one {# rij opslaan} other {# rijen opslaan}}"
 msgid "{scale, plural, one {At most # decimal place} other {At most # decimal places}}"
 msgstr "{scale, plural, one {Maximaal # decimaal} other {Maximaal # decimalen}}"
 
-msgid "{selectionCount, plural, one {Dismiss # row} other {Dismiss # rows}}"
-msgstr "{selectionCount, plural, one {# rij negeren} other {# rijen negeren}}"
+#~ msgid "{selectionCount, plural, one {Dismiss # row} other {Dismiss # rows}}"
+#~ msgstr "{selectionCount, plural, one {# rij negeren} other {# rijen negeren}}"
 
-msgid "{suggestedCount, plural, one {# row filled in from your history} other {# rows filled in from your history}}"
-msgstr "{suggestedCount, plural, one {# rij ingevuld op basis van je geschiedenis} other {# rijen ingevuld op basis van je geschiedenis}}"
+msgid "{skippedCount, plural, one {# skipped: it matches an existing entry.} other {# skipped: they match an existing entry.}}"
+msgstr "{skippedCount, plural, one {# overgeslagen: komt overeen met een bestaande journaalpost.} other {# overgeslagen: komen overeen met een bestaande journaalpost.}}"
+
+#~ msgid "{suggestedCount, plural, one {# row filled in from your history} other {# rows filled in from your history}}"
+#~ msgstr "{suggestedCount, plural, one {# rij ingevuld op basis van je geschiedenis} other {# rijen ingevuld op basis van je geschiedenis}}"
 
 msgid "/mo"
 msgstr "/mnd"
@@ -452,26 +484,32 @@ msgstr "Maximaal 200 tekens"
 msgid "Attach"
 msgstr "Koppelen"
 
-msgid "Attach matched rows?"
-msgstr "Overeenkomende regels koppelen?"
+#~ msgid "Attach matched rows?"
+#~ msgstr "Overeenkomende regels koppelen?"
 
-msgid "Attach matches"
-msgstr "Matches koppelen"
+#~ msgid "Attach matches"
+#~ msgstr "Matches koppelen"
 
-msgid "Attach the selected rows to the journal entry each one matches."
-msgstr "Koppel de geselecteerde rijen aan de journaalpost waar elke rij bij past."
+#~ msgid "Attach the selected rows to the journal entry each one matches."
+#~ msgstr "Koppel de geselecteerde rijen aan de journaalpost waar elke rij bij past."
+
+msgid "Attach to"
+msgstr "Koppelen aan"
 
 #. placeholder {0}: hint.otherAccountName
 #~ msgid "Attach to {0}"
 #~ msgstr "Koppelen aan {0}"
 
-msgid "Attach to {hintPath}"
-msgstr "Koppelen aan {hintPath}"
+#~ msgid "Attach to {hintPath}"
+#~ msgstr "Koppelen aan {hintPath}"
+
+msgid "Attach to an existing entry"
+msgstr "Koppelen aan een bestaande journaalpost"
 
 #. placeholder {0}: formatTableDate(hint.date)
 #. placeholder {1}: hint.otherAccountName
-msgid "Attach to journal entry on {0} · {1}"
-msgstr "Koppelen aan journaalpost op {0} · {1}"
+#~ msgid "Attach to journal entry on {0} · {1}"
+#~ msgstr "Koppelen aan journaalpost op {0} · {1}"
 
 #. placeholder {0}: hint.date
 #. placeholder {1}: hint.otherAccountName
@@ -479,25 +517,28 @@ msgstr "Koppelen aan journaalpost op {0} · {1}"
 #~ msgstr "Koppelen aan journaalpost op {0} ({1})"
 
 #. placeholder {0}: formatTableDate(hint.date)
-msgid "Attach to journal entry on {0} ({hintPath})"
-msgstr "Koppelen aan journaalpost op {0} ({hintPath})"
+#~ msgid "Attach to journal entry on {0} ({hintPath})"
+#~ msgstr "Koppelen aan journaalpost op {0} ({hintPath})"
 
 #. placeholder {0}: hint.otherAccountName
 #~ msgid "Attached to {0}."
 #~ msgstr "Gekoppeld aan {0}."
 
-msgid "Attached to {hintPath}."
-msgstr "Gekoppeld aan {hintPath}."
+#~ msgid "Attached to {hintPath}."
+#~ msgstr "Gekoppeld aan {hintPath}."
 
 msgid "Attached."
 msgstr "Gekoppeld."
+
+msgid "Attaches to the entry the other leg creates"
+msgstr "Wordt gekoppeld aan de journaalpost die de andere kant aanmaakt"
 
 msgid "Auto (match system)"
 msgstr "Automatisch (systeem volgen)"
 
 #. placeholder {0}: formatTableDate(hint.date)
-msgid "Auto-matched to journal entry on {0}"
-msgstr "Automatisch gekoppeld aan journaalpost op {0}"
+#~ msgid "Auto-matched to journal entry on {0}"
+#~ msgstr "Automatisch gekoppeld aan journaalpost op {0}"
 
 #~ msgid "Back to inbox"
 #~ msgstr "Terug naar postvak"
@@ -604,6 +645,10 @@ msgstr "Categoriseren"
 msgid "Categorize an inbox row to see it here."
 msgstr "Categoriseer een postvakregel om deze hier te zien."
 
+#. placeholder {0}: bt.loanPaymentHint.loanName
+msgid "Categorize as loan payment · {0}"
+msgstr "Categoriseren als leningbetaling · {0}"
+
 msgid "Categorize bank transaction"
 msgstr "Banktransactie categoriseren"
 
@@ -669,6 +714,10 @@ msgstr "Voorstel berekenen…"
 
 msgid "Confirm"
 msgstr "Bevestigen"
+
+#. placeholder {0}: confirmCount.toString()
+msgid "Confirm {0}"
+msgstr "{0} bevestigen"
 
 msgid "Construction deposit"
 msgstr "Bouwdepot"
@@ -829,6 +878,9 @@ msgstr "Journaalpost aanmaken"
 
 msgid "Create loan"
 msgstr "Lening aanmaken"
+
+msgid "Create new entry instead"
+msgstr "Toch een nieuwe journaalpost aanmaken"
 
 msgid "Create one manually or import a bank statement."
 msgstr "Maak er handmatig een aan of importeer een bankafschrift."
@@ -1014,8 +1066,11 @@ msgstr "Niet-opgeslagen concepten verwerpen?"
 msgid "Dismiss"
 msgstr "Negeren"
 
-msgid "Dismiss {selectionCount, plural, one {# bank transaction} other {# bank transactions}}"
-msgstr "{selectionCount, plural, one {# banktransactie} other {# banktransacties}} negeren"
+msgid "Dismiss {count, plural, one {# bank transaction} other {# bank transactions}}"
+msgstr "{count, plural, one {# banktransactie} other {# banktransacties}} negeren"
+
+#~ msgid "Dismiss {selectionCount, plural, one {# bank transaction} other {# bank transactions}}"
+#~ msgstr "{selectionCount, plural, one {# banktransactie} other {# banktransacties}} negeren"
 
 msgid "Dismiss bank transaction"
 msgstr "Banktransactie negeren"
@@ -1195,6 +1250,9 @@ msgstr "Voer debet of credit in."
 msgid "Enter your email and password to continue."
 msgstr "Voer je e-mail en wachtwoord in om door te gaan."
 
+msgid "Entries with an open slot for this row. Widen the date window to find near-misses."
+msgstr "Journaalposten met een open plek voor deze regel. Vergroot het datumbereik om bijna-overeenkomsten te vinden."
+
 msgid "Equity"
 msgstr "Eigen vermogen"
 
@@ -1291,6 +1349,12 @@ msgstr "Kandidaten filteren"
 
 msgid "Filter…"
 msgstr "Filteren…"
+
+msgid "Find an entry to attach to"
+msgstr "Zoek een journaalpost om aan te koppelen"
+
+msgid "Find another entry…"
+msgstr "Andere journaalpost zoeken…"
 
 msgid "First / next date"
 msgstr "Eerste / volgende datum"
@@ -1584,6 +1648,9 @@ msgstr "Leningbetaling"
 msgid "Loan payment · {0}"
 msgstr "Leningbetaling · {0}"
 
+msgid "Loan payment · {loanName}"
+msgstr "Leningbetaling · {loanName}"
+
 msgid "Loan updated."
 msgstr "Lening bijgewerkt."
 
@@ -1597,8 +1664,8 @@ msgid "Long-term holdings"
 msgstr "Bezit op lange termijn"
 
 #. placeholder {0}: hint.loanName
-msgid "Looks like a payment on {0}"
-msgstr "Lijkt op een betaling op {0}"
+#~ msgid "Looks like a payment on {0}"
+#~ msgstr "Lijkt op een betaling op {0}"
 
 msgid "Lower the monthly payment (default)"
 msgstr "Verlaag de maandbetaling (standaard)"
@@ -1615,11 +1682,20 @@ msgstr "Markeer deze rij als zonder journaalpost. Je kunt dit later ongedaan mak
 msgid "Match language"
 msgstr "Taal volgen"
 
+msgid "matched"
+msgstr "gekoppeld"
+
 msgid "Matched"
 msgstr "Gematcht"
 
-msgid "Matches journal entry ·"
-msgstr "Komt overeen met journaalpost ·"
+msgid "Matches"
+msgstr "Komt overeen met"
+
+msgid "Matches an existing journal entry"
+msgstr "Komt overeen met een bestaande journaalpost"
+
+#~ msgid "Matches journal entry ·"
+#~ msgstr "Komt overeen met journaalpost ·"
 
 #. placeholder {0}: hint.otherAccountName
 #~ msgid "Matches journal entry · {0}"
@@ -1786,6 +1862,9 @@ msgstr "Geen bankrekeningen van tegenpartijen."
 msgid "No currencies yet."
 msgstr "Nog geen valuta's."
 
+msgid "No entries in this window. Try a wider date range."
+msgstr "Geen journaalposten in dit bereik. Probeer een groter datumbereik."
+
 msgid "No importer configured"
 msgstr "Geen importer geconfigureerd"
 
@@ -1843,8 +1922,8 @@ msgstr "Nog geen rekeningen op korte termijn."
 msgid "No spending yet this month."
 msgstr "Nog geen uitgaven deze maand."
 
-msgid "No structural matches in this window. Widen the date range or fall back to creating a new journal entry below."
-msgstr "Geen structurele overeenkomsten in dit venster. Verbreed het datumbereik of maak hieronder een nieuwe journaalpost aan."
+#~ msgid "No structural matches in this window. Widen the date range or fall back to creating a new journal entry below."
+#~ msgstr "Geen structurele overeenkomsten in dit venster. Verbreed het datumbereik of maak hieronder een nieuwe journaalpost aan."
 
 #~ msgid "No suggestions to apply."
 #~ msgstr "Geen suggesties om toe te passen."
@@ -1916,14 +1995,14 @@ msgstr "Optioneel"
 msgid "Or import to a specific account"
 msgstr "Of importeer naar een specifieke rekening"
 
-msgid "or scroll down to create a new journal entry."
-msgstr "of scroll omlaag om een nieuwe journaalpost aan te maken."
+#~ msgid "or scroll down to create a new journal entry."
+#~ msgstr "of scroll omlaag om een nieuwe journaalpost aan te maken."
 
 msgid "Other"
 msgstr "Overig"
 
-msgid "Other leg selected · attach this row after saving"
-msgstr "Andere kant geselecteerd · koppel deze regel na het opslaan"
+#~ msgid "Other leg selected · attach this row after saving"
+#~ msgstr "Andere kant geselecteerd · koppel deze regel na het opslaan"
 
 msgid "Others"
 msgstr "Anderen"
@@ -2022,11 +2101,11 @@ msgstr "Periodevoorinstellingen"
 msgid "Personal access tokens for CLI scripts, importers, and third-party callers."
 msgstr "Persoonlijke toegangstokens voor CLI-scripts, importers en externe aanroepen."
 
-msgid "Pick a journal entry to attach to"
-msgstr "Kies een journaalpost om aan te koppelen"
+#~ msgid "Pick a journal entry to attach to"
+#~ msgstr "Kies een journaalpost om aan te koppelen"
 
-msgid "Pick a journal entry to attach to…"
-msgstr "Kies een journaalpost om aan te koppelen…"
+#~ msgid "Pick a journal entry to attach to…"
+#~ msgstr "Kies een journaalpost om aan te koppelen…"
 
 msgid "Pick account…"
 msgstr "Kies rekening…"
@@ -2195,6 +2274,9 @@ msgstr "Teruggezet in het postvak."
 msgid "Retry"
 msgstr "Opnieuw proberen"
 
+msgid "Review"
+msgstr "Bekijken"
+
 msgid "Revoke"
 msgstr "Intrekken"
 
@@ -2335,8 +2417,8 @@ msgstr "Uitgaven op korte termijn"
 msgid "Show rate history"
 msgstr "Rentehistorie tonen"
 
-msgid "Sibling-of-self-transfer?"
-msgstr "Tegenboeking van eigen overboeking?"
+#~ msgid "Sibling-of-self-transfer?"
+#~ msgstr "Tegenboeking van eigen overboeking?"
 
 msgid "Side"
 msgstr "Zijde"
@@ -2393,8 +2475,8 @@ msgstr "Nog verwacht in"
 msgid "Still expected out"
 msgstr "Nog verwacht uit"
 
-msgid "Structural matches with an Uncleared bank-side slot. Widen the date window to surface near-misses."
-msgstr "Structurele overeenkomsten met een niet-verwerkte plek aan de bankzijde. Verbreed het datumvenster om bijna-overeenkomsten te tonen."
+#~ msgid "Structural matches with an Uncleared bank-side slot. Widen the date window to surface near-misses."
+#~ msgstr "Structurele overeenkomsten met een niet-verwerkte plek aan de bankzijde. Verbreed het datumvenster om bijna-overeenkomsten te tonen."
 
 msgid "Sub-account…"
 msgstr "Subrekening…"
@@ -2461,6 +2543,9 @@ msgstr "De lening heeft een naam nodig."
 
 msgid "The matched bank account has no importer configured."
 msgstr "De gekoppelde bankrekening heeft geen importer geconfigureerd."
+
+msgid "The other leg didn't save"
+msgstr "De andere kant is niet opgeslagen"
 
 msgid "The part definition and its rate history are removed. Its account and every posted entry stay untouched. It becomes an ordinary account again."
 msgstr "De deeldefinitie en de rentehistorie worden verwijderd. De rekening en alle geboekte posten blijven ongewijzigd. Het wordt weer een gewone rekening."

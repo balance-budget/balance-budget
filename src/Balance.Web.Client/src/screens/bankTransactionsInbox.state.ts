@@ -12,7 +12,12 @@
 import { parseDate } from '@internationalized/date';
 import { t } from '@lingui/core/macro';
 import type { BankAccount } from '../api/bankAccounts';
-import type { BankTransaction, Suggestion } from '../api/bankTransactions';
+import {
+    attachHintOf,
+    type AttachMatch,
+    type BankTransaction,
+    type Suggestion,
+} from '../api/bankTransactions';
 import type { CounterpartyMode } from '../components/CounterpartySelect';
 import type { components } from '../lib/api-types.gen';
 import type { AccountId, BankTransactionId, CounterpartyId, JournalEntryId } from '../lib/domain';
@@ -20,15 +25,19 @@ import type { AccountId, BankTransactionId, CounterpartyId, JournalEntryId } fro
 type WireCategorizeRequest = components['schemas']['CategorizeBankTransactionRequest'];
 
 /** The Attach predicate's date window (ADR 0012 condition 4). Sibling-leg
- *  detection uses the same window: a pair the server would never hint at must
- *  not be deferred here, or the deferred row waits for a hint that never
- *  arrives. */
+ *  detection uses the same window: a pair the server would never match must
+ *  not be deferred here, or the deferred row's attach is refused. */
 const ATTACH_DATE_WINDOW_DAYS = 7;
 
 const UTC_TIME_ZONE = 'UTC';
 const MS_PER_DAY = 86_400_000;
 
 export type RowDraft = {
+    /** The entry the row attaches to. While set, the row exits via Attach and the
+     *  categorize fields are ignored. */
+    attachTo: AttachMatch | null;
+    /** The user chose to create a new entry although the row has Attach matches. */
+    createNew: boolean;
     counterpartyMode: CounterpartyMode;
     counterpartyId: CounterpartyId | null;
     newCounterpartyName: string;
@@ -36,13 +45,15 @@ export type RowDraft = {
 };
 
 export type RowStatus =
-    | 'ready' // both cells set (or self-transfer + account)
+    | 'ready' // an entry to attach to, or both cells set (or self-transfer + account)
     | 'invalid' // partially filled in a way that won't pass server validation
     | 'deferred' // the other leg of a selected self-transfer will create the entry
     | 'empty'; // nothing usefully filled
 
 export function emptyDraft(): RowDraft {
     return {
+        attachTo: null,
+        createNew: false,
         counterpartyMode: 'existing',
         counterpartyId: null,
         newCounterpartyName: '',
@@ -52,6 +63,8 @@ export function emptyDraft(): RowDraft {
 
 export function isPristine(draft: RowDraft, prefill: RowDraft): boolean {
     return (
+        draft.attachTo?.id === prefill.attachTo?.id &&
+        draft.createNew === prefill.createNew &&
         draft.counterpartyMode === prefill.counterpartyMode &&
         draft.counterpartyId === prefill.counterpartyId &&
         draft.newCounterpartyName.trim() === prefill.newCounterpartyName.trim() &&
@@ -59,15 +72,19 @@ export function isPristine(draft: RowDraft, prefill: RowDraft): boolean {
     );
 }
 
-/** The draft a confident Suggestion fills in (ADR-0043); empty otherwise. A row with an Attach
- *  hint never gets one: its only exit is Attach (ADR-0041). */
-export function prefillFromSuggestion(bt: BankTransaction): RowDraft {
+/** The draft a row arrives with (ADR-0044): its Attach hint, else what a confident Suggestion
+ *  fills in (ADR-0043), else nothing. A row with several Attach matches starts empty: the user
+ *  picks one. */
+export function prefillFor(bt: BankTransaction): RowDraft {
+    const hint = attachHintOf(bt);
+    if (hint !== null) return { ...emptyDraft(), attachTo: hint };
     const suggestion = bt.suggestion;
     const first = suggestion?.accounts[0];
-    if (!suggestion?.prefill || first === undefined || bt.matchingJournalEntry !== null) {
+    if (!suggestion?.prefill || first === undefined || bt.attachMatches.length > 0) {
         return emptyDraft();
     }
     return {
+        ...emptyDraft(),
         counterpartyMode: 'existing',
         counterpartyId: suggestion.counterpartyId,
         newCounterpartyName: '',
@@ -109,6 +126,7 @@ export function suggestedAccountPatch(
 
 export function rowStatus(draft: RowDraft, deferredToSibling = false): RowStatus {
     if (deferredToSibling) return 'deferred';
+    if (draft.attachTo !== null) return 'ready';
     const hasAccount = draft.accountId !== null;
     const hasNewName =
         draft.counterpartyMode === 'new' && draft.newCounterpartyName.trim().length > 0;
@@ -123,13 +141,34 @@ export function rowStatus(draft: RowDraft, deferredToSibling = false): RowStatus
     return 'invalid';
 }
 
+/** What a row's resolution slot shows (ADR-0044), in order of precedence. */
+export type RowSlot =
+    | 'attach' // an entry to attach to, chosen or pre-selected, or a choice among Attach matches
+    | 'deferred' // the other leg of the same self-transfer creates the entry in this batch
+    | 'loan' // a Loan payment hint, reviewed on the Categorize page
+    | 'categorize'; // the Counterparty and Account pickers
+
+export function rowSlot(bt: BankTransaction, draft: RowDraft, deferred: boolean): RowSlot {
+    if (draft.attachTo !== null) return 'attach';
+    if (bt.attachMatches.length > 0 && !draft.createNew) return 'attach';
+    if (deferred) return 'deferred';
+    if (bt.loanPaymentHint !== null) return 'loan';
+    return 'categorize';
+}
+
+/** Whether bulk Apply leaves the row alone: a row with Attach matches belongs to an entry that
+ *  already exists (ADR-0044). */
+export function skipsBulkApply(bt: BankTransaction): boolean {
+    return bt.attachMatches.length > 0;
+}
+
 /** The rows that must not be categorized because the other leg of the same
  *  self-transfer is in the same batch, each mapped to the leg that will create
  *  the entry — so a deferral can be released when its generating row is reset
  *  or edited away. Both legs resolve to each other's own
  *  Account, so filling both and saving would create two JournalEntries for one
  *  movement. The earlier-dated leg creates the entry; its sibling is deferred
- *  and picks up an Attach hint once the save lands.
+ *  and attaches to that entry in the same save.
  *
  *  The pair test mirrors the Attach predicate as far as the client can see it
  *  (ADR 0012): equal magnitude, opposite sign, same currency, each row's
@@ -192,22 +231,6 @@ function daysBetween(a: string, b: string): number {
                 parseDate(b).toDate(UTC_TIME_ZONE).getTime(),
         ) / MS_PER_DAY
     );
-}
-
-/** Drop every deferral that involves one of `ids`, on either end of the pair:
- *  a row the user has just acted on is no longer waiting, and a row that was
- *  going to create the entry no longer will. */
-export function releaseDeferrals(
-    deferredBy: Map<BankTransactionId, BankTransactionId>,
-    ids: readonly BankTransactionId[],
-): Map<BankTransactionId, BankTransactionId> {
-    const touched = new Set(ids);
-    const next = new Map<BankTransactionId, BankTransactionId>();
-    for (const [sibling, generator] of deferredBy) {
-        if (touched.has(sibling) || touched.has(generator)) continue;
-        next.set(sibling, generator);
-    }
-    return next.size === deferredBy.size ? deferredBy : next;
 }
 
 /** Distinct (case-insensitive) new-counterparty names across the given
@@ -274,12 +297,13 @@ export function buildRowRequest(
     };
 }
 
-/** A Save-all row can either categorize (existing draft pipeline)
- *  or dismiss (new flow with a reason). The two are mutually exclusive at the
- *  component level (setting a dismiss-draft clears any categorize override and
- *  vice versa), so the orchestrator only sees one action per row. */
+/** How one committed row leaves the Inbox. `attachToCreated` attaches a deferred
+ *  self-transfer leg to the entry its sibling creates earlier in the same batch. */
 export type SaveAllAction =
-    { kind: 'categorize'; draft: RowDraft } | { kind: 'dismiss'; reason: string };
+    | { kind: 'categorize'; draft: RowDraft }
+    | { kind: 'attach'; journalEntryId: JournalEntryId }
+    | { kind: 'attachToCreated'; generatorId: BankTransactionId }
+    | { kind: 'dismiss'; reason: string };
 
 export type SaveAllRow = {
     id: BankTransactionId;
@@ -291,7 +315,8 @@ export type SaveAllOutcome = { ok: true } | { ok: false; error: string };
 
 export type SaveAllDeps = {
     createCounterparty: (name: string) => Promise<CounterpartyId>;
-    categorize: (id: BankTransactionId, request: WireCategorizeRequest) => Promise<void>;
+    categorize: (id: BankTransactionId, request: WireCategorizeRequest) => Promise<JournalEntryId>;
+    attach: (id: BankTransactionId, journalEntryId: JournalEntryId) => Promise<void>;
     dismiss: (id: BankTransactionId, reason: string) => Promise<void>;
     onProgress?: (done: number, total: number) => void;
     onCounterpartyCreated?: (name: string, id: CounterpartyId) => void;
@@ -300,9 +325,35 @@ export type SaveAllDeps = {
 
 export type SaveAllSummary = {
     categorized: number;
+    attached: number;
     dismissed: number;
     failed: number;
 };
+
+/** The action a row's draft commits as: Attach when it names an entry, else categorize. */
+export function actionFor(draft: RowDraft): SaveAllAction {
+    return draft.attachTo !== null
+        ? { kind: 'attach', journalEntryId: draft.attachTo.id }
+        : { kind: 'categorize', draft };
+}
+
+/** Defer the later leg of every self-transfer categorized twice in `rows`: it attaches to the
+ *  entry the earlier leg creates, so it moves behind every other row. */
+export function withDeferredSiblings(
+    rows: readonly SaveAllRow[],
+    bankAccounts: readonly BankAccount[],
+): SaveAllRow[] {
+    const categorizing = rows.filter(r => r.action.kind === 'categorize').map(r => r.bt);
+    const deferred = findDeferredSiblings(categorizing, bankAccounts);
+    const head: SaveAllRow[] = [];
+    const tail: SaveAllRow[] = [];
+    for (const row of rows) {
+        const generatorId = deferred.get(row.id);
+        if (generatorId === undefined) head.push(row);
+        else tail.push({ ...row, action: { kind: 'attachToCreated', generatorId } });
+    }
+    return [...head, ...tail];
+}
 
 /**
  * Sequential, best-effort Save-all orchestrator.
@@ -312,11 +363,14 @@ export type SaveAllSummary = {
  *    when several rows share the same new CP. A failed creation marks every
  *    row that depends on that name as failed; the remaining rows still run.
  *
- * 2. Per row, *sequentially*: call `categorize`. Sequential rather than
- *    parallel is required because the categorize service inserts a
+ * 2. Per row, *sequentially*: categorize, attach, or dismiss. Sequential rather
+ *    than parallel is required because the categorize service inserts a
  *    counterparty-side BankAccount keyed on `CounterpartyAccountNumber` and
  *    multiple rows sharing the same account number would race the unique
- *    identifier key, producing `ConflictError` on all but the first.
+ *    identifier key, producing `ConflictError` on all but the first. Two rows
+ *    can also attach to the same entry, and only the first may claim its
+ *    Uncleared line. A deferred leg attaches to the entry its sibling created
+ *    earlier in the batch.
  *
  * Failure of any individual row does not abort the remainder.
  */
@@ -342,113 +396,69 @@ export async function runSaveAll(
         }
     }
 
-    let categorized = 0;
-    let dismissed = 0;
-    let failed = 0;
+    const summary: SaveAllSummary = { categorized: 0, attached: 0, dismissed: 0, failed: 0 };
+    const createdEntries = new Map<BankTransactionId, JournalEntryId>();
     const total = rows.length;
+    const done = () => summary.categorized + summary.attached + summary.dismissed + summary.failed;
+    const fail = (id: BankTransactionId, error: string) => {
+        summary.failed += 1;
+        deps.onRowResult?.(id, { ok: false, error });
+    };
     deps.onProgress?.(0, total);
 
     for (const row of rows) {
-        if (row.action.kind === 'dismiss') {
-            try {
-                await deps.dismiss(row.id, row.action.reason);
-                dismissed += 1;
-                deps.onRowResult?.(row.id, { ok: true });
-            } catch (err) {
-                failed += 1;
-                deps.onRowResult?.(row.id, { ok: false, error: errorMessage(err) });
-            }
-            deps.onProgress?.(categorized + dismissed + failed, total);
-            continue;
-        }
-
-        const draft = row.action.draft;
-        const status = rowStatus(draft);
-        if (status !== 'ready') {
-            failed += 1;
-            deps.onRowResult?.(row.id, { ok: false, error: t`Row is not ready` });
-            deps.onProgress?.(categorized + dismissed + failed, total);
-            continue;
-        }
-
-        if (draft.counterpartyMode === 'new') {
-            const key = draft.newCounterpartyName.trim().toLowerCase();
-            const cpError = failedNames.get(key);
-            if (cpError !== undefined) {
-                failed += 1;
-                deps.onRowResult?.(row.id, { ok: false, error: cpError });
-                deps.onProgress?.(categorized + dismissed + failed, total);
-                continue;
-            }
-        }
-
-        const request = buildRowRequest(row.bt, draft, created);
-        if (request === null) {
-            failed += 1;
-            deps.onRowResult?.(row.id, { ok: false, error: t`Row is not ready` });
-            deps.onProgress?.(categorized + dismissed + failed, total);
-            continue;
-        }
         try {
-            await deps.categorize(row.id, request);
-            categorized += 1;
-            deps.onRowResult?.(row.id, { ok: true });
+            await commitRow(row);
         } catch (err) {
-            failed += 1;
-            deps.onRowResult?.(row.id, { ok: false, error: errorMessage(err) });
+            fail(row.id, errorMessage(err));
         }
-        deps.onProgress?.(categorized + dismissed + failed, total);
+        deps.onProgress?.(done(), total);
     }
 
-    return { categorized, dismissed, failed };
-}
+    return summary;
 
-export type AttachMatchesSummary = { attached: number; failed: number };
-
-export type AttachMatchesDeps = {
-    attach: (id: BankTransactionId, journalEntryId: JournalEntryId) => Promise<void>;
-    onRowResult?: (id: BankTransactionId, outcome: SaveAllOutcome) => void;
-    onProgress?: (done: number, total: number) => void;
-};
-
-/** The rows among `bts` that carry an Attach hint, paired with the hinted
- *  JournalEntry. */
-export function attachableRows(
-    bts: readonly BankTransaction[],
-): { id: BankTransactionId; journalEntryId: JournalEntryId }[] {
-    const out: { id: BankTransactionId; journalEntryId: JournalEntryId }[] = [];
-    for (const bt of bts) {
-        if (bt.matchingJournalEntry !== null) {
-            out.push({ id: bt.id, journalEntryId: bt.matchingJournalEntry.id });
+    async function commitRow(row: SaveAllRow): Promise<void> {
+        const action = row.action;
+        switch (action.kind) {
+            case 'dismiss':
+                await deps.dismiss(row.id, action.reason);
+                summary.dismissed += 1;
+                break;
+            case 'attach':
+                await deps.attach(row.id, action.journalEntryId);
+                summary.attached += 1;
+                break;
+            case 'attachToCreated': {
+                const entryId = createdEntries.get(action.generatorId);
+                if (entryId === undefined) {
+                    fail(row.id, t`The other leg didn't save`);
+                    return;
+                }
+                await deps.attach(row.id, entryId);
+                summary.attached += 1;
+                break;
+            }
+            case 'categorize': {
+                const draft = action.draft;
+                if (draft.counterpartyMode === 'new') {
+                    const cpError = failedNames.get(draft.newCounterpartyName.trim().toLowerCase());
+                    if (cpError !== undefined) {
+                        fail(row.id, cpError);
+                        return;
+                    }
+                }
+                const request = buildRowRequest(row.bt, draft, created);
+                if (request === null) {
+                    fail(row.id, t`Row is not ready`);
+                    return;
+                }
+                createdEntries.set(row.id, await deps.categorize(row.id, request));
+                summary.categorized += 1;
+                break;
+            }
         }
+        deps.onRowResult?.(row.id, { ok: true });
     }
-    return out;
-}
-
-/**
- * Attach each row to its hinted JournalEntry. Sequential, because two rows can
- * hint at the same entry and only one of them may claim its Uncleared line; the
- * server rejects the second. A failed row does not abort the remainder.
- */
-export async function runAttachMatches(
-    rows: readonly { id: BankTransactionId; journalEntryId: JournalEntryId }[],
-    deps: AttachMatchesDeps,
-): Promise<AttachMatchesSummary> {
-    let attached = 0;
-    let failed = 0;
-    deps.onProgress?.(0, rows.length);
-    for (const row of rows) {
-        try {
-            await deps.attach(row.id, row.journalEntryId);
-            attached += 1;
-            deps.onRowResult?.(row.id, { ok: true });
-        } catch (err) {
-            failed += 1;
-            deps.onRowResult?.(row.id, { ok: false, error: errorMessage(err) });
-        }
-        deps.onProgress?.(attached + failed, rows.length);
-    }
-    return { attached, failed };
 }
 
 function errorMessage(err: unknown): string {
@@ -518,6 +528,7 @@ export function applyBulkPatchToOverride(
     if (input.accountId !== null) {
         next.accountId = input.accountId;
     }
+    next.attachTo = null;
     return next;
 }
 

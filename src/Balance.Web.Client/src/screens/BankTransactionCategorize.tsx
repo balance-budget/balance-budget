@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Form, ListBox, ListBoxItem } from 'react-aria-components';
+import { Form } from 'react-aria-components';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Trans, useLingui } from '@lingui/react/macro';
-import { useAccountIndex, useAccounts } from '../api/accounts';
+import { Plural, Trans, useLingui } from '@lingui/react/macro';
+import { useAccounts } from '../api/accounts';
 import { useBankAccounts, type BankAccount } from '../api/bankAccounts';
 import {
+    attachHintOf,
     useAttachBankTransaction,
-    useAttachCandidates,
     useBankTransaction,
     useCategorizeBankTransaction,
     type BankTransaction,
@@ -15,8 +15,8 @@ import {
 import { useCounterparties } from '../api/counterparties';
 import { useCurrencyCatalog, type CurrencyCatalog } from '../api/currencies';
 import { useLoanPaymentProposal, type LoanProposal } from '../api/loans';
-import { AccountLabel } from '../components/AccountLabel';
 import { AccountSelect } from '../components/AccountSelect';
+import { AttachEntryPickerModal, AttachMatchLabel } from '../components/AttachEntryPicker';
 import { BankTransactionDetails } from '../components/BankTransactionDetails';
 import { Checkbox } from '../components/ui/Checkbox';
 import { ErrorState } from '../components/ErrorState';
@@ -24,17 +24,13 @@ import { FieldError } from '../components/FieldError';
 import { FormErrorBanner } from '../components/FormErrorBanner';
 import { SuggestedAccountChips } from '../components/SuggestedAccountChips';
 import { Icon } from '../components/Icon';
-import { Modal, ModalFooter } from '../components/ui/Modal';
 import { usePageHeader } from '../components/PageHeader';
 import { Panel, SectionHead } from '../components/Panel';
 import { Skeleton } from '../components/Skeleton';
 import { DatePicker } from '../components/ui/DatePicker';
-import { NumberField } from '../components/ui/NumberField';
-import { SearchField } from '../components/ui/SearchField';
 import { TextField } from '../components/ui/TextField';
 import { useToast } from '../components/ui/Toast';
-import { accountPathText } from '../lib/accountTree';
-import { formatTableDate, todayIso } from '../lib/dates';
+import { todayIso } from '../lib/dates';
 import {
     type AccountId,
     type BankAccountId,
@@ -233,6 +229,13 @@ function CategorizeForm({
         });
     }
 
+    // The row's proposed exit, as on the Inbox row (ADR-0044). A row with an Attach hint can't
+    // be categorized (ADR-0041); one with several matches only after the user opts out.
+    const [createNew, setCreateNew] = useState(false);
+    const hint = attachHintOf(bt);
+    const attachFirst =
+        loanId === null && (hint !== null || (bt.attachMatches.length > 0 && !createNew));
+
     const totals = computeTotals(form.lines, bt.money.amount, scale);
     const candidates =
         loanId === null && form.lines.length === 1 && form.lines[0]?.accountId === null
@@ -273,9 +276,7 @@ function CategorizeForm({
                 <div className="mb-4">
                     <BankTransactionDetails bt={bt} catalog={catalog} />
                 </div>
-                {loanId === null ? (
-                    <AttachOptionsPanel bt={bt} catalog={catalog} />
-                ) : (
+                {loanId !== null ? (
                     <LoanModePanel
                         bt={bt}
                         proposal={proposal.data ?? null}
@@ -292,54 +293,80 @@ function CategorizeForm({
                             });
                         }}
                     />
+                ) : (
+                    <AttachOptionsPanel
+                        bt={bt}
+                        catalog={catalog}
+                        attachFirst={attachFirst}
+                        onCreateNew={
+                            hint === null
+                                ? () => {
+                                      setCreateNew(true);
+                                  }
+                                : null
+                        }
+                        onShowMatches={
+                            createNew
+                                ? () => {
+                                      setCreateNew(false);
+                                  }
+                                : null
+                        }
+                    />
                 )}
-                <FormErrorBanner message={topError} />
-                <HeaderInputs
-                    form={form}
-                    onPatch={patch => {
-                        setForm(prev => ({ ...prev, ...patch }));
-                    }}
-                />
-            </Panel>
-
-            <Panel>
-                {candidates.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2 mb-3">
-                        <span className="text-xs text-fg-3">
-                            <Trans>Suggested</Trans>
-                        </span>
-                        <SuggestedAccountChips
-                            accountIds={candidates}
-                            onPick={accountId => {
-                                updateLine(0, { accountId });
+                {attachFirst ? null : (
+                    <>
+                        <FormErrorBanner message={topError} />
+                        <HeaderInputs
+                            form={form}
+                            onPatch={patch => {
+                                setForm(prev => ({ ...prev, ...patch }));
                             }}
                         />
-                    </div>
+                    </>
                 )}
-                <Lines
-                    lines={form.lines}
-                    bankAccounts={bankAccounts}
-                    bankTransactionBankAccountId={bt.bankAccountId}
-                    currencyCode={bt.money.currencyCode}
-                    fieldErrors={fieldErrors}
-                    onUpdate={updateLine}
-                    onAdd={addLine}
-                    onRemove={removeLine}
-                />
-                <UnallocatedFooter
-                    totals={totals}
-                    currencyCode={bt.money.currencyCode}
-                    catalog={catalog}
-                />
-                <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-border-soft">
-                    <ButtonLink variant="ghost" href={{ to: '/bank-transactions' }}>
-                        <Trans>Cancel</Trans>
-                    </ButtonLink>
-                    <Button variant="primary" type="submit" isDisabled={categorize.isPending}>
-                        {categorize.isPending ? t`Categorizing…` : t`Categorize`}
-                    </Button>
-                </div>
             </Panel>
+
+            {!attachFirst && (
+                <Panel>
+                    {candidates.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-2 mb-3">
+                            <span className="text-xs text-fg-3">
+                                <Trans>Suggested</Trans>
+                            </span>
+                            <SuggestedAccountChips
+                                accountIds={candidates}
+                                onPick={accountId => {
+                                    updateLine(0, { accountId });
+                                }}
+                            />
+                        </div>
+                    )}
+                    <Lines
+                        lines={form.lines}
+                        bankAccounts={bankAccounts}
+                        bankTransactionBankAccountId={bt.bankAccountId}
+                        currencyCode={bt.money.currencyCode}
+                        fieldErrors={fieldErrors}
+                        onUpdate={updateLine}
+                        onAdd={addLine}
+                        onRemove={removeLine}
+                    />
+                    <UnallocatedFooter
+                        totals={totals}
+                        currencyCode={bt.money.currencyCode}
+                        catalog={catalog}
+                    />
+                    <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-border-soft">
+                        <ButtonLink variant="ghost" href={{ to: '/bank-transactions' }}>
+                            <Trans>Cancel</Trans>
+                        </ButtonLink>
+                        <Button variant="primary" type="submit" isDisabled={categorize.isPending}>
+                            {categorize.isPending ? t`Categorizing…` : t`Categorize`}
+                        </Button>
+                    </div>
+                </Panel>
+            )}
         </Form>
     );
 }
@@ -660,27 +687,30 @@ function LoanModePanel({
     );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Attach options: three choices for a sibling-shaped BT (ADR 0013).
-//  1. Quick attach — only when the strict predicate hit a unique JE (the hint).
-//  2. Pick a JE — manual JE-picker over structural candidates with a widened
-//     date window the user controls.
-//  3. Create a new JE — the existing categorize form below this panel.
-// ─────────────────────────────────────────────────────────────────────────────
-
+/**
+ * The row's Attach options (ADR-0044). With Attach matches they lead the page and hide the
+ * categorize form: the sole match (the Attach hint) or a choice among several, with an opt-out
+ * to a new entry when there is no hint. Every row can still reach the wide JE-picker.
+ */
 function AttachOptionsPanel({
     bt,
     catalog,
+    attachFirst,
+    onCreateNew,
+    onShowMatches,
 }: {
     bt: BankTransactionDetail;
     catalog: CurrencyCatalog;
+    attachFirst: boolean;
+    onCreateNew: (() => void) | null;
+    onShowMatches: (() => void) | null;
 }) {
     const { t } = useLingui();
     const [pickerOpen, setPickerOpen] = useState(false);
     const attach = useAttachBankTransaction();
     const toast = useToast();
     const navigate = useNavigate();
-    const hint = bt.matchingJournalEntry;
+    const matches = bt.attachMatches;
 
     async function attachTo(journalEntryId: JournalEntryId) {
         try {
@@ -694,177 +724,114 @@ function AttachOptionsPanel({
         }
     }
 
+    const findAnother = (
+        <Button
+            variant="ghost"
+            onPress={() => {
+                setPickerOpen(true);
+            }}
+            isDisabled={attach.isPending}
+        >
+            <Icon name="search" size={13} strokeWidth={2} />
+            <Trans>Find another entry…</Trans>
+        </Button>
+    );
+
     return (
-        <div className="mb-4 px-3 py-2 rounded-lg bg-surface-2 border border-border-soft text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-                <span className="text-fg-3">
-                    <Trans>Sibling-of-self-transfer?</Trans>
-                </span>
-                {hint && (
-                    <Button
-                        variant="secondary"
-                        onPress={() => void attachTo(hint.id)}
-                        isDisabled={attach.isPending}
-                    >
-                        <Icon name="link" size={13} strokeWidth={2} />
-                        <Trans>
-                            Attach to journal entry on {formatTableDate(hint.date)} ·{' '}
-                            {hint.otherAccountName}
-                        </Trans>
-                    </Button>
-                )}
-                <Button
-                    variant="secondary"
-                    onPress={() => {
-                        setPickerOpen(true);
-                    }}
-                    isDisabled={attach.isPending}
-                >
-                    <Icon name="search" size={13} strokeWidth={2} />
-                    <Trans>Pick a journal entry to attach to…</Trans>
-                </Button>
-                <span className="text-fg-3">
-                    <Trans>or scroll down to create a new journal entry.</Trans>
-                </span>
-            </div>
+        <>
+            {attachFirst ? (
+                <div className="flex flex-col gap-2">
+                    <span className="text-xs text-fg-3">
+                        <Plural
+                            value={matches.length}
+                            one="This row matches an existing journal entry."
+                            other="This row matches # existing journal entries. Pick the one it belongs to."
+                        />
+                    </span>
+                    <ul className="flex flex-col gap-1">
+                        {matches.map(match => (
+                            <li
+                                key={match.id}
+                                className="px-3 py-2 rounded-lg border border-border-soft flex items-center justify-between gap-3"
+                            >
+                                <span className="flex flex-col leading-tight min-w-0">
+                                    <span className="text-sm text-fg-1 truncate">
+                                        {match.description ?? t`(no description)`}
+                                    </span>
+                                    <span className="text-xs text-fg-3 min-w-0">
+                                        <AttachMatchLabel match={match} />
+                                    </span>
+                                </span>
+                                <Button
+                                    variant={matches.length === 1 ? 'primary' : 'secondary'}
+                                    onPress={() => void attachTo(match.id)}
+                                    isDisabled={attach.isPending}
+                                >
+                                    <Icon name="link" size={13} strokeWidth={2} />
+                                    <Trans>Attach</Trans>
+                                </Button>
+                            </li>
+                        ))}
+                    </ul>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {findAnother}
+                        {onCreateNew && (
+                            <Button
+                                variant="ghost"
+                                onPress={onCreateNew}
+                                isDisabled={attach.isPending}
+                            >
+                                <Icon name="plus" size={13} strokeWidth={2} />
+                                <Trans>Create new entry instead</Trans>
+                            </Button>
+                        )}
+                    </div>
+                </div>
+            ) : (
+                <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
+                    {bt.loanPaymentHint && (
+                        <ButtonLink
+                            variant="secondary"
+                            href={{
+                                to: '/bank-transactions/$id/categorize',
+                                params: { id: bt.id },
+                                search: { loan: bt.loanPaymentHint.loanId },
+                            }}
+                        >
+                            <Icon name="landmark" size={13} strokeWidth={2} />
+                            <Trans>
+                                Categorize as loan payment · {bt.loanPaymentHint.loanName}
+                            </Trans>
+                        </ButtonLink>
+                    )}
+                    {onShowMatches && (
+                        <Button variant="ghost" onPress={onShowMatches}>
+                            <Icon name="link" size={13} strokeWidth={2} />
+                            <Plural
+                                value={matches.length}
+                                one="Show the matching entry"
+                                other="Show the # matching entries"
+                            />
+                        </Button>
+                    )}
+                    {findAnother}
+                </div>
+            )}
 
             {pickerOpen && (
-                <JePickerModal
-                    bt={bt}
+                <AttachEntryPickerModal
+                    bankTransactionId={bt.id}
+                    currencyCode={bt.money.currencyCode}
                     catalog={catalog}
                     onClose={() => {
                         setPickerOpen(false);
                     }}
-                    onPick={id => {
+                    onPick={entry => {
                         setPickerOpen(false);
-                        void attachTo(id);
+                        void attachTo(entry.id);
                     }}
                 />
             )}
-        </div>
-    );
-}
-
-function JePickerModal({
-    bt,
-    catalog,
-    onClose,
-    onPick,
-}: {
-    bt: BankTransactionDetail;
-    catalog: CurrencyCatalog;
-    onClose: () => void;
-    onPick: (id: JournalEntryId) => void;
-}) {
-    const { t } = useLingui();
-    const [days, setDays] = useState(14);
-    const candidates = useAttachCandidates(bt.id, days);
-    const [query, setQuery] = useState('');
-
-    const byId = useAccountIndex();
-    const filtered = useMemo(() => {
-        const data = candidates.data ?? [];
-        const q = query.trim().toLowerCase();
-        if (q.length === 0) return data;
-        return data.filter(
-            c =>
-                (c.description ?? '').toLowerCase().includes(q) ||
-                accountPathText(byId, c.otherAccountId, c.otherAccountName)
-                    .toLowerCase()
-                    .includes(q) ||
-                c.date.includes(q),
-        );
-    }, [byId, candidates.data, query]);
-
-    return (
-        <Modal
-            open
-            onClose={onClose}
-            title={t`Pick a journal entry to attach to`}
-            description={t`Structural matches with an Uncleared bank-side slot. Widen the date window to surface near-misses.`}
-            width="md"
-        >
-            <div className="flex flex-wrap items-center gap-3 mb-3">
-                <NumberField
-                    label={t`Date window (±days)`}
-                    minValue={0}
-                    maxValue={365}
-                    value={days}
-                    onChange={value => {
-                        setDays(Number.isNaN(value) ? 0 : Math.max(0, Math.min(365, value)));
-                    }}
-                    className="flex-row items-center gap-2"
-                    inputClassName="w-20"
-                />
-                <SearchField
-                    aria-label={t`Filter candidates`}
-                    value={query}
-                    onChange={setQuery}
-                    placeholder={t`Filter…`}
-                    className="flex-1 min-w-[160px]"
-                />
-            </div>
-
-            {candidates.isPending && <Skeleton className="h-6 w-full mb-2" />}
-            {candidates.isError && (
-                <ErrorState
-                    message={t`Couldn't load candidates.`}
-                    onRetry={() => void candidates.refetch()}
-                />
-            )}
-            {candidates.data && filtered.length === 0 && (
-                <p className="text-xs text-fg-3">
-                    <Trans>
-                        No structural matches in this window. Widen the date range or fall back to
-                        creating a new journal entry below.
-                    </Trans>
-                </p>
-            )}
-
-            {filtered.length > 0 && (
-                <ListBox
-                    aria-label={t`Matching journal entries`}
-                    items={filtered}
-                    onAction={key => {
-                        onPick(key as JournalEntryId);
-                    }}
-                    className="flex flex-col gap-1 max-h-80 overflow-auto outline-none"
-                >
-                    {candidate => (
-                        <ListBoxItem
-                            textValue={candidate.description ?? formatTableDate(candidate.date)}
-                            className="px-3 py-2 rounded-lg border border-border-soft cursor-pointer outline-none flex items-baseline justify-between gap-2 hover:bg-surface-2 focus-visible:ring-1 focus-visible:ring-brand-primary"
-                        >
-                            <span className="flex flex-col leading-tight min-w-0">
-                                <span className="text-sm text-fg-1 truncate">
-                                    {candidate.description ?? t`(no description)`}
-                                </span>
-                                <span className="text-xs text-fg-3 flex items-center gap-1 min-w-0">
-                                    <span className="shrink-0">
-                                        {formatTableDate(candidate.date)} ·
-                                    </span>
-                                    <AccountLabel
-                                        accountId={candidate.otherAccountId}
-                                        fallbackName={candidate.otherAccountName}
-                                        glyph="none"
-                                    />
-                                </span>
-                            </span>
-                            <span className="text-xs font-mono text-fg-2 tabular-nums shrink-0">
-                                {formatMoney(candidate.amount, bt.money.currencyCode, catalog, {
-                                    sign: true,
-                                })}
-                            </span>
-                        </ListBoxItem>
-                    )}
-                </ListBox>
-            )}
-
-            <ModalFooter>
-                <Button variant="ghost" onPress={onClose}>
-                    <Trans>Cancel</Trans>
-                </Button>
-            </ModalFooter>
-        </Modal>
+        </>
     );
 }

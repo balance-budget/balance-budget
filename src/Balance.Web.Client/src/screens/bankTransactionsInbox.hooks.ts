@@ -14,22 +14,21 @@ import { createCounterparty } from '../api/counterparties';
 import { useToast } from '../components/ui/Toast';
 import { type AccountId, type BankTransactionId } from '../lib/domain';
 import {
+    actionFor,
     applyBulkPatchToOverride,
-    attachableRows,
     distinctRowCurrencies,
     emptyDraft,
     findDeferredSiblings,
-    releaseDeferrals,
     isPristine,
-    prefillFromSuggestion,
+    prefillFor,
     removeKeysFor,
     rowStatus,
-    runAttachMatches,
     runSaveAll,
     setBulkDismissDrafts,
+    skipsBulkApply,
+    withDeferredSiblings,
     type BulkApplyCounterparty,
     type BulkApplyInput,
-    type AttachMatchesSummary,
     type RowDraft,
     type SaveAllOutcome,
     type SaveAllRow,
@@ -56,18 +55,17 @@ export type ActionBarProps = {
     progress: { done: number; total: number } | null;
     dirtyCount: number;
     readyCount: number;
-    /** Selected rows that carry an Attach hint. */
-    attachableCount: number;
-    /** Untouched rows a confident Suggestion filled in, on this page. */
-    suggestedCount: number;
-    /** The pre-filled rows Confirm suggestions acts on: the selected ones, or all of them
-     *  when none is selected. */
+    /** Selected rows bulk Apply leaves alone because they have Attach matches. */
+    skippedCount: number;
+    /** Untouched pre-filled rows on this page: Attach hints and confident Suggestions. */
+    prefilledCount: number;
+    /** The pre-filled rows Confirm acts on: the selected ones, or all of them when none is
+     *  selected. */
     confirmCount: number;
     onBulkCounterpartyChange: (cp: BulkApplyCounterparty | null) => void;
     onBulkAccountIdChange: (id: AccountId | null) => void;
     onApply: () => void;
-    onConfirmSuggestions: () => void;
-    onAttachMatches: () => void;
+    onConfirm: () => void;
     onBulkDismiss: () => void;
     onClearSelection: () => void;
     onSave: () => void;
@@ -87,19 +85,16 @@ export type InboxEditorModel = {
     overrides: Map<BankTransactionId, Partial<RowDraft>>;
     dismissDrafts: Map<BankTransactionId, string>;
     rowErrors: Map<BankTransactionId, string>;
-    /** Rows left empty on purpose because the other leg of the same
-     *  self-transfer is in the batch and will create the entry. */
+    /** Rows whose other self-transfer leg is also about to be categorized: that leg
+     *  creates the entry and this row attaches to it in the same save. */
     deferredIds: Set<BankTransactionId>;
     bankAccountsById: Map<string, BankAccount>;
     dirtyCount: number;
     selectionCount: number;
-    bulkDismissOpen: boolean;
-    setBulkDismissOpen: (open: boolean) => void;
-    /** Selected rows carrying an Attach hint. */
-    attachableCount: number;
-    attachMatchesOpen: boolean;
-    setAttachMatchesOpen: (open: boolean) => void;
-    confirmAttachMatches: () => void;
+    /** The rows the dismiss dialog stages, or null while it is closed. */
+    dismissTargets: BankTransactionId[] | null;
+    openDismiss: (ids: BankTransactionId[]) => void;
+    closeDismiss: () => void;
     discardOpen: boolean;
     setDiscardOpen: (open: boolean) => void;
     /** Navigation blocker (resolver form) — the render reads `status` and calls
@@ -111,7 +106,7 @@ export type InboxEditorModel = {
     onSelectionChange: (keys: Selection) => void;
     /** Toggle the page-wide select-all (header checkbox). */
     onToggleSelectAll: () => void;
-    applyBulkDismiss: (reason: string) => void;
+    stageDismiss: (reason: string) => void;
     discardAll: () => void;
 };
 
@@ -153,14 +148,6 @@ export function useInboxEditor({
     // userOverrides — setting either side clears the other for that row.
     const [dismissDrafts, setDismissDrafts] = useState<Map<BankTransactionId, string>>(new Map());
     const [rowErrors, setRowErrors] = useState<Map<BankTransactionId, string>>(new Map());
-    // Rows left empty on purpose, each mapped to the leg that will create the
-    // entry: the other leg of the same self-transfer is in the batch, so this
-    // row exits via Attach instead. A deferral is released when the user
-    // touches either end of the pair.
-    const [deferredBy, setDeferredBy] = useState<Map<BankTransactionId, BankTransactionId>>(
-        new Map(),
-    );
-    const deferredIds = useMemo(() => new Set(deferredBy.keys()), [deferredBy]);
     // Optimistically hide rows we just saved — the BT query refetch will
     // exclude them once it lands, but we want them gone immediately so the
     // user sees the inbox shrink as Save-all ticks through.
@@ -171,13 +158,13 @@ export function useInboxEditor({
         [bankTransactions, savedIds],
     );
 
-    // A confident Suggestion fills the prefill layer (ADR-0043); every other
-    // row starts empty. Pre-filled rows stay pristine until edited, so Save all
-    // leaves them to Confirm suggestions.
+    // The Attach hint or a confident Suggestion fills the prefill layer
+    // (ADR-0044); every other row starts empty. Pre-filled rows stay pristine
+    // until edited, so Save all leaves them to Confirm.
     const prefillByBt = useMemo(() => {
         const m = new Map<BankTransactionId, RowDraft>();
         for (const bt of visibleBts) {
-            m.set(bt.id, prefillFromSuggestion(bt));
+            m.set(bt.id, prefillFor(bt));
         }
         return m;
     }, [visibleBts]);
@@ -205,7 +192,6 @@ export function useInboxEditor({
     // Stable identities: memoized inbox rows receive these directly.
     const patchDraft = useCallback((id: BankTransactionId, patch: Partial<RowDraft>) => {
         setRowErrors(prev => withoutKey(prev, id));
-        setDeferredBy(prev => releaseDeferrals(prev, [id]));
         // Mutual exclusion: editing the categorize picker clears the dismiss draft.
         setDismissDrafts(prev => withoutKey(prev, id));
         setUserOverrides(prev => {
@@ -220,7 +206,6 @@ export function useInboxEditor({
         setUserOverrides(prev => withoutKey(prev, id));
         setDismissDrafts(prev => withoutKey(prev, id));
         setRowErrors(prev => withoutKey(prev, id));
-        setDeferredBy(prev => releaseDeferrals(prev, [id]));
     }, []);
 
     // ── Selection ────────────────────────────────────────────────────────────
@@ -240,7 +225,6 @@ export function useInboxEditor({
         setUserOverrides(new Map());
         setDismissDrafts(new Map());
         setRowErrors(new Map());
-        setDeferredBy(new Map());
         setSelection(new Set());
     }
 
@@ -266,7 +250,9 @@ export function useInboxEditor({
 
     function applyBulk(input: BulkApplyInput) {
         if (input.counterparty === null && input.accountId === null) return;
-        const targets = visibleSelection();
+        const targets = visibleBts
+            .filter(bt => selection.has(bt.id) && !skipsBulkApply(bt))
+            .map(bt => bt.id);
         setUserOverrides(prev => {
             const next = new Map(prev);
             for (const id of targets) {
@@ -275,19 +261,19 @@ export function useInboxEditor({
             return next;
         });
         // Mutual exclusion: bulk-applying a CP / Account clears any dismiss draft
-        // on those rows, and takes a row out of its deferral — the
-        // user has said what this row is.
+        // on those rows — the user has said what this row is.
         setDismissDrafts(prev => removeKeysFor(prev, targets));
         setRowErrors(prev => removeKeysFor(prev, targets));
-        setDeferredBy(prev => releaseDeferrals(prev, targets));
     }
 
-    function applyBulkDismiss(reason: string) {
+    const [dismissTargets, setDismissTargets] = useState<BankTransactionId[] | null>(null);
+
+    function stageDismiss(reason: string) {
         const trimmed = reason.trim();
-        if (trimmed.length === 0) return;
-        const targets = visibleSelection();
+        const targets = dismissTargets ?? [];
+        setDismissTargets(null);
+        if (trimmed.length === 0 || targets.length === 0) return;
         setDismissDrafts(prev => setBulkDismissDrafts(prev, targets, trimmed));
-        setDeferredBy(prev => releaseDeferrals(prev, targets));
         // Mutual exclusion: setting a dismiss draft clears any in-progress
         // categorize draft for that row.
         setUserOverrides(prev => removeKeysFor(prev, targets));
@@ -311,7 +297,7 @@ export function useInboxEditor({
         return s;
     }, [selectedBts, bankAccountsById]);
     const selectionCount = selectedBts.length;
-    const attachableSelection = useMemo(() => attachableRows(selectedBts), [selectedBts]);
+    const skippedCount = useMemo(() => selectedBts.filter(skipsBulkApply).length, [selectedBts]);
 
     // Save all only commits rows the user touched; untouched pre-filled rows
     // are confirmed separately.
@@ -322,20 +308,33 @@ export function useInboxEditor({
                 .filter(
                     id =>
                         dismissDrafts.has(id) ||
-                        (!isRowPristine(id) &&
-                            rowStatus(draftFor(id), deferredIds.has(id)) === 'ready'),
+                        (!isRowPristine(id) && rowStatus(draftFor(id)) === 'ready'),
                 ),
         // draftFor and isRowPristine depend on userOverrides + prefillByBt
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [visibleBts, userOverrides, dismissDrafts, deferredIds, prefillByBt],
+        [visibleBts, userOverrides, dismissDrafts, prefillByBt],
     );
 
-    const suggestedIds = useMemo(
+    // Both legs of one self-transfer about to be categorized: the earlier one
+    // creates the entry and the other attaches to it in the same save.
+    const deferredIds = useMemo(() => {
+        const categorizing = visibleBts.filter(bt => {
+            const draft = draftFor(bt.id);
+            return (
+                !dismissDrafts.has(bt.id) && draft.attachTo === null && rowStatus(draft) === 'ready'
+            );
+        });
+        return new Set(findDeferredSiblings(categorizing, bankAccounts).keys());
+        // draftFor depends on userOverrides + prefillByBt
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [visibleBts, userOverrides, dismissDrafts, prefillByBt, bankAccounts]);
+
+    const prefilledIds = useMemo(
         () =>
             visibleBts
                 .filter(
                     bt =>
-                        prefillByBt.get(bt.id)?.accountId != null &&
+                        rowStatus(prefillByBt.get(bt.id) ?? emptyDraft()) === 'ready' &&
                         !dismissDrafts.has(bt.id) &&
                         isRowPristine(bt.id),
                 )
@@ -344,11 +343,11 @@ export function useInboxEditor({
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [visibleBts, userOverrides, dismissDrafts, prefillByBt],
     );
-    const selectedSuggestedIds = useMemo(
-        () => suggestedIds.filter(id => selection.has(id)),
-        [suggestedIds, selection],
+    const selectedPrefilledIds = useMemo(
+        () => prefilledIds.filter(id => selection.has(id)),
+        [prefilledIds, selection],
     );
-    const confirmIds = selectedSuggestedIds.length > 0 ? selectedSuggestedIds : suggestedIds;
+    const confirmIds = selectedPrefilledIds.length > 0 ? selectedPrefilledIds : prefilledIds;
 
     const dirtyCount = useMemo(() => {
         let n = 0;
@@ -366,16 +365,15 @@ export function useInboxEditor({
     const [saving, setSaving] = useState(false);
     const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
     const [discardOpen, setDiscardOpen] = useState(false);
-    const [bulkDismissOpen, setBulkDismissOpen] = useState(false);
-    const [attachMatchesOpen, setAttachMatchesOpen] = useState(false);
 
     async function commitRows(rows: SaveAllRow[]): Promise<SaveAllSummary> {
         setSaving(true);
         setProgress({ done: 0, total: rows.length });
-        const summary = await runSaveAll(rows, {
+        const summary = await runSaveAll(withDeferredSiblings(rows, bankAccounts), {
             createCounterparty: async name => (await createCounterparty({ name })).id,
-            categorize: async (id, request) => {
-                await categorizeBankTransaction(id, request);
+            categorize: categorizeBankTransaction,
+            attach: async (id, journalEntryId) => {
+                await attachBankTransaction(id, journalEntryId);
             },
             dismiss: async (id, reason) => {
                 await dismissBankTransaction(id, reason);
@@ -418,11 +416,7 @@ export function useInboxEditor({
                         action: { kind: 'dismiss' as const, reason: dismissReason },
                     };
                 }
-                return {
-                    id,
-                    bt,
-                    action: { kind: 'categorize' as const, draft: draftFor(id) },
-                };
+                return { id, bt, action: actionFor(draftFor(id)) };
             })
             .filter((r): r is NonNullable<typeof r> => r !== null);
 
@@ -430,58 +424,14 @@ export function useInboxEditor({
         toast.push(formatSaveAllToast(summary), summary.failed === 0 ? 'success' : 'error');
     }
 
-    async function confirmSuggestions() {
-        const targets = visibleBts.filter(bt => confirmIds.includes(bt.id));
-        if (targets.length === 0) return;
-        // Both legs of one self-transfer pre-filled: only the earlier one may
-        // be categorized, or two entries would record one movement. The other
-        // picks up an Attach hint once the first is saved.
-        const deferred = findDeferredSiblings(targets, bankAccounts);
-        const rows: SaveAllRow[] = targets
-            .filter(bt => !deferred.has(bt.id))
-            .map(bt => ({
-                id: bt.id,
-                bt,
-                action: { kind: 'categorize' as const, draft: draftFor(bt.id) },
-            }));
+    async function confirmPrefilled() {
+        const rows: SaveAllRow[] = visibleBts
+            .filter(bt => confirmIds.includes(bt.id))
+            .map(bt => ({ id: bt.id, bt, action: actionFor(draftFor(bt.id)) }));
+        if (rows.length === 0) return;
         setSelection(prev => new Set([...prev].filter(id => !confirmIds.includes(id))));
         const summary = await commitRows(rows);
-        const message = formatConfirmToast(summary, deferred.size);
-        toast.push(message, summary.failed === 0 ? 'success' : 'error');
-    }
-
-    async function attachMatches() {
-        if (attachableSelection.length === 0) return;
-        setSaving(true);
-        const summary = await runAttachMatches(attachableSelection, {
-            onProgress: (done, total) => {
-                setProgress({ done, total });
-            },
-            attach: async (id, journalEntryId) => {
-                await attachBankTransaction(id, journalEntryId);
-            },
-            // Mutual exclusion, as with bulk apply and bulk dismiss: the user
-            // asked to attach this row, so any categorize or dismiss draft on
-            // it is dropped.
-            onRowResult: (id, outcome: SaveAllOutcome) => {
-                if (outcome.ok) {
-                    setSavedIds(prev => new Set(prev).add(id));
-                    setUserOverrides(prev => withoutKey(prev, id));
-                    setDismissDrafts(prev => withoutKey(prev, id));
-                    setRowErrors(prev => withoutKey(prev, id));
-                    setDeferredBy(prev => releaseDeferrals(prev, [id]));
-                } else {
-                    setRowErrors(prev => new Map(prev).set(id, outcome.error));
-                }
-            },
-        });
-
-        await invalidate(queryClient, LEDGER_ROOTS);
-
-        setSavedIds(new Set());
-        setSaving(false);
-        setProgress(null);
-        toast.push(formatAttachToast(summary), summary.failed === 0 ? 'success' : 'error');
+        toast.push(formatConfirmToast(summary), summary.failed === 0 ? 'success' : 'error');
     }
 
     const blocker = useBlocker({
@@ -501,20 +451,17 @@ export function useInboxEditor({
         progress,
         dirtyCount,
         readyCount: readyIds.length,
-        attachableCount: attachableSelection.length,
-        suggestedCount: suggestedIds.length,
+        skippedCount,
+        prefilledCount: prefilledIds.length,
         confirmCount: confirmIds.length,
         onBulkCounterpartyChange: setBulkCounterparty,
         onBulkAccountIdChange: setBulkAccountId,
         onApply: () => {
             applyBulk({ counterparty: bulkCounterparty, accountId: bulkAccountId });
         },
-        onConfirmSuggestions: () => void confirmSuggestions(),
-        onAttachMatches: () => {
-            setAttachMatchesOpen(true);
-        },
+        onConfirm: () => void confirmPrefilled(),
         onBulkDismiss: () => {
-            setBulkDismissOpen(true);
+            setDismissTargets(visibleSelection());
         },
         onClearSelection: () => {
             setSelection(new Set());
@@ -539,12 +486,11 @@ export function useInboxEditor({
         bankAccountsById,
         dirtyCount,
         selectionCount,
-        bulkDismissOpen,
-        setBulkDismissOpen,
-        attachableCount: attachableSelection.length,
-        attachMatchesOpen,
-        setAttachMatchesOpen,
-        confirmAttachMatches: () => void attachMatches(),
+        dismissTargets,
+        openDismiss: setDismissTargets,
+        closeDismiss: () => {
+            setDismissTargets(null);
+        },
         discardOpen,
         setDiscardOpen,
         blocker,
@@ -552,7 +498,7 @@ export function useInboxEditor({
         resetRow,
         onSelectionChange,
         onToggleSelectAll,
-        applyBulkDismiss,
+        stageDismiss,
         discardAll,
     };
 }
@@ -565,15 +511,10 @@ function withoutKey<K, V>(map: Map<K, V>, key: K): Map<K, V> {
 }
 
 function formatSaveAllToast(summary: SaveAllSummary): string {
-    return t`${summary.categorized.toString()} categorized, ${summary.dismissed.toString()} dismissed, ${summary.failed.toString()} failed.`;
+    return t`${summary.categorized.toString()} categorized, ${summary.attached.toString()} attached, ${summary.dismissed.toString()} dismissed, ${summary.failed.toString()} failed.`;
 }
 
-function formatConfirmToast(summary: SaveAllSummary, waiting: number): string {
-    const base = t`${summary.categorized.toString()} confirmed, ${summary.failed.toString()} failed.`;
-    if (waiting === 0) return base;
-    return `${base} ${t`${waiting.toString()} wait for the other leg to save.`}`;
-}
-
-function formatAttachToast(summary: AttachMatchesSummary): string {
-    return t`${summary.attached.toString()} attached, ${summary.failed.toString()} failed.`;
+function formatConfirmToast(summary: SaveAllSummary): string {
+    const confirmed = summary.categorized + summary.attached;
+    return t`${confirmed.toString()} confirmed, ${summary.failed.toString()} failed.`;
 }

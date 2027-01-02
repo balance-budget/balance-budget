@@ -3,9 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { accountsKeys, type Account } from '../api/accounts';
 import { bankAccountsKeys, type BankAccount } from '../api/bankAccounts';
-import { bankTransactionsKeys, type BankTransaction } from '../api/bankTransactions';
+import {
+    bankTransactionsKeys,
+    type AttachMatch,
+    type BankTransaction,
+} from '../api/bankTransactions';
 import { counterpartiesKeys, type Counterparty } from '../api/counterparties';
 import { currenciesKeys } from '../api/currencies';
+import { asJournalEntryId, asLoanId } from '../lib/domain';
 import { aBankAccount, aBankTransaction, anAccount, EUR } from '../test-fixtures';
 import { renderRoute, screen, within } from '../test-utils';
 import { BankTransactionsInbox } from './BankTransactionsInbox';
@@ -49,6 +54,17 @@ function renderInbox({
 const checking = anAccount({ id: '1000', name: 'Checking' });
 const groceries = anAccount({ id: '5000', name: 'Groceries', code: '5000', type: 'Expense' });
 const ingChecking = aBankAccount({ id: 'ba-1', accountId: '1000' });
+const savings = anAccount({ id: '1100', name: 'Savings', code: '1100' });
+
+function aMatch(id: string, date: string): AttachMatch {
+    return {
+        id: asJournalEntryId(id),
+        date,
+        description: null,
+        otherAccountId: savings.id,
+        otherAccountName: savings.name,
+    };
+}
 
 beforeEach(() => {
     // Everything the screen needs is seeded in the query cache; keep any request pending.
@@ -120,7 +136,7 @@ describe('bank transaction inbox', () => {
         expect(row.getAttribute('aria-selected')).toBe('true');
     });
 
-    it('offers a pre-filled row to Confirm suggestions instead of Save all', async () => {
+    it('offers a pre-filled row to Confirm instead of Save all', async () => {
         renderInbox({
             bankTransactions: [
                 aBankTransaction({
@@ -143,7 +159,7 @@ describe('bank transaction inbox', () => {
         const row = await screen.findByRole('row', { name: 'Payment bt-1' });
 
         expect(within(row).getByText('suggested')).toBeDefined();
-        expect(screen.getByRole('button', { name: 'Confirm 1 suggestion' })).toBeDefined();
+        expect(screen.getByRole('button', { name: 'Confirm 1' })).toBeDefined();
         expect(screen.queryByRole('button', { name: /Save/ })).toBeNull();
     });
 
@@ -172,5 +188,88 @@ describe('bank transaction inbox', () => {
 
         expect(within(row).getByText('ready')).toBeDefined();
         expect(screen.getByRole('button', { name: 'Save 1 row' })).toBeDefined();
+    });
+
+    it('pre-selects the only matching entry and offers it to Confirm', async () => {
+        renderInbox({
+            bankTransactions: [
+                aBankTransaction({
+                    id: 'bt-1',
+                    bankAccountId: 'ba-1',
+                    attachMatches: [aMatch('je-1', '2026-01-14')],
+                }),
+            ],
+            accounts: [checking, groceries, savings],
+            bankAccounts: [ingChecking],
+        });
+
+        const row = await screen.findByRole('row', { name: 'Payment bt-1' });
+
+        expect(within(row).getByText('matched')).toBeDefined();
+        expect(within(row).queryByRole('combobox', { name: 'Counterparty' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'Confirm 1' })).toBeDefined();
+    });
+
+    it('saves the entry picked from several matches', async () => {
+        renderInbox({
+            bankTransactions: [
+                aBankTransaction({
+                    id: 'bt-1',
+                    bankAccountId: 'ba-1',
+                    attachMatches: [aMatch('je-1', '2026-01-14'), aMatch('je-2', '2026-01-16')],
+                }),
+            ],
+            accounts: [checking, groceries, savings],
+            bankAccounts: [ingChecking],
+        });
+
+        const row = await screen.findByRole('row', { name: 'Payment bt-1' });
+        expect(screen.queryByRole('button', { name: /Confirm/ })).toBeNull();
+
+        await userEvent.click(within(row).getByRole('button', { name: /Attach to one of 2/ }));
+        const options = await screen.findAllByRole('option');
+        expect(options.map(o => o.textContent)).toContain('Create new entry instead');
+        const first = options[0];
+        expect(first).toBeDefined();
+        if (first) await userEvent.click(first);
+
+        expect(within(row).getByText('ready')).toBeDefined();
+        expect(screen.getByRole('button', { name: 'Save 1 row' })).toBeDefined();
+    });
+
+    it('stages a single-row dismiss as a draft', async () => {
+        renderInbox({
+            bankTransactions: [aBankTransaction({ id: 'bt-1', bankAccountId: 'ba-1' })],
+            accounts: [checking, groceries],
+            bankAccounts: [ingChecking],
+        });
+
+        const row = await screen.findByRole('row', { name: 'Payment bt-1' });
+        await userEvent.click(within(row).getByRole('button', { name: 'Dismiss' }));
+        await userEvent.type(await screen.findByLabelText(/Reason/), 'test row');
+        await userEvent.click(screen.getByRole('button', { name: 'Dismiss 1 row' }));
+
+        expect(within(row).getByText('will dismiss')).toBeDefined();
+        expect(screen.getByRole('button', { name: 'Save 1 row' })).toBeDefined();
+    });
+
+    it('routes a Loan payment hint to the loan-aware categorize mode', async () => {
+        renderInbox({
+            bankTransactions: [
+                aBankTransaction({
+                    id: 'bt-1',
+                    bankAccountId: 'ba-1',
+                    loanPaymentHint: { loanId: asLoanId('loan-1'), loanName: 'Mortgage' },
+                }),
+            ],
+            accounts: [checking, groceries],
+            bankAccounts: [ingChecking],
+        });
+
+        const row = await screen.findByRole('row', { name: 'Payment bt-1' });
+
+        expect(within(row).getByText('Loan payment · Mortgage')).toBeDefined();
+        expect(within(row).getByRole('link', { name: 'Review' })).toBeDefined();
+        expect(within(row).queryByRole('combobox', { name: 'Counterparty' })).toBeNull();
     });
 });

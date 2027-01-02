@@ -52,14 +52,30 @@ msgstr "{0, plural, other {# 個銀行帳戶}}"
 msgid "{0, plural, one {# part} other {# parts}}"
 msgstr "{0, plural, other {# 個部分}}"
 
+#. placeholder {0}: matches.length
+msgid "{0, plural, one {Attach to…} other {Attach to one of # entries…}}"
+msgstr "{0, plural, other {附加至 # 筆分錄之一…}}"
+
 #. placeholder {0}: suggestion.support
 msgid "{0, plural, one {Based on # similar entry} other {Based on # similar entries}}"
 msgstr "{0, plural, other {根據 # 筆類似的日記帳分錄}}"
+
+#. placeholder {0}: matches.length
+msgid "{0, plural, one {Matches # entry} other {Matches # entries}}"
+msgstr "{0, plural, other {符合 # 筆分錄}}"
+
+#. placeholder {0}: matches.length
+msgid "{0, plural, one {Show the matching entry} other {Show the # matching entries}}"
+msgstr "{0, plural, other {顯示 # 筆相符的分錄}}"
 
 #. placeholder {0}: feedback.skipped
 #. placeholder {0}: outcome.skippedAsDuplicate
 msgid "{0, plural, one {skipped # duplicate} other {skipped # duplicates}}"
 msgstr "{0, plural, other {已略過 # 筆重複資料}}"
+
+#. placeholder {0}: matches.length
+msgid "{0, plural, one {This row matches an existing journal entry.} other {This row matches # existing journal entries. Pick the one it belongs to.}}"
+msgstr "{0, plural, other {此列符合 # 筆現有的日記帳分錄。請選擇它所屬的那一筆。}}"
 
 #. placeholder {0}: part.label
 msgid "{0} - interest"
@@ -86,16 +102,23 @@ msgstr "{0} · {1} 的利息"
 
 #. placeholder {0}: summary.attached.toString()
 #. placeholder {1}: summary.failed.toString()
-msgid "{0} attached, {1} failed."
-msgstr "{0} 筆已附加、{1} 筆失敗。"
+#~ msgid "{0} attached, {1} failed."
+#~ msgstr "{0} 筆已附加、{1} 筆失敗。"
+
+#. placeholder {0}: summary.categorized.toString()
+#. placeholder {1}: summary.attached.toString()
+#. placeholder {2}: summary.dismissed.toString()
+#. placeholder {3}: summary.failed.toString()
+msgid "{0} categorized, {1} attached, {2} dismissed, {3} failed."
+msgstr "{0} 筆已分類、{1} 筆已附加、{2} 筆已忽略、{3} 筆失敗。"
 
 #. placeholder {0}: summary.categorized.toString()
 #. placeholder {1}: summary.dismissed.toString()
 #. placeholder {2}: summary.failed.toString()
-msgid "{0} categorized, {1} dismissed, {2} failed."
-msgstr "{0} 筆已分類、{1} 筆已忽略、{2} 筆失敗。"
+#~ msgid "{0} categorized, {1} dismissed, {2} failed."
+#~ msgstr "{0} 筆已分類、{1} 筆已忽略、{2} 筆失敗。"
 
-#. placeholder {0}: summary.categorized.toString()
+#. placeholder {0}: confirmed.toString()
 #. placeholder {1}: summary.failed.toString()
 msgid "{0} confirmed, {1} failed."
 msgstr "{0} 筆已確認、{1} 筆失敗。"
@@ -134,8 +157,8 @@ msgid "{0} selected"
 msgstr "已選取 {0} 筆"
 
 #. placeholder {0}: attachableCount.toString()
-msgid "{0} selected rows attach to the journal entry each one matches. You can detach a row afterwards."
-msgstr "{0} 筆選取的列將附加到各自對應的分錄。之後仍可取消附加。"
+#~ msgid "{0} selected rows attach to the journal entry each one matches. You can detach a row afterwards."
+#~ msgstr "{0} 筆選取的列將附加到各自對應的分錄。之後仍可取消附加。"
 
 #. placeholder {0}: pending.toString()
 #~ msgid "{0} still loading"
@@ -151,18 +174,21 @@ msgstr "{0} 筆未儲存 · {1} 筆就緒"
 #~ msgstr "{0} 筆等待另一邊儲存"
 
 #. placeholder {0}: waiting.toString()
-msgid "{0} wait for the other leg to save."
-msgstr "{0} 筆等待另一邊儲存。"
+#~ msgid "{0} wait for the other leg to save."
+#~ msgstr "{0} 筆等待另一邊儲存。"
 
 #. placeholder {0}: Math.abs(percent)
 msgid "{0}% vs Last month"
 msgstr "與上個月相比 {0}%"
 
-msgid "{confirmCount, plural, one {Confirm # suggestion} other {Confirm # suggestions}}"
-msgstr "{confirmCount, plural, other {確認 # 項建議}}"
+#~ msgid "{confirmCount, plural, one {Confirm # suggestion} other {Confirm # suggestions}}"
+#~ msgstr "{confirmCount, plural, other {確認 # 項建議}}"
 
 msgid "{count, plural, one {# line selected} other {# lines selected}}"
 msgstr "{count, plural, other {已選取 # 列}}"
+
+msgid "{count, plural, one {Dismiss # row} other {Dismiss # rows}}"
+msgstr "{count, plural, other {忽略 # 列}}"
 
 msgid "{from}–{to} of {totalCount}"
 msgstr "{from}–{to}，共 {totalCount}"
@@ -182,6 +208,9 @@ msgstr "{label}（預估）"
 msgid "{pending} (new)"
 msgstr "{pending}（新增）"
 
+msgid "{prefilledCount, plural, one {# row filled in for you} other {# rows filled in for you}}"
+msgstr "{prefilledCount, plural, other {已為你填入 # 列}}"
+
 #. placeholder {0}: formatTableDate(fixedUntil)
 msgid "{rate} · fixed until {0}"
 msgstr "{rate} · 固定至 {0}"
@@ -192,11 +221,14 @@ msgstr "{readyCount, plural, other {儲存 # 列}}"
 msgid "{scale, plural, one {At most # decimal place} other {At most # decimal places}}"
 msgstr "{scale, plural, other {最多 # 位小數}}"
 
-msgid "{selectionCount, plural, one {Dismiss # row} other {Dismiss # rows}}"
-msgstr "{selectionCount, plural, other {忽略 # 列}}"
+#~ msgid "{selectionCount, plural, one {Dismiss # row} other {Dismiss # rows}}"
+#~ msgstr "{selectionCount, plural, other {忽略 # 列}}"
 
-msgid "{suggestedCount, plural, one {# row filled in from your history} other {# rows filled in from your history}}"
-msgstr "{suggestedCount, plural, other {已依你的紀錄填入 # 列}}"
+msgid "{skippedCount, plural, one {# skipped: it matches an existing entry.} other {# skipped: they match an existing entry.}}"
+msgstr "{skippedCount, plural, other {已略過 # 列：符合現有的分錄。}}"
+
+#~ msgid "{suggestedCount, plural, one {# row filled in from your history} other {# rows filled in from your history}}"
+#~ msgstr "{suggestedCount, plural, other {已依你的紀錄填入 # 列}}"
 
 msgid "/mo"
 msgstr "/月"
@@ -452,26 +484,32 @@ msgstr "最多 200 個字元"
 msgid "Attach"
 msgstr "附加"
 
-msgid "Attach matched rows?"
-msgstr "附加已對應的列？"
+#~ msgid "Attach matched rows?"
+#~ msgstr "附加已對應的列？"
 
-msgid "Attach matches"
-msgstr "附加相符項目"
+#~ msgid "Attach matches"
+#~ msgstr "附加相符項目"
 
-msgid "Attach the selected rows to the journal entry each one matches."
-msgstr "將選取的橫列項目分別附加到與其相符的日記帳分錄。"
+#~ msgid "Attach the selected rows to the journal entry each one matches."
+#~ msgstr "將選取的橫列項目分別附加到與其相符的日記帳分錄。"
+
+msgid "Attach to"
+msgstr "附加至"
 
 #. placeholder {0}: hint.otherAccountName
 #~ msgid "Attach to {0}"
 #~ msgstr "附加至 {0}"
 
-msgid "Attach to {hintPath}"
-msgstr "附加至 {hintPath}"
+#~ msgid "Attach to {hintPath}"
+#~ msgstr "附加至 {hintPath}"
+
+msgid "Attach to an existing entry"
+msgstr "附加至現有的分錄"
 
 #. placeholder {0}: formatTableDate(hint.date)
 #. placeholder {1}: hint.otherAccountName
-msgid "Attach to journal entry on {0} · {1}"
-msgstr "附加至 {0} 的日記帳分錄 · {1}"
+#~ msgid "Attach to journal entry on {0} · {1}"
+#~ msgstr "附加至 {0} 的日記帳分錄 · {1}"
 
 #. placeholder {0}: hint.date
 #. placeholder {1}: hint.otherAccountName
@@ -479,25 +517,28 @@ msgstr "附加至 {0} 的日記帳分錄 · {1}"
 #~ msgstr "附加至 {0} 的日記帳分錄（{1}）"
 
 #. placeholder {0}: formatTableDate(hint.date)
-msgid "Attach to journal entry on {0} ({hintPath})"
-msgstr "附加至 {0} 的日記帳分錄（{hintPath}）"
+#~ msgid "Attach to journal entry on {0} ({hintPath})"
+#~ msgstr "附加至 {0} 的日記帳分錄（{hintPath}）"
 
 #. placeholder {0}: hint.otherAccountName
 #~ msgid "Attached to {0}."
 #~ msgstr "已附加至 {0}。"
 
-msgid "Attached to {hintPath}."
-msgstr "已附加至 {hintPath}。"
+#~ msgid "Attached to {hintPath}."
+#~ msgstr "已附加至 {hintPath}。"
 
 msgid "Attached."
 msgstr "已附加。"
+
+msgid "Attaches to the entry the other leg creates"
+msgstr "將附加至另一邊建立的分錄"
 
 msgid "Auto (match system)"
 msgstr "自動（跟隨系統）"
 
 #. placeholder {0}: formatTableDate(hint.date)
-msgid "Auto-matched to journal entry on {0}"
-msgstr "已自動比對至 {0} 的日記帳分錄"
+#~ msgid "Auto-matched to journal entry on {0}"
+#~ msgstr "已自動比對至 {0} 的日記帳分錄"
 
 #~ msgid "Back to inbox"
 #~ msgstr "返回收件匣"
@@ -604,6 +645,10 @@ msgstr "分類"
 msgid "Categorize an inbox row to see it here."
 msgstr "分類收件匣中的一列即可在此看到。"
 
+#. placeholder {0}: bt.loanPaymentHint.loanName
+msgid "Categorize as loan payment · {0}"
+msgstr "分類為貸款支付 · {0}"
+
 msgid "Categorize bank transaction"
 msgstr "分類銀行交易"
 
@@ -669,6 +714,10 @@ msgstr "正在計算提案…"
 
 msgid "Confirm"
 msgstr "確認"
+
+#. placeholder {0}: confirmCount.toString()
+msgid "Confirm {0}"
+msgstr "確認 {0} 列"
 
 msgid "Construction deposit"
 msgstr "建築存款"
@@ -829,6 +878,9 @@ msgstr "建立日記帳分錄"
 
 msgid "Create loan"
 msgstr "建立貸款"
+
+msgid "Create new entry instead"
+msgstr "改為建立新分錄"
 
 msgid "Create one manually or import a bank statement."
 msgstr "手動建立或匯入銀行對帳單。"
@@ -1014,8 +1066,11 @@ msgstr "捨棄未儲存的草稿？"
 msgid "Dismiss"
 msgstr "忽略"
 
-msgid "Dismiss {selectionCount, plural, one {# bank transaction} other {# bank transactions}}"
-msgstr "忽略 {selectionCount, plural, other {# 筆銀行交易}}"
+msgid "Dismiss {count, plural, one {# bank transaction} other {# bank transactions}}"
+msgstr "忽略 {count, plural, other {# 筆銀行交易}}"
+
+#~ msgid "Dismiss {selectionCount, plural, one {# bank transaction} other {# bank transactions}}"
+#~ msgstr "忽略 {selectionCount, plural, other {# 筆銀行交易}}"
 
 msgid "Dismiss bank transaction"
 msgstr "忽略銀行交易"
@@ -1195,6 +1250,9 @@ msgstr "請輸入借方或貸方。"
 msgid "Enter your email and password to continue."
 msgstr "請輸入你的電子郵件與密碼以繼續。"
 
+msgid "Entries with an open slot for this row. Widen the date window to find near-misses."
+msgstr "有空位可接收此列的分錄。放寬日期區間以找出相近的項目。"
+
 msgid "Equity"
 msgstr "權益"
 
@@ -1291,6 +1349,12 @@ msgstr "篩選候選項目"
 
 msgid "Filter…"
 msgstr "篩選…"
+
+msgid "Find an entry to attach to"
+msgstr "尋找要附加的分錄"
+
+msgid "Find another entry…"
+msgstr "尋找其他分錄…"
 
 msgid "First / next date"
 msgstr "首次／下次日期"
@@ -1584,6 +1648,9 @@ msgstr "貸款支付"
 msgid "Loan payment · {0}"
 msgstr "貸款支付 · {0}"
 
+msgid "Loan payment · {loanName}"
+msgstr "貸款支付 · {loanName}"
+
 msgid "Loan updated."
 msgstr "已更新貸款。"
 
@@ -1597,8 +1664,8 @@ msgid "Long-term holdings"
 msgstr "長期持有"
 
 #. placeholder {0}: hint.loanName
-msgid "Looks like a payment on {0}"
-msgstr "看起來像是 {0} 的支付"
+#~ msgid "Looks like a payment on {0}"
+#~ msgstr "看起來像是 {0} 的支付"
 
 msgid "Lower the monthly payment (default)"
 msgstr "降低每月還款（預設）"
@@ -1615,11 +1682,20 @@ msgstr "將此列標記為不需要日記帳分錄。你之後可以取消忽略
 msgid "Match language"
 msgstr "依語言"
 
+msgid "matched"
+msgstr "已符合"
+
 msgid "Matched"
 msgstr "已比對"
 
-msgid "Matches journal entry ·"
-msgstr "符合日記帳分錄 ·"
+msgid "Matches"
+msgstr "符合"
+
+msgid "Matches an existing journal entry"
+msgstr "符合現有的日記帳分錄"
+
+#~ msgid "Matches journal entry ·"
+#~ msgstr "符合日記帳分錄 ·"
 
 #. placeholder {0}: hint.otherAccountName
 #~ msgid "Matches journal entry · {0}"
@@ -1786,6 +1862,9 @@ msgstr "沒有交易對方的銀行帳戶。"
 msgid "No currencies yet."
 msgstr "尚無貨幣。"
 
+msgid "No entries in this window. Try a wider date range."
+msgstr "此區間沒有分錄。請嘗試更寬的日期範圍。"
+
 msgid "No importer configured"
 msgstr "未設定匯入器"
 
@@ -1843,8 +1922,8 @@ msgstr "尚無短期帳戶。"
 msgid "No spending yet this month."
 msgstr "本月尚無支出。"
 
-msgid "No structural matches in this window. Widen the date range or fall back to creating a new journal entry below."
-msgstr "此區間沒有結構性相符項目。請放寬日期範圍，或改為在下方建立新的日記帳分錄。"
+#~ msgid "No structural matches in this window. Widen the date range or fall back to creating a new journal entry below."
+#~ msgstr "此區間沒有結構性相符項目。請放寬日期範圍，或改為在下方建立新的日記帳分錄。"
 
 #~ msgid "No suggestions to apply."
 #~ msgstr "沒有可套用的建議。"
@@ -1916,14 +1995,14 @@ msgstr "選填"
 msgid "Or import to a specific account"
 msgstr "或匯入到特定帳戶"
 
-msgid "or scroll down to create a new journal entry."
-msgstr "或向下捲動以建立新的日記帳分錄。"
+#~ msgid "or scroll down to create a new journal entry."
+#~ msgstr "或向下捲動以建立新的日記帳分錄。"
 
 msgid "Other"
 msgstr "其他"
 
-msgid "Other leg selected · attach this row after saving"
-msgstr "已選取另一邊 · 儲存後再附加此列"
+#~ msgid "Other leg selected · attach this row after saving"
+#~ msgstr "已選取另一邊 · 儲存後再附加此列"
 
 msgid "Others"
 msgstr "其他"
@@ -2022,11 +2101,11 @@ msgstr "期間預設值"
 msgid "Personal access tokens for CLI scripts, importers, and third-party callers."
 msgstr "供 CLI 指令碼、匯入器與第三方呼叫端使用的個人存取權杖。"
 
-msgid "Pick a journal entry to attach to"
-msgstr "挑選要附加的日記帳分錄"
+#~ msgid "Pick a journal entry to attach to"
+#~ msgstr "挑選要附加的日記帳分錄"
 
-msgid "Pick a journal entry to attach to…"
-msgstr "挑選要附加的日記帳分錄…"
+#~ msgid "Pick a journal entry to attach to…"
+#~ msgstr "挑選要附加的日記帳分錄…"
 
 msgid "Pick account…"
 msgstr "挑選帳戶…"
@@ -2195,6 +2274,9 @@ msgstr "已還原至收件匣。"
 msgid "Retry"
 msgstr "重試"
 
+msgid "Review"
+msgstr "檢視"
+
 msgid "Revoke"
 msgstr "撤銷"
 
@@ -2335,8 +2417,8 @@ msgstr "短期支出"
 msgid "Show rate history"
 msgstr "顯示利率歷史"
 
-msgid "Sibling-of-self-transfer?"
-msgstr "本人帳戶轉帳的相對項？"
+#~ msgid "Sibling-of-self-transfer?"
+#~ msgstr "本人帳戶轉帳的相對項？"
 
 msgid "Side"
 msgstr "方向"
@@ -2393,8 +2475,8 @@ msgstr "仍預期收入"
 msgid "Still expected out"
 msgstr "仍預期支出"
 
-msgid "Structural matches with an Uncleared bank-side slot. Widen the date window to surface near-misses."
-msgstr "與未結清的銀行端項目的結構性相符。放寬日期區間以顯示近似項目。"
+#~ msgid "Structural matches with an Uncleared bank-side slot. Widen the date window to surface near-misses."
+#~ msgstr "與未結清的銀行端項目的結構性相符。放寬日期區間以顯示近似項目。"
 
 msgid "Sub-account…"
 msgstr "子帳戶…"
@@ -2461,6 +2543,9 @@ msgstr "貸款需要一個名稱。"
 
 msgid "The matched bank account has no importer configured."
 msgstr "相符的銀行帳戶未設定匯入器。"
+
+msgid "The other leg didn't save"
+msgstr "另一邊未能儲存"
 
 msgid "The part definition and its rate history are removed. Its account and every posted entry stay untouched. It becomes an ordinary account again."
 msgstr "部分定義與其利率歷史將被移除。其帳戶與所有已過帳的分錄保持不變。它會再次成為一般帳戶。"
