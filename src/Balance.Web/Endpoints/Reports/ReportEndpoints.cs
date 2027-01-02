@@ -10,9 +10,6 @@ internal static class ReportEndpoints
 {
     public const string PathPrefix = "/reports";
 
-    // Hardcoded fallback until per-user currency preferences land (mirrors DashboardEndpoints).
-    private static readonly CurrencyCode DefaultCurrency = new("EUR");
-
     public static void MapReports(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup(PathPrefix).WithTags("Reports");
@@ -37,7 +34,7 @@ internal static class ReportEndpoints
             parentId,
             from,
             to,
-            currency ?? DefaultCurrency,
+            currency ?? ReportingDefaults.Currency,
             cancellationToken
         );
         return result.ToOkReadOnly();
@@ -57,7 +54,7 @@ internal static class ReportEndpoints
         var result = await reportsService.GetMoneyFlowAsync(
             from,
             to,
-            currency ?? DefaultCurrency,
+            currency ?? ReportingDefaults.Currency,
             // Empty set draws roots only; each id opts that node into showing its children.
             (expanded ?? []).ToHashSet(),
             cancellationToken
