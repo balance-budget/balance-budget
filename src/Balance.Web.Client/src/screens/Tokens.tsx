@@ -15,7 +15,6 @@ import { DateTimePicker } from '../components/ui/DateTimePicker';
 import { GridList, GridListItem } from '../components/ui/GridList';
 import { TextField } from '../components/ui/TextField';
 import { formatInstant } from '../i18n/format';
-import { ApiError } from '../lib/http';
 import { Trans, useLingui } from '@lingui/react/macro';
 
 export function Tokens() {
@@ -42,12 +41,7 @@ export function Tokens() {
         }
     }
 
-    const createError =
-        create.error instanceof ApiError
-            ? create.error.message
-            : create.error instanceof Error
-              ? create.error.message
-              : null;
+    const createError = create.error?.message ?? null;
 
     return (
         <>

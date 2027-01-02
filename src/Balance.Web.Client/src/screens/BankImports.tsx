@@ -18,7 +18,6 @@ import { GridList, GridListItem } from '../components/ui/GridList';
 import { Select, SelectItem } from '../components/ui/Select';
 import { Panel, SectionHead } from '../components/Panel';
 import { Skeleton } from '../components/Skeleton';
-import { ApiError } from '../lib/http';
 import { bankAccountTypeIcon } from '../lib/visualHints';
 
 type ImportFeedback =
@@ -42,12 +41,7 @@ function ImportRow({ bankAccount }: { bankAccount: BankAccount }) {
                 skipped: result.skippedAsDuplicate,
             });
         } catch (err) {
-            const message =
-                err instanceof ApiError
-                    ? err.message
-                    : err instanceof Error
-                      ? err.message
-                      : t`Import failed.`;
+            const message = err instanceof Error ? err.message : t`Import failed.`;
             setFeedback({ kind: 'error', message });
         }
     }
@@ -147,12 +141,7 @@ function UnresolvedFileRow({ file, accounts }: { file: File; accounts: BankAccou
                 skipped: result.skippedAsDuplicate,
             });
         } catch (err) {
-            const message =
-                err instanceof ApiError
-                    ? err.message
-                    : err instanceof Error
-                      ? err.message
-                      : t`Import failed.`;
+            const message = err instanceof Error ? err.message : t`Import failed.`;
             setFeedback({ kind: 'error', message });
         }
     }
@@ -299,13 +288,7 @@ function StatementDropZone({ importableAccounts }: { importableAccounts: BankAcc
             setOutcomes(result);
         } catch (err) {
             setOutcomes(null);
-            setError(
-                err instanceof ApiError
-                    ? err.message
-                    : err instanceof Error
-                      ? err.message
-                      : t`Import failed.`,
-            );
+            setError(err instanceof Error ? err.message : t`Import failed.`);
         }
     }
 

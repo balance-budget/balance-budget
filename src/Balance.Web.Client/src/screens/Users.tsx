@@ -9,7 +9,6 @@ import { Skeleton } from '../components/Skeleton';
 import { Button } from '../components/ui/Button';
 import { GridList, GridListItem } from '../components/ui/GridList';
 import { TextField } from '../components/ui/TextField';
-import { ApiError } from '../lib/http';
 
 export function Users() {
     const { t } = useLingui();
@@ -33,19 +32,8 @@ export function Users() {
         }
     }
 
-    const createError =
-        createUser.error instanceof ApiError
-            ? createUser.error.message
-            : createUser.error instanceof Error
-              ? createUser.error.message
-              : null;
-
-    const toggleError =
-        toggle.error instanceof ApiError
-            ? toggle.error.message
-            : toggle.error instanceof Error
-              ? toggle.error.message
-              : null;
+    const createError = createUser.error?.message ?? null;
+    const toggleError = toggle.error?.message ?? null;
 
     return (
         <>
