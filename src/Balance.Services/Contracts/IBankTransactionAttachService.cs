@@ -33,6 +33,15 @@ public interface IBankTransactionAttachService
     );
 
     /// <summary>
+    /// <see cref="ComputeHintAsync"/> for a page of Inbox rows, keyed by the rows that have a
+    /// hint. Lookups shared by the rows run once per page rather than once per row.
+    /// </summary>
+    Task<IReadOnlyDictionary<BankTransactionId, AttachHintOutput>> ComputeHintsAsync(
+        IReadOnlyCollection<BankTransactionId> ids,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
     /// Manual JE-picker fallback (ADR 0013): every <c>JournalEntry</c> that satisfies the
     /// *structural* conditions of the Attach predicate (own-account-only lines, currency
     /// match, an available <c>Uncleared</c> slot on the right <c>Account</c>) but with the
