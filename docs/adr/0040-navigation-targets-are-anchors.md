@@ -71,7 +71,8 @@ link target and a poor screen-reader row name.
 is the only way. `ListBox`/`Menu` keep `onAction` — they legitimately run commands as
 well as navigate — and rely on this convention plus review.
 
-Link targets are written inline as `ToOptions` at the call site. Only targets whose
-route requires search defaults are extracted (`accountRegisterLink`), because those
-are the ones that must stay in sync with a `validateSearch`. A central `links.ts`
-would only hide TanStack's own typing.
+Link targets are written inline as `ToOptions` at the call site. Every search
+parameter is optional in a route's input and its default is stripped from the URL
+(`stripSearchParams`), so a target names only the parameters it sets and never has
+to repeat a route's defaults. A central `links.ts` would only hide TanStack's own
+typing.

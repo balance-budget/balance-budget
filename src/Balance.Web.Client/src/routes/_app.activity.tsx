@@ -1,14 +1,23 @@
 import { msg } from '@lingui/core/macro';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, stripSearchParams, useNavigate } from '@tanstack/react-router';
 import { Activity, type ActivityFilterState } from '../screens/Activity';
 import { asAccountId } from '../lib/domain';
-import { parseDate, parsePage, parseQ, type PageQSearch } from '../lib/routeSearch';
+import {
+    PAGE_Q_DEFAULTS,
+    parseDate,
+    parsePage,
+    parseQ,
+    type PageQSearch,
+    type SearchInput,
+} from '../lib/routeSearch';
 
 type ActivitySearch = PageQSearch & {
     account: string;
     from: string;
     to: string;
 };
+
+const DEFAULTS: ActivitySearch = { ...PAGE_Q_DEFAULTS, account: '', from: '', to: '' };
 
 function parseAccountParam(raw: unknown): string {
     return typeof raw === 'string' ? raw : '';
@@ -54,11 +63,12 @@ export const Route = createFileRoute('/_app/activity')({
         );
     },
     staticData: { title: msg`Activity` },
-    validateSearch: (raw: Record<string, unknown>): ActivitySearch => ({
+    validateSearch: (raw: SearchInput<ActivitySearch>): ActivitySearch => ({
         page: parsePage(raw.page),
         q: parseQ(raw.q),
         account: parseAccountParam(raw.account),
         from: parseDate(raw.from),
         to: parseDate(raw.to),
     }),
+    search: { middlewares: [stripSearchParams(DEFAULTS)] },
 });

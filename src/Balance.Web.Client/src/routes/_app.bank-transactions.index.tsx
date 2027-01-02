@@ -1,10 +1,12 @@
 import { msg } from '@lingui/core/macro';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, stripSearchParams, useNavigate } from '@tanstack/react-router';
 import { BANK_TRANSACTION_FILTERS, type BankTransactionFilter } from '../api/bankTransactions';
 import { BankTransactionsInbox } from '../screens/BankTransactionsInbox';
-import { parsePage, parseQ } from '../lib/routeSearch';
+import { PAGE_Q_DEFAULTS, parsePage, parseQ, type SearchInput } from '../lib/routeSearch';
 
 type Search = { page: number; filter: BankTransactionFilter; q: string };
+
+const DEFAULTS: Search = { ...PAGE_Q_DEFAULTS, filter: 'Inbox' };
 
 function isFilter(value: unknown): value is BankTransactionFilter {
     return (
@@ -42,9 +44,10 @@ export const Route = createFileRoute('/_app/bank-transactions/')({
         );
     },
     staticData: { title: msg`Bank transactions` },
-    validateSearch: (raw: Record<string, unknown>): Search => ({
+    validateSearch: (raw: SearchInput<Search>): Search => ({
         page: parsePage(raw.page),
-        filter: isFilter(raw.filter) ? raw.filter : 'Inbox',
+        filter: isFilter(raw.filter) ? raw.filter : DEFAULTS.filter,
         q: parseQ(raw.q),
     }),
+    search: { middlewares: [stripSearchParams(DEFAULTS)] },
 });

@@ -332,13 +332,7 @@ function CategorizeForm({
                     catalog={catalog}
                 />
                 <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-border-soft">
-                    <ButtonLink
-                        variant="ghost"
-                        href={{
-                            to: '/bank-transactions',
-                            search: { page: 1, filter: 'Inbox', q: '' },
-                        }}
-                    >
+                    <ButtonLink variant="ghost" href={{ to: '/bank-transactions' }}>
                         <Trans>Cancel</Trans>
                     </ButtonLink>
                     <Button variant="primary" type="submit" isDisabled={categorize.isPending}>

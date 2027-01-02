@@ -176,7 +176,9 @@ Exceptions: `LoanScheduleTable` stays a native `<table>` (grouped `colSpan` head
 
 A control that navigates to a different resource renders an `<a href>` with the real URL, so it can be opened in a new tab, middle-clicked, and previewed in the status bar (ADR-0040). Controls that mutate state, open a dialog, or refine the current view (search, filters, sort, expand/collapse) stay buttons even though they write search params; redirects after a mutation stay imperative `navigate` calls.
 
-`href` takes TanStack's `ToOptions` object rather than a URL string — `href={{ to: '/journal/$id', params: { id } }}` — so route, params, and search are type-checked. Write the target inline at the call site; extract a helper only when the route requires search defaults (`accountRegisterLink`).
+`href` takes TanStack's `ToOptions` object rather than a URL string — `href={{ to: '/journal/$id', params: { id } }}` — so route, params, and search are type-checked. Write the target inline at the call site.
+
+A route's search params are optional: its `validateSearch` takes `SearchInput<T>` (the output with every key optional) and fills in defaults, and a `stripSearchParams` middleware drops values equal to those defaults, so links name only the params they set and URLs carry only what was chosen. Shared coercion (`parsePage`, `parseQ`, `parseDate`, `PAGE_Q_DEFAULTS`) lives in `lib/routeSearch.ts`.
 
 A navigating collection row carries `href` on the row **and** a `RowLink` around the row-header cell's content. React Aria renders rows as `role="row"` with a synthetic link, so without the `RowLink` there is no anchor for the browser to right-click. The `Table`, `GridList`, and `Tree` wrappers omit `onRowAction`/`onAction` so this can't be bypassed. `ListBox` and `Menu` items render real anchors from `href` on their own and keep `onAction` for commands.
 

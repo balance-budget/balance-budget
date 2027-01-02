@@ -1,12 +1,6 @@
 import { useState } from 'react';
 import { Trans, useLingui } from '@lingui/react/macro';
-import {
-    accountIdentifier,
-    accountRegisterLink,
-    useAccounts,
-    useDeleteAccount,
-    type Account,
-} from '../api/accounts';
+import { accountIdentifier, useAccounts, useDeleteAccount, type Account } from '../api/accounts';
 import { AccountAvatar } from '../components/AccountAvatar';
 import { AccountTreeSections, type AccountRowContext } from '../components/AccountTree';
 import { RowActions } from '../components/ui/RowActions';
@@ -122,7 +116,7 @@ function AccountList({
             accounts={query.data}
             typeOrder={TYPE_ORDER}
             defaultExpandedKeys="all"
-            rowHref={accountRegisterLink}
+            rowHref={id => ({ to: '/accounts/$id', params: { id } })}
             renderHeading={label => (
                 <h3 className="text-xs font-medium text-fg-3 tracking-widest uppercase pb-1 mb-1 border-b border-border-soft">
                     {label}

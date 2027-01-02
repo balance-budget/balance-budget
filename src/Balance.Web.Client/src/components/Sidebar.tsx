@@ -6,7 +6,7 @@ import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import logo from '../assets/logo.svg';
 import { Icon, type IconName } from './Icon';
-import { accountIdentifier, accountRegisterLink, useAccounts, type Account } from '../api/accounts';
+import { accountIdentifier, useAccounts, type Account } from '../api/accounts';
 import { useCurrentUser, useLogout } from '../api/auth';
 import { useCurrencyCatalog } from '../api/currencies';
 import { AccountAvatar } from './AccountAvatar';
@@ -323,7 +323,7 @@ function AccountsGroup() {
                 onExpandedChange={keys => {
                     setExpandedIds(new Set([...keys].map(String)));
                 }}
-                rowHref={accountRegisterLink}
+                rowHref={id => ({ to: '/accounts/$id', params: { id } })}
                 renderHeading={label => <SectionLabel>{label}</SectionLabel>}
                 renderRow={(account, ctx) => <SidebarAccountRow account={account} ctx={ctx} />}
             />

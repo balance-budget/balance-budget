@@ -13,7 +13,7 @@ import {
     ModalOverlay,
     SearchField,
 } from 'react-aria-components';
-import { accountRegisterLink, useAccountIndex } from '../api/accounts';
+import { useAccountIndex } from '../api/accounts';
 import { useSearch } from '../api/search';
 import { accountPathText } from '../lib/accountTree';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
@@ -128,7 +128,7 @@ export function Launcher({ open, onClose }: LauncherProps) {
                                                 />
                                             }
                                             secondary={hit.accountType}
-                                            href={accountRegisterLink(hit.id)}
+                                            href={{ to: '/accounts/$id', params: { id: hit.id } }}
                                             onAction={close}
                                         />
                                     ))}

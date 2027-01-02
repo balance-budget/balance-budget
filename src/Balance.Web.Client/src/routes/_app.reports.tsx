@@ -1,8 +1,9 @@
 import { msg } from '@lingui/core/macro';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, stripSearchParams, useNavigate } from '@tanstack/react-router';
 import { Insights } from '../screens/Insights';
 import { defaultPeriod, parseIsoDate } from '../lib/reportPeriod';
 import { DEFAULT_CURRENCY } from '../lib/money';
+import type { SearchInput } from '../lib/routeSearch';
 
 type InsightsSearch = { from: string; to: string; currency: string };
 
@@ -26,7 +27,7 @@ export const Route = createFileRoute('/_app/reports')({
         );
     },
     staticData: { title: msg`Insights` },
-    validateSearch: (raw: Record<string, unknown>): InsightsSearch => {
+    validateSearch: (raw: SearchInput<InsightsSearch>): InsightsSearch => {
         const fallback = defaultPeriod();
         return {
             from: parseIsoDate(raw.from) ?? fallback.from,
@@ -34,4 +35,5 @@ export const Route = createFileRoute('/_app/reports')({
             currency: typeof raw.currency === 'string' ? raw.currency : DEFAULT_CURRENCY,
         };
     },
+    search: { middlewares: [stripSearchParams({ currency: DEFAULT_CURRENCY })] },
 });

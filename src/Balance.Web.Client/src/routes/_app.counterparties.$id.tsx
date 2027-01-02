@@ -1,8 +1,8 @@
 import { msg } from '@lingui/core/macro';
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, stripSearchParams } from '@tanstack/react-router';
 import { CounterpartyDetail } from '../screens/CounterpartyDetail';
 import { asCounterpartyId } from '../lib/domain';
-import { parsePage } from '../lib/routeSearch';
+import { parsePage, type SearchInput } from '../lib/routeSearch';
 
 type Search = { page: number };
 
@@ -23,5 +23,6 @@ export const Route = createFileRoute('/_app/counterparties/$id')({
         );
     },
     staticData: { title: msg`Counterparty` },
-    validateSearch: (raw: Record<string, unknown>): Search => ({ page: parsePage(raw.page) }),
+    validateSearch: (raw: SearchInput<Search>): Search => ({ page: parsePage(raw.page) }),
+    search: { middlewares: [stripSearchParams({ page: 1 })] },
 });
