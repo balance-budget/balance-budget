@@ -41,6 +41,7 @@ import {
 import { DEFAULT_CURRENCY, scaleOf } from '../lib/money';
 import { MoneyField } from '../components/MoneyField';
 import { CounterpartySelect } from '../components/CounterpartySelect';
+import { REPAYMENT_TYPE_LABELS } from '../i18n/labels';
 
 /** Optional Construction deposit (ADR-0026): a plain Asset account, an Income account, a rate. */
 function ConstructionDepositFields({
@@ -336,8 +337,8 @@ function PartFields({
                     }}
                 >
                     {REPAYMENT_TYPES.map(rt => (
-                        <SelectItem key={rt.id} id={rt.id} textValue={i18n._(rt.label)}>
-                            {i18n._(rt.label)}
+                        <SelectItem key={rt} id={rt}>
+                            {i18n._(REPAYMENT_TYPE_LABELS[rt])}
                         </SelectItem>
                     ))}
                 </Select>
@@ -803,8 +804,8 @@ export function EditLoanPartModal({
                         }}
                     >
                         {REPAYMENT_TYPES.map(rt => (
-                            <SelectItem key={rt.id} id={rt.id} textValue={i18n._(rt.label)}>
-                                {i18n._(rt.label)}
+                            <SelectItem key={rt} id={rt}>
+                                {i18n._(REPAYMENT_TYPE_LABELS[rt])}
                             </SelectItem>
                         ))}
                     </Select>

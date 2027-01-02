@@ -1,12 +1,12 @@
 import { type ReactNode } from 'react';
 import { useLingui } from '@lingui/react/macro';
-import { type MessageDescriptor } from '@lingui/core';
 import { Collection, type Key, type Selection } from 'react-aria-components';
 import type { ToOptions } from '@tanstack/react-router';
 import { type Account } from '../api/accounts';
 import { accountIndexFor, buildChildrenMap, groupRootsByType } from '../lib/accountTree';
 import { type AccountId, type AccountType } from '../lib/domain';
 import { Tree, TreeItem, TreeItemContent } from './ui/Tree';
+import { ACCOUNT_TYPE_PLURAL_LABELS } from '../i18n/labels';
 
 /** State passed to a row renderer for one account node. */
 export type AccountRowContext = {
@@ -30,7 +30,6 @@ type AccountTreeSectionsProps = {
     accounts: readonly Account[];
     /** Type sections to render, in order. The sidebar omits Equity. */
     typeOrder: readonly AccountType[];
-    typeLabels: Record<AccountType, MessageDescriptor>;
     renderHeading: (label: string) => ReactNode;
     renderRow: (account: Account, ctx: AccountRowContext) => ReactNode;
     /** Controlled expansion (the sidebar persists + auto-expands ancestors). */
@@ -51,7 +50,6 @@ type AccountTreeSectionsProps = {
 export function AccountTreeSections({
     accounts,
     typeOrder,
-    typeLabels,
     renderHeading,
     renderRow,
     expandedKeys,
@@ -112,9 +110,9 @@ export function AccountTreeSections({
                 if (!roots || roots.length === 0) return null;
                 return (
                     <div key={type} className="flex flex-col">
-                        {renderHeading(i18n._(typeLabels[type]))}
+                        {renderHeading(i18n._(ACCOUNT_TYPE_PLURAL_LABELS[type]))}
                         <Tree
-                            aria-label={i18n._(typeLabels[type])}
+                            aria-label={i18n._(ACCOUNT_TYPE_PLURAL_LABELS[type])}
                             className={treeClassName}
                             items={roots}
                             selectionMode="none"

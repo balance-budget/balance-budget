@@ -13,7 +13,7 @@ import { Modal, ModalFooter } from '../components/ui/Modal';
 import { Select, SelectItem } from '../components/ui/Select';
 import { TextField } from '../components/ui/TextField';
 import { useToast } from '../components/ui/Toast';
-import { ACCOUNT_TYPE_LABELS } from '../i18n/labels';
+import { ACCOUNT_TYPE_LABELS, HORIZON_LABELS } from '../i18n/labels';
 import { ACCOUNT_TYPE_ORDER, type AccountType, type Horizon, HORIZON_ORDER } from '../lib/domain';
 import { handleFormError } from '../lib/formErrors';
 
@@ -21,11 +21,6 @@ type Props = { onClose: () => void } & ({ mode: 'create' } | { mode: 'edit'; acc
 
 export function AccountFormModal(props: Props) {
     const { t, i18n } = useLingui();
-    const HORIZON_LABELS: Record<Horizon, string> = {
-        ShortTerm: t`Short-term spending`,
-        MediumTerm: t`Medium-term reserves`,
-        LongTerm: t`Long-term holdings`,
-    };
     const create = useCreateAccount();
     const update = useUpdateAccount();
     const toast = useToast();
@@ -275,7 +270,7 @@ export function AccountFormModal(props: Props) {
                         >
                             {HORIZON_ORDER.map(h => (
                                 <SelectItem key={h} id={h}>
-                                    {HORIZON_LABELS[h]}
+                                    {i18n._(HORIZON_LABELS[h])}
                                 </SelectItem>
                             ))}
                         </Select>

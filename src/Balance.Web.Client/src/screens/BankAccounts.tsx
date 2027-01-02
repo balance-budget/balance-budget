@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import type { ToOptions } from '@tanstack/react-router';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { msg, t } from '@lingui/core/macro';
-import type { MessageDescriptor } from '@lingui/core';
+import { t } from '@lingui/core/macro';
 import {
     BANK_ACCOUNT_OWNER_FILTERS,
     formatBankAccountLabel,
@@ -27,7 +26,7 @@ import { SearchField } from '../components/ui/SearchField';
 import { ToggleButton, ToggleButtonGroup } from '../components/ui/ToggleButtonGroup';
 import { RowLink } from '../components/ui/RowLink';
 import { Cell, Column, Row, Table, TableBody, TableHeader } from '../components/ui/Table';
-import { BANK_ACCOUNT_TYPE_LABELS } from '../i18n/labels';
+import { BANK_ACCOUNT_OWNER_FILTER_LABELS, BANK_ACCOUNT_TYPE_LABELS } from '../i18n/labels';
 import type { BankAccountId } from '../lib/domain';
 import { handleActionError } from '../lib/formErrors';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
@@ -38,11 +37,6 @@ import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/EmptyState';
 
 const PAGE_SIZE = 50;
-
-const OWNER_FILTER_LABELS: Record<BankAccountOwnerFilter, MessageDescriptor> = {
-    Mine: msg`Mine`,
-    Others: msg`Others`,
-};
 
 type Props = {
     owner: BankAccountOwnerFilter;
@@ -126,7 +120,7 @@ function OwnerFilterChips({
         >
             {BANK_ACCOUNT_OWNER_FILTERS.map(o => (
                 <ToggleButton key={o} id={o}>
-                    {i18n._(OWNER_FILTER_LABELS[o])}
+                    {i18n._(BANK_ACCOUNT_OWNER_FILTER_LABELS[o])}
                 </ToggleButton>
             ))}
         </ToggleButtonGroup>

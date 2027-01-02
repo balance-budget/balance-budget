@@ -39,6 +39,7 @@ import { Simulator } from './LoanSimulator';
 import { buildScenario, initialSimulator, type SimulatorState } from './loanDetail.state';
 import { scaleOf } from '../lib/money';
 import { EntityActions } from '../components/EntityActions';
+import { REPAYMENT_TYPE_LABELS } from '../i18n/labels';
 
 export function LoanDetail({ id }: { id: LoanId }) {
     const { t } = useLingui();
@@ -409,7 +410,7 @@ function PartsTable({
     onEditRate: (partId: LoanPartId, rate: LoanRatePeriod) => void;
     onDeleteRate: (part: LoanPart, rate: LoanRatePeriod) => void;
 }) {
-    const { t } = useLingui();
+    const { t, i18n } = useLingui();
     const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
     const canDeletePart = loan.parts.length > 1;
 
@@ -455,7 +456,10 @@ function PartsTable({
                                     />
                                 </div>
                             </div>
-                            <PartStat label={t`Type`} value={partTypeLabel(part.repaymentType)} />
+                            <PartStat
+                                label={t`Type`}
+                                value={i18n._(REPAYMENT_TYPE_LABELS[part.repaymentType])}
+                            />
                             <PartStat
                                 label={t`Outstanding`}
                                 value={
@@ -614,10 +618,6 @@ function fixedUntilSuffix(part: LoanPart): string {
         .filter(r => r.effectiveDate <= todayIso())
         .sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate))[0];
     return current?.fixedUntil ? coreT` · fixed until ${formatTableDate(current.fixedUntil)}` : '';
-}
-
-function partTypeLabel(type: LoanPart['repaymentType']): string {
-    return type === 'InterestOnly' ? coreT`Interest-only` : type;
 }
 
 function PartStat({ label, value }: { label: string; value: React.ReactNode }) {

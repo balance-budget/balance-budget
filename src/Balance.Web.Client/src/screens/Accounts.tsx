@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { msg } from '@lingui/core/macro';
-import type { MessageDescriptor } from '@lingui/core';
 import {
     accountIdentifier,
     accountRegisterLink,
@@ -28,14 +26,6 @@ import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/EmptyState';
 
 const TYPE_ORDER: AccountType[] = ['Asset', 'Liability', 'Equity', 'Income', 'Expense'];
-
-const TYPE_LABELS: Record<AccountType, MessageDescriptor> = {
-    Asset: msg`Assets`,
-    Liability: msg`Liabilities`,
-    Equity: msg`Equity`,
-    Income: msg`Income`,
-    Expense: msg`Expenses`,
-};
 
 export function Accounts() {
     const { t } = useLingui();
@@ -131,7 +121,6 @@ function AccountList({
         <AccountTreeSections
             accounts={query.data}
             typeOrder={TYPE_ORDER}
-            typeLabels={TYPE_LABELS}
             defaultExpandedKeys="all"
             rowHref={accountRegisterLink}
             renderHeading={label => (

@@ -1654,6 +1654,9 @@ msgstr "Money moved from one or more sources to one or more destinations."
 msgid "Money out"
 msgstr "Money out"
 
+msgid "Monthly"
+msgstr "Monthly"
+
 msgid "Monthly payment"
 msgstr "Monthly payment"
 
@@ -1879,6 +1882,9 @@ msgstr "Off by {0}"
 msgid "Off by {diffStr}"
 msgstr "Off by {diffStr}"
 
+msgid "Once"
+msgstr "Once"
+
 msgid "Only non-postable accounts of the same type and currency can be parents."
 msgstr "Only non-postable accounts of the same type and currency can be parents."
 
@@ -2063,6 +2069,9 @@ msgstr "Projected"
 
 msgid "Projected month-end liquid"
 msgstr "Projected month-end liquid"
+
+msgid "Quarterly"
+msgstr "Quarterly"
 
 msgid "Rate"
 msgstr "Rate"
@@ -2580,6 +2589,9 @@ msgstr "We'll suggest recurring items as your history grows."
 msgid "Week of {heading}"
 msgstr "Week of {heading}"
 
+msgid "Weekly"
+msgstr "Weekly"
+
 msgid "Weighted rate"
 msgstr "Weighted rate"
 
@@ -2609,6 +2621,9 @@ msgstr "Working…"
 
 msgid "Year-end"
 msgstr "Year-end"
+
+msgid "Yearly"
+msgstr "Yearly"
 
 msgid "You can re-add it later."
 msgstr "You can re-add it later."
