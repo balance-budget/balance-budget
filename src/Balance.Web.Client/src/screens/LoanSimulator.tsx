@@ -83,6 +83,7 @@ export function LoanSimulator({
                             }}
                             currencyCode={loan.currencyCode}
                             minValue={0}
+                            placeholder={t`Amount`}
                         />
                     </div>
                 </div>
