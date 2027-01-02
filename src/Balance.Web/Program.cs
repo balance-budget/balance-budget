@@ -27,8 +27,8 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateSlimBuilder(args);
 
-builder.Logging.AddConsole(builder.Environment);
-builder.Services.AddBalanceServices(builder.Configuration, builder.Environment);
+builder.Logging.AddBalanceConsole();
+builder.Services.AddBalanceServices(builder.Configuration);
 builder.Services.AddBalanceIntegrationIng();
 builder.Services.AddBalanceIntegrationRabobank();
 builder.Services.AddBalanceIntegrationStater();

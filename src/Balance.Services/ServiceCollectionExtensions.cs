@@ -20,7 +20,6 @@ using Balance.Services.Users;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Hosting;
 
 namespace Balance.Services;
 
@@ -28,13 +27,12 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddBalanceServices(
         this IServiceCollection services,
-        IConfiguration configuration,
-        IHostEnvironment environment
+        IConfiguration configuration
     )
     {
         ArgumentNullException.ThrowIfNull(configuration);
 
-        if (!environment.IsDesignTime())
+        if (!RuntimeEnvironment.IsDesignTime)
             services.AddBalanceJobs(configuration);
 
         // The job scheduler registers the Quartz-backed trigger; without it, rebuild inline.
@@ -45,7 +43,7 @@ public static class ServiceCollectionExtensions
 
         return services
             .AddBalanceConfiguration(configuration)
-            .AddBalanceData(configuration, environment)
+            .AddBalanceData(configuration)
             .AddMemoryCache()
             .AddScoped<ICurrencyService, CurrencyService>()
             .AddScoped<AccountFactory>()

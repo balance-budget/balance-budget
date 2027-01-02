@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 
 namespace Balance.Data;
 
@@ -12,8 +11,7 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddBalanceData(
         this IServiceCollection services,
-        IConfiguration configuration,
-        IHostEnvironment environment
+        IConfiguration configuration
     )
     {
         ArgumentNullException.ThrowIfNull(configuration);
@@ -22,7 +20,7 @@ public static class ServiceCollectionExtensions
         var builder = services.AddDataProtection().SetApplicationName("Balance");
 
         // Fetching data protection keys from the database breaks design time runs
-        if (!environment.IsDesignTime())
+        if (!RuntimeEnvironment.IsDesignTime)
             builder.PersistKeysToDbContext<BalanceDbContext>();
 
         // Identity Core only — no RoleManager (ADR 0015 has no roles), no UI. The cookie /

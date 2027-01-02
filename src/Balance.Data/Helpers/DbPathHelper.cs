@@ -1,12 +1,12 @@
+using Balance.Configuration.Helpers;
+
 namespace Balance.Data.Helpers;
 
 public static class DbPathHelper
 {
     public static string GetDbPath()
     {
-        var isContainer =
-            Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true";
-        var root = isContainer
+        var root = RuntimeEnvironment.IsContainer
             ? "/data"
             : Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),

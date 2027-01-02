@@ -4,11 +4,9 @@ namespace Balance.Web.Logging;
 
 internal static class LoggingBuilderExtensions
 {
-    public static ILoggingBuilder AddConsole(
-        this ILoggingBuilder builder,
-        IHostEnvironment environment
-    ) =>
-        environment.IsContainer()
+    /// <summary>Single-line console output with timestamps in containers.</summary>
+    public static ILoggingBuilder AddBalanceConsole(this ILoggingBuilder builder) =>
+        RuntimeEnvironment.IsContainer
             ? builder.AddSimpleConsole(options =>
             {
                 options.SingleLine = true;
