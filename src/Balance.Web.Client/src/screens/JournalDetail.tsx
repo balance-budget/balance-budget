@@ -43,7 +43,7 @@ import { formatTableDate } from '../lib/dates';
 import { type AccountId, type CounterpartyId, type JournalEntryId } from '../lib/domain';
 import { handleActionError, handleFormError } from '../lib/formErrors';
 import { projectEntry, type JournalProjection } from '../lib/journalProjection';
-import { formatMoney, scaleOf } from '../lib/money';
+import { DEFAULT_CURRENCY, formatMoney, scaleOf } from '../lib/money';
 import {
     buildReplaceRequest,
     computeTotals,
@@ -407,7 +407,7 @@ function EditJournalEntry({
             const code = accountsById.get(line.accountId)?.currencyCode;
             if (code) return code;
         }
-        return 'EUR';
+        return DEFAULT_CURRENCY;
     }, [entry.lines, accountsById]);
 
     const scale = scaleOf(currencyCode, catalog);

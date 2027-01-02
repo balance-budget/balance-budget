@@ -28,11 +28,10 @@ import { accountPathText } from '../lib/accountTree';
 import { cx } from '../lib/cx';
 import { type AccountId, type JournalEntryTemplateId } from '../lib/domain';
 import { formatCalendarDate } from '../i18n/format';
-import { formatMoney } from '../lib/money';
+import { DEFAULT_CURRENCY, formatMoney } from '../lib/money';
 import { JournalEntryTemplateForm } from './JournalEntryTemplateForm';
 import { OutlookProjectionChart } from '../components/OutlookProjectionChart';
 
-const CURRENCY = 'EUR';
 const HORIZONS = [6, 12, 24] as const;
 
 function formatDueDate(iso: string): string {
@@ -67,7 +66,7 @@ export function Outlook() {
         [disabledIds],
     );
 
-    const projection = useOutlookProjection(CURRENCY, horizon, scenario);
+    const projection = useOutlookProjection(DEFAULT_CURRENCY, horizon, scenario);
 
     // The selected account drives the whole page — chart, cards, and the lists below.
     const accounts = projection.data?.accounts ?? [];

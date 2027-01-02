@@ -45,6 +45,10 @@ export function toMoney(wire: WireMoney, fallbackCurrencyCode?: string): Money {
     return { amount, currencyCode };
 }
 
+/** The currency reporting views use when none is chosen, matching the backend's
+ *  ReportingDefaults.Currency. */
+export const DEFAULT_CURRENCY = 'EUR';
+
 const DEFAULT_SCALE = 2;
 
 type DisplaySpec = { scale: number; symbol: string };
