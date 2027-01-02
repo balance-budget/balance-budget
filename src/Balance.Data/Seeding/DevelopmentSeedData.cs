@@ -83,8 +83,9 @@ internal static class DevelopmentSeedData
             var investments = Leaf("1300", "Investments", AccountType.Asset, liquid: false);
             var home = Leaf("1400", "Home", AccountType.Asset, liquid: false);
 
-            // Construction deposit (ADR-0026): undisbursed mortgage money earmarked for building,
-            // a plain (non-loan-managed) Illiquid Asset the loan references for its interest offset.
+            // Construction deposit (ADR-0037): undisbursed mortgage money earmarked for building, a
+            // real (non-loan-managed) Illiquid savings Asset the lender pays interest into and then
+            // settles against the loan payment.
             var constructionDeposit = Leaf(
                 "1500",
                 "Construction Deposit",
@@ -207,10 +208,15 @@ internal static class DevelopmentSeedData
             var drugstore = Counterparty("Etos");
             var marketplace = Counterparty("Bol.com");
             var foodDelivery = Counterparty("Thuisbezorgd");
+            var contractor = Counterparty("Bouwbedrijf Van Dijk");
 
             // Bank accounts (your side) linked to the postable asset leaves.
             var checkingBank = BankAccount(checking, BankAccountType.Current, "NL01BALA0000000001");
             var savingsBank = BankAccount(savings, BankAccountType.Savings, "NL01BALA0000000002");
+
+            // The construction deposit's own statement (ADR-0037), keyed by the loan number rather
+            // than an IBAN.
+            var depositBank = DepositBankAccount(constructionDeposit, "1234567890", lender.Name);
 
             // The lender's account: monthly debits reference this IBAN as their counterparty
             // account number, which is what resolves the Inbox's loan-payment hint (ADR-0025).
@@ -247,8 +253,8 @@ internal static class DevelopmentSeedData
             );
             RatePeriod(part2, openingDateForLoan, 2.9m, openingDateForLoan.AddYears(5));
 
-            // A Construction deposit on the loan (ADR-0026): during the build, interest accrued on
-            // the deposit offsets the loan interest, so the loan-payment proposal nets it out.
+            // A Construction deposit on the loan (ADR-0037): during the build the lender credits
+            // interest into the deposit each month and settles it against that month's payment.
             loan.ConstructionDepositAccountId = constructionDeposit.Id;
             loan.ConstructionDepositInterestIncomeAccountId = depositInterest.Id;
             loan.ConstructionDepositAnnualRatePercent = 3.6m;
@@ -333,17 +339,16 @@ internal static class DevelopmentSeedData
             ];
 
             // The fixed shape of the seeded monthly mortgage payment (a simplification — a real
-            // annuity shifts principal and interest over time). Gross interest drives the deposit
-            // offset cap; gross total is what the bank would collect with no deposit.
+            // annuity shifts principal and interest over time). Gross total is what the bank would
+            // collect with no deposit.
             const long part1Principal = 42_000;
             const long part1Interest = 71_500;
             const long part2Interest = 14_500;
-            const long grossInterest = part1Interest + part2Interest;
-            const long grossTotal = part1Principal + grossInterest;
+            const long grossTotal = part1Principal + part1Interest + part2Interest;
 
             // The Construction deposit balance, tracked alongside the ledger so each month's
-            // deposit-interest offset reflects the balance at that month's start (ADR-0026). It opens
-            // at €40,000 and tapers as draws fund the build, so the offset visibly shrinks over the year.
+            // deposit-interest credit reflects the balance at that month's start (ADR-0037). It opens
+            // at €40,000 and tapers as draws fund the build, so the credit visibly shrinks over the year.
             var depositBalance = 4_000_000L;
             const decimal depositRate = 3.6m;
 
@@ -354,45 +359,62 @@ internal static class DevelopmentSeedData
                 var monthStart = FirstOfMonth(_today).AddMonths(-m);
                 var reconciled = m >= 10; // oldest months demonstrate the frozen Reconciled state.
 
-                // The deposit-interest offset for this month, off the balance at month start
-                // (the draw below lands later in the month, so it only affects later months).
-                var depositOffset = DepositOffset(depositBalance, depositRate, grossInterest);
+                // The Deposit-interest credit for this month, off the balance at month start
+                // (the draw below lands later in the month, so it only affects later months). The
+                // same month's payment settles exactly this amount, so the balance nets back.
+                var depositCredit = DepositInterestCredit(depositBalance, depositRate);
 
                 // The monthly loan payment in its loan-aware shape (ADR-0025): bank line
                 // Cleared, principal on the annuity part, one interest line per part, each
-                // counter-line attributed to its Loan Part, plus the construction-deposit
-                // interest offset (ADR-0026) netting the gross down to the bank's single debit.
-                // The current month's debit stays in the Inbox so the loan-payment hint has
-                // something to point at — at its net amount, the figure the bank actually charges.
+                // counter-line attributed to its Loan Part, plus the Deposit settlement leg
+                // (ADR-0037) funding part of it, so the bank debit is the gross minus the
+                // settlement. The Rentevergoeding and Verrekening rows come from the deposit
+                // statement. Last month's Verrekening waits in the Inbox with its settlement leg
+                // Uncleared, so it is an Attach match. The current month's debit and credit stay
+                // in the Inbox too, so the loan-payment hint has something to point at.
                 if (m > 0)
                 {
                     OnDay(monthStart, 1, d =>
+                    {
+                        Categorized(
+                            depositBank,
+                            constructionDeposit,
+                            depositInterest,
+                            lender,
+                            depositCredit,
+                            "Rentevergoeding",
+                            d
+                        );
                         LoanPayment(
                             checkingBank,
                             checking,
                             lender,
                             lenderIban,
                             d,
-                            depositInterest,
-                            depositOffset,
+                            depositBank,
+                            constructionDeposit,
+                            depositCredit,
+                            settlementAttached: m > 1,
                             new LoanLineSpec(part1, mortgagePart1.Id, part1Principal),
                             new LoanLineSpec(part1, mortgageInterest.Id, part1Interest),
                             new LoanLineSpec(part2, mortgageInterest.Id, part2Interest)
-                        )
-                    );
+                        );
+                    });
                 }
                 else
                 {
                     OnDay(monthStart, 1, d =>
+                    {
+                        Inbox(depositBank, d, depositCredit, "Rentevergoeding", lender.Name);
                         Inbox(
                             checkingBank,
                             d,
-                            -(grossTotal - depositOffset),
+                            -(grossTotal - depositCredit),
                             "Mortgage payment",
                             lender.Name,
                             lenderIban
-                        )
-                    );
+                        );
+                    });
                 }
 
                 foreach (var s in monthly)
@@ -509,19 +531,20 @@ internal static class DevelopmentSeedData
                         Cash(home, unrealizedGains, null, 1_200_000, "WOZ revaluation", d)
                     );
 
-                // Construction deposit draws (ADR-0026): the lender pays a contractor directly as
-                // the build progresses, so the deposit (an Illiquid Asset) shrinks and the Home
-                // value rises — a balanced hand entry, no bank import. Three €9,000 draws taper the
-                // deposit from €40,000 to €13,000, so the deposit-interest offset shrinks with it.
+                // Construction deposit draws (Uitbetaling, ADR-0037): the lender pays the contractor
+                // straight from the deposit as the build progresses, so the deposit (an Illiquid
+                // Asset) shrinks and the Home value rises. Three €9,000 draws taper the deposit
+                // from €40,000 to €13,000, so the monthly interest credit shrinks with it.
                 if (m is 9 or 6 or 3)
                 {
                     OnDay(monthStart, 9, d =>
-                        Cash(
-                            home,
+                        Categorized(
+                            depositBank,
                             constructionDeposit,
-                            null,
-                            900_000,
-                            "Construction deposit draw",
+                            home,
+                            contractor,
+                            -900_000,
+                            "Uitbetaling bouwdepot",
                             d
                         )
                     );
@@ -737,10 +760,13 @@ internal static class DevelopmentSeedData
             }
 
             // Current-month Inbox: un-actioned bank rows (no JournalEntry) plus one Dismissed row.
-            // Together they show every Suggestion state (ADR-0043): merchants with plenty of history
-            // arrive pre-filled, Bol.com only offers its candidate Accounts, a Zalando payment
-            // through the processor IBAN is still recognized as Zalando, first-time merchants get a
-            // new-Counterparty name, and both legs of a transfer to savings arrive as self-transfers.
+            // Together they show every proposed exit (ADR-0044) and every Suggestion state
+            // (ADR-0043): merchants with plenty of history arrive pre-filled, Bol.com only offers
+            // its candidate Accounts, a Zalando payment through the processor IBAN is still
+            // recognized as Zalando, first-time merchants get a new-Counterparty name, and both
+            // legs of a transfer to savings arrive together, so one attaches to the entry the
+            // other creates. The mortgage debit above carries the loan-payment hint, and last
+            // month's Verrekening is an Attach match on its loan payment.
             Inbox(checkingBank, _today, -2_345, "Card payment", "ALBERT HEIJN 1021 AMSTERDAM");
             Inbox(checkingBank, _today.AddDays(-1), -6_420, "Card payment", "SHELL 0345 ZWOLLE");
             Inbox(checkingBank, _today.AddDays(-1), -495, "Card payment", "STARBUCKS AMS CS");
@@ -771,6 +797,75 @@ internal static class DevelopmentSeedData
                 "Developer",
                 checkingBank.Iban
             );
+            // A lone transfer to savings whose other leg is not imported yet: a self-transfer
+            // Suggestion, always pre-filled.
+            Inbox(
+                checkingBank,
+                _today,
+                -25_000,
+                "Naar spaarrekening",
+                "Developer",
+                savingsBank.Iban
+            );
+
+            // The savings leg of a transfer already categorized from checking: its entry is the
+            // row's only Attach match, so it arrives pre-selected (the Attach hint).
+            PendingSelfTransfer(
+                checkingBank,
+                checking,
+                savingsBank,
+                savings,
+                30_000,
+                _today.AddDays(-3)
+            );
+            Inbox(
+                savingsBank,
+                _today.AddDays(-2),
+                30_000,
+                "Van betaalrekening",
+                "Developer",
+                checkingBank.Iban
+            );
+
+            // Two equal transfers to savings a couple of days apart, with one savings row between
+            // them: both entries are Attach matches, so the user picks one.
+            PendingSelfTransfer(
+                checkingBank,
+                checking,
+                savingsBank,
+                savings,
+                7_500,
+                _today.AddDays(-5)
+            );
+            PendingSelfTransfer(
+                checkingBank,
+                checking,
+                savingsBank,
+                savings,
+                7_500,
+                _today.AddDays(-3)
+            );
+            Inbox(
+                savingsBank,
+                _today.AddDays(-4),
+                7_500,
+                "Van betaalrekening",
+                "Developer",
+                checkingBank.Iban
+            );
+
+            // A savings row with no counter-account number whose transfer entry lies outside the
+            // Attach window: no Attach match, but Find another entry (the wide picker) shows it.
+            PendingSelfTransfer(
+                checkingBank,
+                checking,
+                savingsBank,
+                savings,
+                12_000,
+                _today.AddDays(-12)
+            );
+            Inbox(savingsBank, _today.AddDays(-1), 12_000, "Overboeking", "Developer");
+
             Dismissed(
                 checkingBank,
                 _today.AddDays(-1),
@@ -1126,24 +1221,60 @@ internal static class DevelopmentSeedData
             );
         }
 
+        // A transfer to another own account categorized from the sending side only: the sending
+        // row is attached and its line Cleared, while the receiving line stays Uncleared for the
+        // other statement's row to Attach (ADR-0012).
+        private void PendingSelfTransfer(
+            BankAccount fromBank,
+            Account from,
+            BankAccount toBank,
+            Account to,
+            long amount,
+            DateOnly date
+        )
+        {
+            if (date > _today)
+                return;
+            var entry = AddEntry(
+                date,
+                "Transfer to savings",
+                counterpartyId: null,
+                new LineSpec(from.Id, -amount, ReconciliationStatus.Cleared),
+                new LineSpec(to.Id, amount, ReconciliationStatus.Uncleared)
+            );
+            AddBankTransaction(
+                fromBank.Id,
+                date,
+                -amount,
+                "Naar spaarrekening",
+                "Developer",
+                entry.Id,
+                counterpartyAccountNumber: toBank.Iban
+            );
+        }
+
         // A loan payment in its loan-aware posted shape (ADR-0025): the single bank debit
-        // covering every part, with each counter-line attributed to its Loan Part. When a
-        // construction-deposit offset is present (ADR-0026), a loan-level Income credit (no Loan
-        // Part attribution) nets the gross interest down to the single debit the bank collects.
-        // The bank-tx carries the lender's IBAN so re-categorizing it later resolves the hint again.
+        // covering every part, with each counter-line attributed to its Loan Part. During
+        // construction a Deposit settlement leg (ADR-0037, a loan-level credit to the deposit
+        // with no Loan Part) funds part of it, so the bank debit is the gross minus the
+        // settlement. The deposit statement's Verrekening row attaches to that leg, or waits in
+        // the Inbox with the leg Uncleared when `settlementAttached` is false. The bank-tx
+        // carries the lender's IBAN so re-categorizing it later resolves the hint again.
         private void LoanPayment(
             BankAccount bank,
             Account bankSide,
             Counterparty lender,
             string lenderIban,
             DateOnly date,
-            Account depositInterest,
-            long depositOffset,
+            BankAccount depositBank,
+            Account deposit,
+            long settlement,
+            bool settlementAttached,
             params LoanLineSpec[] parts
         )
         {
             var gross = parts.Sum(p => p.Amount);
-            var net = gross - depositOffset;
+            var net = gross - settlement;
             var specs = new List<LineSpec>(parts.Length + 2)
             {
                 new(bankSide.Id, -net, ReconciliationStatus.Cleared),
@@ -1157,9 +1288,15 @@ internal static class DevelopmentSeedData
                         part.Part.Id
                     )
                 );
-            if (depositOffset > 0)
+            if (settlement > 0)
                 specs.Add(
-                    new LineSpec(depositInterest.Id, -depositOffset, ReconciliationStatus.Uncleared)
+                    new LineSpec(
+                        deposit.Id,
+                        -settlement,
+                        settlementAttached
+                            ? ReconciliationStatus.Cleared
+                            : ReconciliationStatus.Uncleared
+                    )
                 );
 
             var entry = AddEntry(date, "Mortgage payment", lender.Id, [.. specs]);
@@ -1172,26 +1309,30 @@ internal static class DevelopmentSeedData
                 entry.Id,
                 counterpartyAccountNumber: lenderIban
             );
+            if (settlement > 0)
+                AddBankTransaction(
+                    depositBank.Id,
+                    date,
+                    -settlement,
+                    "Verrekening i.v.m. maandbedrag",
+                    lender.Name,
+                    settlementAttached ? entry.Id : null
+                );
         }
 
-        // The deposit-interest offset for a month (ADR-0026): the deposit balance at month start
-        // times the monthly rate, capped at the entry's gross interest so the payment never flips
-        // sign. Mirrors LoanProjectionService so the seeded actuals match the live proposal.
-        private static long DepositOffset(
-            long depositBalance,
-            decimal annualRatePercent,
-            long grossInterest
-        )
+        // The Deposit-interest credit for a month (ADR-0037): the deposit balance at month start
+        // times the monthly rate. Mirrors LoanProjectionService's fallback, so the seeded actuals
+        // match the live proposal.
+        private static long DepositInterestCredit(long depositBalance, decimal annualRatePercent)
         {
             if (depositBalance <= 0 || annualRatePercent <= 0m)
                 return 0;
-            var monthly = (long)
+            return (long)
                 Math.Round(
                     depositBalance * annualRatePercent / 100m / 12m,
                     0,
                     MidpointRounding.AwayFromZero
                 );
-            return Math.Min(Math.Max(0L, monthly), grossInterest);
         }
 
         // An Outlook recurring-item template (ADR-0027) pinned to a Liquid account, keyed on its
@@ -1537,6 +1678,26 @@ internal static class DevelopmentSeedData
                     UpdatedAt = _structuralCreatedAt,
                 }
             );
+
+        // A construction deposit's statement account (ADR-0037): a Savings account keyed by the
+        // loan number, since the deposit has no IBAN.
+        private BankAccount DepositBankAccount(Account owner, string accountNumber, string bankName)
+        {
+            var bankAccount = new BankAccount
+            {
+                Id = new BankAccountId(Guid.CreateVersion7()),
+                Type = BankAccountType.Savings,
+                AccountNumber = accountNumber,
+                CurrencyCode = Eur,
+                AccountId = owner.Id,
+                BankName = bankName,
+                AccountHolderName = "Developer",
+                CreatedAt = _structuralCreatedAt,
+                UpdatedAt = _structuralCreatedAt,
+            };
+            _bankAccounts.Add(bankAccount);
+            return bankAccount;
+        }
 
         private BankAccount BankAccount(Account owner, BankAccountType type, string iban)
         {
