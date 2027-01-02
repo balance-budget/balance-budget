@@ -38,15 +38,18 @@ function toCurrentUser(wire: WireCurrentUser): CurrentUser {
     };
 }
 
-/** The signed-in user, or null when signed out. Shared by `useCurrentUser` and the
- *  router's authentication guard. */
+/**
+ * The signed-in user, or null when signed out. Shared by `useCurrentUser` and the
+ * router's authentication guard. The fetch ignores the abort signal: the guard awaits
+ * the same fetch, and cancelling it when a component unmounts would reject the guard.
+ */
 export const currentUserQuery = queryOptions({
     queryKey: authKeys.me(),
-    queryFn: async ({ signal }) => {
+    queryFn: async () => {
         try {
             const wire = await getJson<WireCurrentUser>(
                 '/api/auth/me',
-                signal,
+                undefined,
                 'fetch current user',
             );
             return toCurrentUser(wire);
