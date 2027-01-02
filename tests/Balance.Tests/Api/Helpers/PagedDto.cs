@@ -1,5 +1,3 @@
-using System.Net.Http.Json;
-
 namespace Balance.Tests.Api.Helpers;
 
 internal sealed record PagedDto<T>(IReadOnlyList<T> Items, int TotalCount);

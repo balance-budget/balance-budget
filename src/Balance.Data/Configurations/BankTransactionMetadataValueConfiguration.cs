@@ -1,5 +1,4 @@
 using Balance.Data.Entities;
-using Balance.Data.Entities.Ids;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

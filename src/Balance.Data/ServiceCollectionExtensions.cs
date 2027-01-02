@@ -1,7 +1,6 @@
 using Balance.Configuration.Helpers;
 using Balance.Data.Entities;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

@@ -20,7 +20,7 @@ public sealed record LoanPaymentProposalOutput(
 /// Deposit-interest credit of the same month (ledger truth), falling back to <c>deposit balance ×
 /// monthly deposit rate</c> when none is posted yet. Null when the loan has no Construction
 /// deposit, or in the first construction month before any credit or balance exists (€0).
-/// <see cref="Total"/> on the proposal stays gross (sum of part payments); the net is
+/// <see cref="LoanPaymentProposalOutput.Total"/> stays gross (sum of part payments); the net is
 /// <c>Total − DepositSettlement.Amount</c>.
 /// </summary>
 public sealed record LoanDepositSettlementOutput(AccountId DepositAccountId, long Amount);

@@ -22,7 +22,7 @@
     <PackageReference Include="FluentValidation" />
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
     <PackageReference Include="Microsoft.AspNetCore.JsonPatch.SystemTextJson" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" GeneratePathProperty="true" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -50,6 +50,16 @@
   wwwroot is gitignored build output. Make sure the web root exists so source runs
   (`dotnet run`) start without a missing-WebRootPath warning before any SPA build.
   -->
+  <!--
+  GenerateDocumentationFile is on so the build enforces IDE0005; keep the OpenAPI document
+  free of the XML doc comments, which are written for developers rather than API consumers.
+  -->
+  <Target Name="DisableOpenApiXmlComments" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <Analyzer Remove="$(PkgMicrosoft_AspNetCore_OpenApi)\analyzers\dotnet\cs\Microsoft.AspNetCore.OpenApi.SourceGenerators.dll" />
+    </ItemGroup>
+  </Target>
+
   <Target Name="EnsureWebRoot" BeforeTargets="Build">
     <MakeDir Directories="$(MSBuildProjectDirectory)\wwwroot" />
   </Target>
