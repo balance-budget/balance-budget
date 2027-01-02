@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { Button as AriaButton, Link as AriaLink } from 'react-aria-components';
 import { cx } from '../lib/cx';
@@ -16,6 +17,43 @@ const chipStyles = (variant: 'default' | 'ghost') =>
             ? 'border-dashed border-border-soft text-fg-3'
             : 'border-border-soft text-fg-2',
     );
+
+/**
+ * The proposal the row will act on, in the chip row it was picked from: styled like a selected
+ * toggle, with an optional ✕ to go back to the choices.
+ */
+export function ChosenChip({
+    title,
+    onClear,
+    clearLabel,
+    isDisabled = false,
+    children,
+}: {
+    title?: string;
+    onClear?: () => void;
+    clearLabel?: string;
+    isDisabled?: boolean;
+    children: ReactNode;
+}) {
+    return (
+        <span
+            title={title}
+            className="max-w-full inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs border border-brand-primary/30 bg-brand-primary-soft text-brand-primary"
+        >
+            {children}
+            {onClear && (
+                <AriaButton
+                    onPress={onClear}
+                    isDisabled={isDisabled}
+                    aria-label={clearLabel}
+                    className="shrink-0 -mr-0.5 p-0.5 rounded cursor-pointer outline-none hover:bg-brand-primary/20 focus-visible:ring-1 focus-visible:ring-brand-primary disabled:opacity-60 disabled:cursor-default"
+                >
+                    <X size={10} strokeWidth={2.5} aria-hidden="true" />
+                </AriaButton>
+            )}
+        </span>
+    );
+}
 
 /** A chip that navigates instead of picking, for a proposal reviewed on another page. */
 export function ChoiceChipLink({

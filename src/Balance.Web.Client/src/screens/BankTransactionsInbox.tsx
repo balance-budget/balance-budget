@@ -29,7 +29,7 @@ import {
     AttachMatchLabel,
 } from '../components/AttachEntryPicker';
 import { SuggestedAccountChips } from '../components/SuggestedAccountChips';
-import { ChoiceChip, ChoiceChipLink } from '../components/ChoiceChip';
+import { ChoiceChip, ChoiceChipLink, ChosenChip } from '../components/ChoiceChip';
 import { CounterpartySelect } from '../components/CounterpartySelect';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/ErrorState';
@@ -640,6 +640,10 @@ function InboxEditorReady({
         discardAll,
     } = useInboxEditor({ bankTransactions, bankAccounts });
 
+    const ownAccountIds = useMemo(
+        () => new Set(bankAccounts.map(ba => ba.accountId).filter(id => id !== null)),
+        [bankAccounts],
+    );
     const allSelected = visibleIds.length > 0 && visibleIds.every(id => selection.has(id));
     const someSelected = !allSelected && visibleIds.some(id => selection.has(id));
 
@@ -709,6 +713,7 @@ function InboxEditorReady({
                             dismissDraft={dismissDrafts.get(bt.id) ?? null}
                             error={rowErrors.get(bt.id) ?? null}
                             deferred={deferredIds.has(bt.id)}
+                            ownAccountIds={ownAccountIds}
                             catalog={catalog}
                             saving={saving}
                             onPatch={patchDraft}
@@ -984,6 +989,7 @@ const InboxRow = memo(function InboxRow({
     dismissDraft,
     error,
     deferred,
+    ownAccountIds,
     catalog,
     saving,
     onPatch,
@@ -997,6 +1003,7 @@ const InboxRow = memo(function InboxRow({
     dismissDraft: string | null;
     error: string | null;
     deferred: boolean;
+    ownAccountIds: ReadonlySet<AccountId>;
     catalog: CurrencyCatalog;
     saving: boolean;
     onPatch: (id: BankTransaction['id'], patch: Partial<RowDraft>) => void;
@@ -1081,36 +1088,25 @@ const InboxRow = memo(function InboxRow({
             </div>
             <div className="col-span-2 min-w-0 flex flex-col gap-1">
                 {slot === 'attach' && draft.attachTo !== null && (
-                    <SlotLine icon="link">
-                        <span className="shrink-0 text-fg-2">
-                            <Trans>Attach to</Trans>
-                        </span>
-                        <AttachMatchLabel match={draft.attachTo} />
-                        {draft.attachTo.description && (
-                            <span className="truncate text-xs text-fg-3">
-                                {draft.attachTo.description}
-                            </span>
-                        )}
+                    <ChipRow prefix={t`Attach to`}>
                         {/* The Attach hint can't be cleared: the server refuses to categorize
                             the row (ADR-0041). Find another entry replaces it instead. */}
-                        {!isHint && (
-                            <TooltipHint hint={t`Clear`}>
-                                <AriaButton
-                                    onPress={() => {
-                                        patchRow({ attachTo: null, manual: false });
-                                    }}
-                                    isDisabled={saving || willDismiss}
-                                    aria-label={t`Clear`}
-                                    className={cx(
-                                        IN_ROW_FOCUS,
-                                        'shrink-0 inline-flex items-center justify-center p-1 rounded-lg text-fg-3 cursor-pointer hover:text-fg-1 hover:bg-surface-2 disabled:opacity-40 disabled:cursor-default',
-                                    )}
-                                >
-                                    <Icon name="x" size={12} strokeWidth={2} />
-                                </AriaButton>
-                            </TooltipHint>
-                        )}
-                    </SlotLine>
+                        <ChosenChip
+                            title={draft.attachTo.description ?? undefined}
+                            onClear={
+                                isHint
+                                    ? undefined
+                                    : () => {
+                                          patchRow({ attachTo: null, manual: false });
+                                      }
+                            }
+                            clearLabel={t`Clear`}
+                            isDisabled={saving || willDismiss}
+                        >
+                            <Icon name="link" size={11} strokeWidth={2} className="shrink-0" />
+                            <AttachMatchLabel match={draft.attachTo} />
+                        </ChosenChip>
+                    </ChipRow>
                 )}
                 {slot === 'matches' && (
                     <ChipRow prefix={t`Attach to`}>
@@ -1127,11 +1123,14 @@ const InboxRow = memo(function InboxRow({
                     </ChipRow>
                 )}
                 {slot === 'deferred' && (
-                    <SlotLine icon="link">
-                        <span className="truncate text-fg-2">
-                            <Trans>Attaches to the entry the other leg creates</Trans>
-                        </span>
-                    </SlotLine>
+                    <ChipRow prefix={t`Attach to`}>
+                        <ChosenChip>
+                            <Icon name="link" size={11} strokeWidth={2} className="shrink-0" />
+                            <span className="truncate">
+                                <Trans>The entry the other leg creates</Trans>
+                            </span>
+                        </ChosenChip>
+                    </ChipRow>
                 )}
                 {slot === 'loan' && bankTransaction.loanPaymentHint && (
                     <ChipRow prefix={t`Loan payment`}>
@@ -1181,6 +1180,9 @@ const InboxRow = memo(function InboxRow({
                     <div className="grid grid-cols-2 gap-3">
                         <CounterpartyPicker
                             draft={draft}
+                            selfTransfer={
+                                draft.accountId !== null && ownAccountIds.has(draft.accountId)
+                            }
                             onPatch={patchRow}
                             disabled={saving || willDismiss}
                         />
@@ -1239,16 +1241,20 @@ function toAttachMatch(entry: AttachMatch): AttachMatch {
     };
 }
 
-/** A few proposals to pick from (ADR-0044), after a muted prefix naming what they are for. */
+/** The slot's chip row (ADR-0044): a fixed-width prefix naming what the chips are for, so the
+ *  chips line up from row to row, then the chips. */
 function ChipRow({ prefix, children }: { prefix: string | null; children: ReactNode }) {
     return (
-        <div className="min-h-9 flex items-center gap-2 min-w-0">
-            {prefix !== null && (
-                <span className="shrink-0 max-w-[40%] truncate text-xs text-fg-3" title={prefix}>
-                    {prefix} →
-                </span>
-            )}
-            {children}
+        // pt-1.5 centers a single line of chips on the pickers' h-9; the prefix takes the chips'
+        // own box (padding and a transparent border) so it lines up with the first line.
+        <div className="min-h-9 flex items-start gap-2 min-w-0 pt-1.5">
+            <span
+                className="shrink-0 w-28 truncate py-0.5 border border-transparent text-xs text-fg-3"
+                title={prefix ?? undefined}
+            >
+                {prefix !== null && `${prefix} →`}
+            </span>
+            <div className="min-w-0 flex-1">{children}</div>
         </div>
     );
 }
@@ -1256,16 +1262,6 @@ function ChipRow({ prefix, children }: { prefix: string | null; children: ReactN
 function useCounterpartyNames(): ReadonlyMap<string, string> {
     const { data } = useCounterparties();
     return useMemo(() => new Map((data ?? []).map(c => [c.id, c.name])), [data]);
-}
-
-/** A read-only slot: what the row will do, aligned with the pickers it replaces. */
-function SlotLine({ icon, children }: { icon: 'link' | 'landmark'; children: ReactNode }) {
-    return (
-        <div className="min-h-9 flex items-center gap-2 min-w-0 text-sm text-fg-1">
-            <Icon name={icon} size={13} strokeWidth={2} className="shrink-0 text-fg-3" />
-            {children}
-        </div>
-    );
 }
 
 function StatusIndicator({ status }: { status: RowStatus }) {
@@ -1338,12 +1334,16 @@ function WillDismissIndicator() {
     );
 }
 
+/** `selfTransfer`: the row's Account is one of your own, so an empty Counterparty is the
+ *  self-transfer it should be (ADR-0013(e)) rather than a field left to fill in. */
 function CounterpartyPicker({
     draft,
+    selfTransfer,
     onPatch,
     disabled,
 }: {
     draft: RowDraft;
+    selfTransfer: boolean;
     onPatch: (patch: Partial<RowDraft>) => void;
     disabled: boolean;
 }) {
@@ -1374,7 +1374,7 @@ function CounterpartyPicker({
                 });
             }}
             noneLabel={t`── None (self-transfer)`}
-            placeholder={t`Pick counterparty…`}
+            placeholder={selfTransfer ? t`None (self-transfer)` : t`Pick counterparty…`}
             isDisabled={disabled}
             aria-label={t`Counterparty`}
         />
