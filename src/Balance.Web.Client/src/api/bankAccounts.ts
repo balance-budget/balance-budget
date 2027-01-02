@@ -152,10 +152,10 @@ function toDetectedImportOutcome(wire: WireDetectedImportOutcome): DetectedImpor
         fileName: wire.fileName,
         status: wire.status,
         bankAccountId: wire.bankAccountId ? asBankAccountId(wire.bankAccountId) : null,
-        accountAnchor: wire.accountAnchor ?? null,
+        accountAnchor: wire.accountAnchor,
         imported: toNumber(wire.imported),
         skippedAsDuplicate: toNumber(wire.skippedAsDuplicate),
-        detail: wire.detail ?? null,
+        detail: wire.detail,
     };
 }
 

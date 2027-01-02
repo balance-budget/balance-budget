@@ -21,7 +21,7 @@
 import { t } from '@lingui/core/macro';
 import type { components } from '../lib/api-types.gen';
 import type { AccountId, AccountType, CounterpartyId } from '../lib/domain';
-import { parseMoney, type ParseMoneyResult } from '../lib/money';
+import { parseMoney } from '../lib/money';
 
 type WireCreateRequest = components['schemas']['CreateJournalEntryRequest'];
 
@@ -197,7 +197,7 @@ function parseAmount(
     if (scale === null) {
         return null;
     }
-    const parsed: ParseMoneyResult = parseMoney(raw, scale);
+    const parsed = parseMoney(raw, scale);
     if (!parsed.ok) {
         addFieldError(errors, key, parsed.error);
         return null;

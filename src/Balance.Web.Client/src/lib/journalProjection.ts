@@ -82,8 +82,8 @@ export function projectJournalEntry(
 
     // Populated whichever shape the entry has: an N-to-M entry has no honest single
     // arrow, but two independent From/To columns can still name both sides (ADR-0039).
-    const fromLegs: ProjectionLeg[] = sortLegs(creditAccounts);
-    const toLegs: ProjectionLeg[] = sortLegs(debitAccounts);
+    const fromLegs = sortLegs(creditAccounts);
+    const toLegs = sortLegs(debitAccounts);
 
     return {
         isTransfer,

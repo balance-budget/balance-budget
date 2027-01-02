@@ -43,7 +43,7 @@ function toCurrency(wire: WireCurrency): Currency {
         code: wire.code,
         name: wire.name,
         minorUnitScale: toNumber(wire.minorUnitScale),
-        symbol: wire.symbol ?? null,
+        symbol: wire.symbol,
         accountCount: toNumber(wire.accountCount ?? 0),
         bankAccountCount: toNumber(wire.bankAccountCount ?? 0),
     };

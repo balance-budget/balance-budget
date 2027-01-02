@@ -176,8 +176,7 @@ export function Launcher({ open, onClose }: LauncherProps) {
                                                 secondary={
                                                     hit.iban ??
                                                     hit.accountNumber ??
-                                                    hit.cardIdentifier ??
-                                                    null
+                                                    hit.cardIdentifier
                                                 }
                                                 href={{
                                                     to: '/settings/bank-accounts/$id',
