@@ -31,10 +31,7 @@ type WireAttachCandidate = components['schemas']['AttachCandidateOutput'];
 type WireCounterSideBankAccount = components['schemas']['CounterSideBankAccountOutput'];
 type WireSuggestion = components['schemas']['SuggestionOutput'];
 
-// Mirrors the BankTransactionListFilter enum on the server. The wire type
-// allows null (openapi-typescript marks query-string enums as nullable), so we
-// re-state it as a non-nullable view-model.
-export type BankTransactionFilter = 'Inbox' | 'Matched' | 'Dismissed' | 'All';
+export type BankTransactionFilter = components['schemas']['BankTransactionListFilter'];
 
 export const BANK_TRANSACTION_FILTERS: readonly BankTransactionFilter[] = [
     'Inbox',

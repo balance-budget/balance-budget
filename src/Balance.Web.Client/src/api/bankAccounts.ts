@@ -28,7 +28,7 @@ type WireDetectedImportOutcome = components['schemas']['DetectedImportOutput'];
 
 /** Owner facet for the bank-accounts list: your own BankAccounts vs. counterparties'.
  *  PascalCase to bind directly to the server's BankAccountOwnerFilter enum query param. */
-export type BankAccountOwnerFilter = 'Mine' | 'Others';
+export type BankAccountOwnerFilter = components['schemas']['BankAccountOwnerFilter'];
 
 export const BANK_ACCOUNT_OWNER_FILTERS: readonly BankAccountOwnerFilter[] = ['Mine', 'Others'];
 
