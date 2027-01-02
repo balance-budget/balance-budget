@@ -45,11 +45,7 @@ export function PeriodPicker({ period, onChange }: PeriodPickerProps) {
                         onChange({ from: range.from, to: range.to });
                     }
                 }}
-                fieldClassName={
-                    active === 'custom'
-                        ? 'text-xs py-[4px] border-brand-primary'
-                        : 'text-xs py-[4px]'
-                }
+                fieldClassName={active === 'custom' ? 'border-brand-primary' : undefined}
             />
         </div>
     );

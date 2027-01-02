@@ -305,7 +305,6 @@ function RegisterFilterBar({
                 onChange={range => {
                     onFiltersChange({ from: range.from, to: range.to });
                 }}
-                fieldClassName="text-xs py-[5px]"
             />
             <ToggleButtonGroup
                 aria-label={t`Status filter`}
