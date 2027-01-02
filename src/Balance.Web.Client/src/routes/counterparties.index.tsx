@@ -17,7 +17,10 @@ export const Route = createFileRoute('/counterparties/')({
                     search: (prev: Record<string, unknown>) => ({ ...prev, page: p }),
                 })}
                 onSearchChange={value => {
-                    void navigate({ search: prev => ({ ...prev, page: 1, q: value }) });
+                    void navigate({
+                        search: prev => ({ ...prev, page: 1, q: value }),
+                        replace: true,
+                    });
                 }}
             />
         );
