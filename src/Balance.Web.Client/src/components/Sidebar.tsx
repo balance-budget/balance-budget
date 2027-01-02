@@ -315,7 +315,7 @@ function AccountsGroup() {
     }
 
     return (
-        <ActiveAccountContext.Provider value={activeAccountId}>
+        <ActiveAccountContext value={activeAccountId}>
             <AccountTreeSections
                 accounts={data}
                 typeOrder={SIDEBAR_TYPE_ORDER}
@@ -327,7 +327,7 @@ function AccountsGroup() {
                 renderHeading={label => <SectionLabel>{label}</SectionLabel>}
                 renderRow={(account, ctx) => <SidebarAccountRow account={account} ctx={ctx} />}
             />
-        </ActiveAccountContext.Provider>
+        </ActiveAccountContext>
     );
 }
 
