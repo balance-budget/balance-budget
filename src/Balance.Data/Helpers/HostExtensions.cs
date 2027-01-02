@@ -15,10 +15,7 @@ public static class HostExtensions
     )
     {
         ArgumentNullException.ThrowIfNull(host);
-        var environment = host.Services.GetRequiredService<IHostEnvironment>();
-
-        // Don't run migrations during design time runs
-        if (environment.IsDesignTime())
+        if (RuntimeEnvironment.IsDesignTime)
             return;
 
         await using var scope = host.Services.CreateAsyncScope();
