@@ -162,7 +162,9 @@ internal sealed class BankTransactionCategorizationService : IBankTransactionCat
         // from the Inbox via the `b.JournalEntryId IS NULL` filter.
         bankTransaction.JournalEntryId = entryResult.Value!.Id;
         bankTransaction.UpdatedAt = _timeProvider.GetUtcNow().UtcDateTime;
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
+        if (saveResult.IsFailure)
+            return saveResult.Error;
 
         await transaction.CommitAsync(cancellationToken);
 
