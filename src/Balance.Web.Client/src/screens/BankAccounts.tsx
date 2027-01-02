@@ -28,6 +28,7 @@ import { SearchField } from '../components/ui/SearchField';
 import { ToggleButton, ToggleButtonGroup } from '../components/ui/ToggleButtonGroup';
 import { RowLink } from '../components/ui/RowLink';
 import { Cell, Column, Row, Table, TableBody, TableHeader } from '../components/ui/Table';
+import { BANK_ACCOUNT_TYPE_LABELS } from '../i18n/labels';
 import type { BankAccountId } from '../lib/domain';
 import { handleActionError } from '../lib/formErrors';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
@@ -379,10 +380,10 @@ export function BankAccountDetail({ id }: { id: BankAccountId }) {
 }
 
 function BankAccountDetails({ bankAccount }: { bankAccount: BankAccount }) {
-    const { t } = useLingui();
+    const { t, i18n } = useLingui();
     return (
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
-            <Field label={t`Type`} value={bankAccount.type} />
+            <Field label={t`Type`} value={i18n._(BANK_ACCOUNT_TYPE_LABELS[bankAccount.type])} />
             <Field label={t`IBAN`} value={bankAccount.iban} />
             <Field label={t`Account number`} value={bankAccount.accountNumber} />
             <Field label={t`Card identifier`} value={bankAccount.cardIdentifier} />

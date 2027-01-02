@@ -9,6 +9,7 @@
  * (e.g. "XYZ 1.00") so first-paint before the catalog resolves is graceful.
  */
 
+import { plural, t } from '@lingui/core/macro';
 import type { Currency, CurrencyCatalog } from '../api/currencies';
 import { activeDecimalSeparator, groupInteger } from '../i18n/format';
 import type { components } from './api-types.gen';
@@ -152,12 +153,12 @@ export type ParseMoneyResult = { ok: true; minor: number } | { ok: false; error:
 export function parseMoney(input: string, scale: number): ParseMoneyResult {
     const trimmed = input.trim();
     if (trimmed.length === 0) {
-        return { ok: false, error: 'Required' };
+        return { ok: false, error: t`Required` };
     }
 
     const match = /^([+\-−])?([\d,\s]+)(?:\.(\d+))?$/.exec(trimmed);
     if (!match) {
-        return { ok: false, error: 'Enter a number, e.g. 12.34' };
+        return { ok: false, error: t`Enter a number, e.g. 12.34` };
     }
 
     const [, signGroup, integerGroup, fractionGroup] = match;
@@ -166,13 +167,19 @@ export function parseMoney(input: string, scale: number): ParseMoneyResult {
     const fractionDigits = fractionGroup ?? '';
 
     if (integerDigits.length === 0) {
-        return { ok: false, error: 'Enter a number, e.g. 12.34' };
+        return { ok: false, error: t`Enter a number, e.g. 12.34` };
     }
 
     if (fractionDigits.length > scale) {
         return {
             ok: false,
-            error: scale === 0 ? 'Whole numbers only' : `At most ${scale} decimal places`,
+            error:
+                scale === 0
+                    ? t`Whole numbers only`
+                    : plural(scale, {
+                          one: 'At most # decimal place',
+                          other: 'At most # decimal places',
+                      }),
         };
     }
 
@@ -181,7 +188,7 @@ export function parseMoney(input: string, scale: number): ParseMoneyResult {
     const magnitude = Number(combined);
 
     if (!Number.isFinite(magnitude) || !Number.isSafeInteger(magnitude)) {
-        return { ok: false, error: 'Amount is too large' };
+        return { ok: false, error: t`Amount is too large` };
     }
 
     return { ok: true, minor: sign * magnitude };

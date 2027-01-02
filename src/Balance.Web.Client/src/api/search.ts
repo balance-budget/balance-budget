@@ -10,14 +10,13 @@ import {
     type AccountId,
     type AccountType,
     type BankAccountId,
+    type BankAccountType,
     type CounterpartyId,
     type JournalEntryId,
 } from '../lib/domain';
 import { getJson } from '../lib/http';
 
 type WireSearchOutput = components['schemas']['SearchOutput'];
-
-export type BankAccountType = 'Current' | 'Savings' | 'Card';
 
 export type AccountHit = {
     id: AccountId;

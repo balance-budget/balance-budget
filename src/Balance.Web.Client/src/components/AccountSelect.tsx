@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useLingui } from '@lingui/react';
 import { useAccountIndex, useAccounts, type Account } from '../api/accounts';
 import {
     ACCOUNT_PATH_SEPARATOR,
@@ -6,12 +7,8 @@ import {
     descendantAndSelfIds,
     type AccountIndex,
 } from '../lib/accountTree';
-import {
-    ACCOUNT_TYPE_LABEL,
-    ACCOUNT_TYPE_ORDER,
-    type AccountId,
-    type AccountType,
-} from '../lib/domain';
+import { ACCOUNT_TYPE_PLURAL_LABELS } from '../i18n/labels';
+import { ACCOUNT_TYPE_ORDER, type AccountId, type AccountType } from '../lib/domain';
 import { AccountLabel } from './AccountLabel';
 import { ComboBox } from './ui/ComboBox';
 import type { ComboBoxItem } from './ui/combobox.state';
@@ -107,6 +104,7 @@ export function AccountSelect({
     ariaLabel,
     name,
 }: AccountSelectProps) {
+    const { i18n } = useLingui();
     const accounts = useAccounts();
     const all = useMemo(() => accounts.data ?? [], [accounts.data]);
     const byId = useAccountIndex();
@@ -169,7 +167,9 @@ export function AccountSelect({
             onClear={onClear}
             noneLabel={noneLabel}
             groupOrder={ACCOUNT_TYPE_ORDER}
-            groupLabels={ACCOUNT_TYPE_LABEL}
+            groupLabels={Object.fromEntries(
+                ACCOUNT_TYPE_ORDER.map(t => [t, i18n._(ACCOUNT_TYPE_PLURAL_LABELS[t])]),
+            )}
             placeholder={placeholder}
             disabled={disabled}
             required={required}
