@@ -882,8 +882,8 @@ msgstr "Create journal entry"
 msgid "Create loan"
 msgstr "Create loan"
 
-msgid "Create new entry instead"
-msgstr "Create new entry instead"
+#~ msgid "Create new entry instead"
+#~ msgstr "Create new entry instead"
 
 msgid "Create one manually or import a bank statement."
 msgstr "Create one manually or import a bank statement."

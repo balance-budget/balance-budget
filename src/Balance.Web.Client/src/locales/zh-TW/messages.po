@@ -882,8 +882,8 @@ msgstr "建立日記帳分錄"
 msgid "Create loan"
 msgstr "建立貸款"
 
-msgid "Create new entry instead"
-msgstr "改為建立新分錄"
+#~ msgid "Create new entry instead"
+#~ msgstr "改為建立新分錄"
 
 msgid "Create one manually or import a bank statement."
 msgstr "手動建立或匯入銀行對帳單。"

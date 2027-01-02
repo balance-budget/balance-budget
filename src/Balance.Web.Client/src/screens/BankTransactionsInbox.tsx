@@ -29,7 +29,7 @@ import {
     AttachMatchLabel,
 } from '../components/AttachEntryPicker';
 import { SuggestedAccountChips } from '../components/SuggestedAccountChips';
-import { ChoiceChip, ChoiceChipLink, ChosenChip } from '../components/ChoiceChip';
+import { ChoiceChipLink, ChosenChip, OtherAccountChip } from '../components/ChoiceChip';
 import { CounterpartySelect } from '../components/CounterpartySelect';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/ErrorState';
@@ -1150,15 +1150,12 @@ const InboxRow = memo(function InboxRow({
                                 />
                                 <span className="truncate">{loanName}</span>
                             </ChoiceChipLink>
-                            <ChoiceChip
-                                variant="ghost"
+                            <OtherAccountChip
                                 onPress={() => {
                                     patchRow({ manual: true });
                                 }}
                                 isDisabled={saving || willDismiss}
-                            >
-                                <Trans>Categorize normally</Trans>
-                            </ChoiceChip>
+                            />
                         </div>
                     </ChipRow>
                 )}
