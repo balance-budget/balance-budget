@@ -3,7 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { type MessageDescriptor } from '@lingui/core';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
-import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
+import { Link, useNavigate, useRouterState, type LinkProps } from '@tanstack/react-router';
 import logo from '../assets/logo.svg';
 import { Icon, type IconName } from './Icon';
 import { accountIdentifier, useAccounts, type Account } from '../api/accounts';
@@ -31,17 +31,13 @@ function SectionLabel({ children }: { children: ReactNode }) {
 }
 
 type NavLink = {
-    to: string;
+    to: LinkProps['to'];
     label: MessageDescriptor;
     iconName: IconName;
 };
 
-// Loans is the only built "Plan" surface, so it sits in the main nav after
-// Outlook rather than alone under a one-item group. Budgets / Subscriptions /
-// Piggy banks are deliberately omitted: they're unbuilt, and their framing
-// (budget/envelope, "piggy bank", a "subscriptions" tab) is language the domain
-// avoids — recurring items live inside Outlook. Add them under glossary-safe
-// names once they actually ship.
+// Loans sits in the main nav after Outlook rather than alone under a one-item
+// "Plan" group.
 const NAV_MAIN: NavLink[] = [
     { to: '/', label: msg`Dashboard`, iconName: 'layout-dashboard' },
     { to: '/activity', label: msg`Activity`, iconName: 'book-open' },
@@ -58,44 +54,24 @@ const NAV_OTHER: NavLink[] = [
     { to: '/settings', label: msg`Settings`, iconName: 'settings' },
 ];
 
-function NavGroup({
-    title,
-    items,
-    currentPath,
-}: {
-    title?: ReactNode;
-    items: NavLink[];
-    currentPath: string;
-}) {
+function NavGroup({ title, items }: { title?: ReactNode; items: NavLink[] }) {
     const { i18n } = useLingui();
     return (
         <div className="flex flex-col gap-[2px]">
             {title && <SectionLabel>{title}</SectionLabel>}
-            {items.map(item => {
-                const isActive =
-                    item.to === '/' ? currentPath === '/' : currentPath.startsWith(item.to);
-                return (
-                    <Link
-                        key={item.to}
-                        to={item.to}
-                        className={cx(
-                            'flex items-center gap-3 px-3 py-[9px] rounded-lg select-none',
-                            'text-sm font-medium transition-[background,color] duration-120',
-                            isActive
-                                ? 'bg-brand-primary-soft text-brand-primary'
-                                : 'text-fg-2 hover:bg-surface-2 hover:text-fg-1',
-                        )}
-                    >
-                        <Icon
-                            name={item.iconName}
-                            size={18}
-                            strokeWidth={1.75}
-                            className="shrink-0"
-                        />
-                        <span>{i18n._(item.label)}</span>
-                    </Link>
-                );
-            })}
+            {items.map(item => (
+                <Link
+                    key={item.to}
+                    to={item.to}
+                    activeOptions={{ exact: item.to === '/' }}
+                    className="flex items-center gap-3 px-3 py-[9px] rounded-lg select-none text-sm font-medium transition-[background,color] duration-120"
+                    activeProps={{ className: 'bg-brand-primary-soft text-brand-primary' }}
+                    inactiveProps={{ className: 'text-fg-2 hover:bg-surface-2 hover:text-fg-1' }}
+                >
+                    <Icon name={item.iconName} size={18} strokeWidth={1.75} className="shrink-0" />
+                    <span>{i18n._(item.label)}</span>
+                </Link>
+            ))}
         </div>
     );
 }
@@ -421,8 +397,6 @@ const SIDEBAR_CLASS =
     'w-64 shrink-0 h-dvh flex flex-col gap-5 px-4 py-6 border-border-soft bg-surface-1 backdrop-blur-xl';
 
 function SidebarContent() {
-    const pathname = useRouterState({ select: s => s.location.pathname });
-
     return (
         <>
             <div className="flex items-center gap-[10px] px-[10px] py-1">
@@ -437,9 +411,9 @@ function SidebarContent() {
                 rows' right edge lands on the aside content inset, level with the
                 left and with the (non-scrolling) user card below. */}
             <nav className="flex flex-col gap-1 overflow-y-auto -mr-4 pr-2">
-                <NavGroup items={NAV_MAIN} currentPath={pathname} />
+                <NavGroup items={NAV_MAIN} />
                 <AccountsGroup />
-                <NavGroup title={<Trans>Manage</Trans>} items={NAV_OTHER} currentPath={pathname} />
+                <NavGroup title={<Trans>Manage</Trans>} items={NAV_OTHER} />
             </nav>
 
             <CurrentUserCard />

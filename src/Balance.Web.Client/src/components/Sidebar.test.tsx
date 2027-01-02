@@ -74,3 +74,16 @@ describe('sidebar account tree', () => {
         expect(link.getAttribute('href')).toContain('/accounts/1');
     });
 });
+
+describe('sidebar navigation', () => {
+    it('marks only the current page as the current link', async () => {
+        renderSidebar();
+
+        const dashboard = await screen.findByRole('link', { name: 'Dashboard' });
+
+        expect(dashboard.getAttribute('aria-current')).toBe('page');
+        expect(
+            screen.getByRole('link', { name: 'Activity' }).getAttribute('aria-current'),
+        ).toBeNull();
+    });
+});
