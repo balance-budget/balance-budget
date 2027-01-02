@@ -11,8 +11,8 @@ import {
     asJournalLineId,
 } from '../lib/domain';
 import { getJson, withQuery } from '../lib/http';
-import { toMoney, type Money } from '../lib/money';
-import type { Page } from '../lib/paging';
+import { toMoney, toNumber, type Money } from '../lib/money';
+import { toPage, type Page } from '../lib/paging';
 import type { RegisterSummaryBucketSize, RegisterSummaryRange } from '../lib/registerSummary';
 import { queryRoots } from './queryKeys';
 
@@ -130,10 +130,7 @@ export function useAccountRegister(
         queryKey: registerKeys.list(accountId, skip, take, filters),
         queryFn: async ({ signal }): Promise<Page<RegisterRow>> => {
             const wire = await fetchRegister(accountId, skip, take, filters, signal);
-            return {
-                items: wire.items.map(toRegisterRow),
-                totalCount: Number(wire.totalCount),
-            };
+            return toPage(wire, toRegisterRow);
         },
     });
 }
@@ -175,7 +172,7 @@ function toRegisterSummary(wire: WireRegisterSummary): RegisterSummary {
             start: b.start,
             values: b.values.map(v => ({
                 accountId: asAccountId(v.accountId),
-                amount: Number(v.amount),
+                amount: toNumber(v.amount),
             })),
         })),
     };

@@ -13,7 +13,7 @@ import {
 } from '../lib/domain';
 import { deleteJson, getJson, postJson, putJson, withQuery } from '../lib/http';
 import { toNumber } from '../lib/money';
-import type { Page } from '../lib/paging';
+import { toPage, type Page } from '../lib/paging';
 import { queryRoots } from './queryKeys';
 
 type WireCreateRequest = components['schemas']['CreateJournalEntryRequest'];
@@ -136,10 +136,7 @@ export function useJournalEntries(
                 signal,
                 'load journal entries',
             );
-            return {
-                items: wire.items.map(toEntry),
-                totalCount: Number(wire.totalCount),
-            };
+            return toPage(wire, toEntry);
         },
     });
 }

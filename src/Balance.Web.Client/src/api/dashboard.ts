@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { components } from '../lib/api-types.gen';
 import { asAccountId, type AccountId, type AccountTrend, type TrendPoint } from '../lib/domain';
 import { getJson, withQuery } from '../lib/http';
-import { toMoney, type Money } from '../lib/money';
+import { toMoney, toNumber, type Money } from '../lib/money';
 import { queryRoots } from './queryKeys';
 
 type WireSummary = components['schemas']['DashboardSummaryOutput'];
@@ -118,10 +118,6 @@ function toSummary(wire: WireSummary): DashboardSummary {
     };
 }
 
-function toMinor(raw: number | string | undefined): number {
-    return typeof raw === 'string' ? Number(raw) : (raw ?? 0);
-}
-
 // Walks from periodStart to periodEnd inclusive, applying any matching delta on each
 // day. The backend ships opening + sparse activity (one row per active day); the daily
 // series the chart wants is reconstructed here. See AccountBalanceTrendOutput for the
@@ -132,7 +128,7 @@ function expandToDailyPoints(
     periodStart: string,
     periodEnd: string,
 ): TrendPoint[] {
-    const byDate = new Map(deltas.map(d => [d.date, toMinor(d.amount)]));
+    const byDate = new Map(deltas.map(d => [d.date, toNumber(d.amount)]));
     const points: TrendPoint[] = [];
     let running = opening;
     for (
@@ -159,7 +155,7 @@ function toAccountTrend(
         name: series.accountName,
         horizon: series.horizon,
         points: expandToDailyPoints(
-            toMinor(series.openingBalance),
+            toNumber(series.openingBalance),
             series.deltas,
             periodStart,
             periodEnd,
@@ -195,8 +191,8 @@ function toNetWorthTrend(wire: WireNetWorthTrend): NetWorthTrend {
     return {
         points: wire.points.map(p => ({
             date: p.asOf,
-            netWorthMinor: toMinor(p.netWorth),
-            liquidMinor: toMinor(p.liquidNetWorth),
+            netWorthMinor: toNumber(p.netWorth),
+            liquidMinor: toNumber(p.liquidNetWorth),
         })),
         range: NET_WORTH_RANGES.find(t => NET_WORTH_WIRE_BY_TOKEN[t] === wire.range) ?? '1Y',
         currencyCode: wire.currencyCode,
@@ -224,10 +220,10 @@ function toTopExpenses(wire: WireTopExpenses): TopExpenses {
         slices: wire.slices.map(s => ({
             accountId: asAccountId(s.accountId),
             name: s.accountName,
-            amountMinor: toMinor(s.amount),
+            amountMinor: toNumber(s.amount),
         })),
-        otherMinor: toMinor(wire.otherAmount),
-        totalMinor: toMinor(wire.totalAmount),
+        otherMinor: toNumber(wire.otherAmount),
+        totalMinor: toNumber(wire.totalAmount),
         periodStart: wire.periodStart,
         periodEnd: wire.periodEnd,
         currencyCode: wire.currencyCode,

@@ -16,7 +16,7 @@ import {
 } from '../lib/domain';
 import { getJson, postJson, withQuery } from '../lib/http';
 import { toMoney, toNumber, type Money } from '../lib/money';
-import type { Page } from '../lib/paging';
+import { toPage, type Page } from '../lib/paging';
 import { queryRoots } from './queryKeys';
 
 type WireBankTransaction = components['schemas']['BankTransactionOutput'];
@@ -146,9 +146,9 @@ function toBankTransaction(wire: WireBankTransaction): BankTransaction {
         reference: wire.reference,
         mandateId: wire.mandateId,
         sepaCreditorId: wire.sepaCreditorId,
-        foreignAmount: wire.foreignAmount === null ? null : Number(wire.foreignAmount),
+        foreignAmount: wire.foreignAmount === null ? null : toNumber(wire.foreignAmount),
         foreignCurrencyCode: wire.foreignCurrencyCode,
-        exchangeRate: wire.exchangeRate === null ? null : Number(wire.exchangeRate),
+        exchangeRate: wire.exchangeRate === null ? null : toNumber(wire.exchangeRate),
         importerKey: wire.importerKey,
         journalEntryId: wire.journalEntryId ? asJournalEntryId(wire.journalEntryId) : null,
         dismissedAt: wire.dismissedAt,
@@ -208,7 +208,7 @@ function toAttachCandidate(wire: WireAttachCandidate): AttachCandidate {
         description: wire.description,
         otherAccountId: asAccountId(wire.otherAccountId),
         otherAccountName: wire.otherAccountName,
-        amount: Number(wire.amount),
+        amount: toNumber(wire.amount),
     };
 }
 
@@ -218,7 +218,7 @@ function toBankTransactionMetadataEntry(
     return {
         key: wire.key,
         stringValue: wire.stringValue,
-        integerValue: wire.integerValue === null ? null : Number(wire.integerValue),
+        integerValue: wire.integerValue === null ? null : toNumber(wire.integerValue),
     };
 }
 
@@ -243,10 +243,7 @@ export function useBankTransactions(
                 signal,
                 'load bank transactions',
             );
-            return {
-                items: wire.items.map(toBankTransaction),
-                totalCount: Number(wire.totalCount),
-            };
+            return toPage(wire, toBankTransaction);
         },
     });
 }

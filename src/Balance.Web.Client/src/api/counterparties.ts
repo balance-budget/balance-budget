@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { components } from '../lib/api-types.gen';
 import { asCounterpartyId, type CounterpartyId } from '../lib/domain';
 import { getJson, withQuery } from '../lib/http';
-import type { Page } from '../lib/paging';
+import { toPage, type Page } from '../lib/paging';
 import { createResourceCrud } from '../lib/resourceApi';
 import { queryRoots } from './queryKeys';
 
@@ -55,10 +55,7 @@ export function useCounterpartiesPage(skip: number, take: number, q: string) {
                 signal,
                 'load counterparties',
             );
-            return {
-                items: wire.items.map(toCounterparty),
-                totalCount: Number(wire.totalCount),
-            };
+            return toPage(wire, toCounterparty);
         },
     });
 }
