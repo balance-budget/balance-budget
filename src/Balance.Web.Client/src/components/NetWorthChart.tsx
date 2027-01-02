@@ -3,7 +3,6 @@ import {
     Area,
     AreaChart,
     CartesianGrid,
-    ResponsiveContainer,
     Tooltip,
     type TooltipContentProps,
     XAxis,
@@ -12,7 +11,7 @@ import {
 import { useLingui } from '@lingui/react/macro';
 import { useCurrencyCatalog, type CurrencyCatalog } from '../api/currencies';
 import type { NetWorthPoint } from '../api/dashboard';
-import { moneyAxis } from '../lib/chartAxis';
+import { AXIS_STYLE, moneyAxis } from '../lib/chartAxis';
 import { formatMonthAxisDate, formatTrendTooltipDate } from '../lib/dates';
 import { formatMoney, formatMoneyAxis } from '../lib/money';
 import { chartColorByIndex } from '../lib/visualHints';
@@ -68,75 +67,72 @@ export function NetWorthChart({ points, currencyCode, height = 240 }: NetWorthCh
     }, [rows]);
 
     return (
-        <ResponsiveContainer width="100%" height={height}>
-            <AreaChart
-                data={rows}
-                margin={{ top: 10, right: 12, bottom: 0, left: 0 }}
-                stackOffset="sign"
-            >
-                <CartesianGrid
-                    stroke="var(--color-border-soft)"
-                    vertical={false}
-                    strokeDasharray="2 4"
-                />
-                <XAxis
-                    dataKey="date"
-                    ticks={ticks}
-                    interval={0}
-                    tickFormatter={formatMonthAxisDate}
-                    tick={{ fill: 'var(--color-fg-3)', fontSize: 11 }}
-                    axisLine={false}
-                    tickLine={false}
-                />
-                <YAxis
-                    domain={axis?.domain ?? ['auto', 'auto']}
-                    ticks={axis?.ticks}
-                    tickFormatter={(v: number) => formatMoneyAxis(v, currencyCode, catalog)}
-                    tick={{ fill: 'var(--color-fg-3)', fontSize: 11 }}
-                    axisLine={false}
-                    tickLine={false}
-                    width={60}
-                />
-                <Tooltip
-                    content={
-                        <NetWorthTooltip
-                            currencyCode={currencyCode}
-                            catalog={catalog}
-                            netWorthLabel={t`Net worth`}
-                            liquidLabel={t`Liquid`}
-                            illiquidLabel={t`Illiquid`}
-                        />
-                    }
-                    cursor={{
-                        stroke: 'var(--color-border-strong)',
-                        strokeWidth: 1,
-                        strokeDasharray: '2 2',
-                    }}
-                />
-                <Area
-                    type="monotone"
-                    dataKey="liquid"
-                    name={t`Liquid`}
-                    stackId="netWorth"
-                    stroke={chartColorByIndex(0)}
-                    strokeWidth={1.25}
-                    fill={chartColorByIndex(0)}
-                    fillOpacity={0.55}
-                    isAnimationActive={false}
-                />
-                <Area
-                    type="monotone"
-                    dataKey="illiquid"
-                    name={t`Illiquid`}
-                    stackId="netWorth"
-                    stroke={chartColorByIndex(1)}
-                    strokeWidth={1.25}
-                    fill={chartColorByIndex(1)}
-                    fillOpacity={0.55}
-                    isAnimationActive={false}
-                />
-            </AreaChart>
-        </ResponsiveContainer>
+        <AreaChart
+            responsive
+            width="100%"
+            height={height}
+            data={rows}
+            margin={{ top: 10, right: 12, bottom: 0, left: 0 }}
+            stackOffset="sign"
+        >
+            <CartesianGrid
+                stroke="var(--color-border-soft)"
+                vertical={false}
+                strokeDasharray="2 4"
+            />
+            <XAxis
+                dataKey="date"
+                ticks={ticks}
+                interval={0}
+                tickFormatter={formatMonthAxisDate}
+                {...AXIS_STYLE}
+            />
+            <YAxis
+                domain={axis?.domain ?? ['auto', 'auto']}
+                ticks={axis?.ticks}
+                tickFormatter={(v: number) => formatMoneyAxis(v, currencyCode, catalog)}
+                {...AXIS_STYLE}
+                width={60}
+            />
+            <Tooltip
+                content={
+                    <NetWorthTooltip
+                        currencyCode={currencyCode}
+                        catalog={catalog}
+                        netWorthLabel={t`Net worth`}
+                        liquidLabel={t`Liquid`}
+                        illiquidLabel={t`Illiquid`}
+                    />
+                }
+                cursor={{
+                    stroke: 'var(--color-border-strong)',
+                    strokeWidth: 1,
+                    strokeDasharray: '2 2',
+                }}
+            />
+            <Area
+                type="monotone"
+                dataKey="liquid"
+                name={t`Liquid`}
+                stackId="netWorth"
+                stroke={chartColorByIndex(0)}
+                strokeWidth={1.25}
+                fill={chartColorByIndex(0)}
+                fillOpacity={0.55}
+                isAnimationActive={false}
+            />
+            <Area
+                type="monotone"
+                dataKey="illiquid"
+                name={t`Illiquid`}
+                stackId="netWorth"
+                stroke={chartColorByIndex(1)}
+                strokeWidth={1.25}
+                fill={chartColorByIndex(1)}
+                fillOpacity={0.55}
+                isAnimationActive={false}
+            />
+        </AreaChart>
     );
 }
 

@@ -6,7 +6,6 @@ import {
     ComposedChart,
     Line,
     ReferenceLine,
-    ResponsiveContainer,
     Tooltip,
     type TooltipContentProps,
     XAxis,
@@ -17,7 +16,7 @@ import type { OutlookAccountProjection } from '../api/outlook';
 import { formatMonthAxisDate } from '../lib/dates';
 import { formatCalendarDate } from '../i18n/format';
 import { formatMoney, formatMoneyAxis } from '../lib/money';
-import { moneyAxis } from '../lib/chartAxis';
+import { AXIS_STYLE, moneyAxis } from '../lib/chartAxis';
 import { AxisBreakMark } from './AxisBreakMark';
 import { ChartTooltipShell, ChartTooltipRow } from './ChartTooltip';
 
@@ -98,8 +97,8 @@ export function OutlookProjectionChart({
     // Vertical fade for the band: a soft cue that the uncertainty cone runs off the
     // frame rather than the balance flatlining at the axis edge. A vertical gradient
     // only needs y-bounds, which we derive from the chart height and the fixed top
-    // margin / default X-axis band — no plot-width probing, so no friction with the
-    // ResponsiveContainer. The mid 88% stays full opacity, so a normal-width band is
+    // margin / default X-axis band — no plot-width probing, so no friction with
+    // responsive sizing. The mid 88% stays full opacity, so a normal-width band is
     // untouched; only a cone that reaches the top/bottom edge fades.
     const bandGradientId = useId();
     const plotTop = 10; // matches the chart's top margin
@@ -109,128 +108,116 @@ export function OutlookProjectionChart({
     const yearEndMonth = `${account.yearEnd.date.slice(0, 7)}-01`;
 
     return (
-        <ResponsiveContainer width="100%" height={height}>
-            <ComposedChart data={rows} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
-                <defs>
-                    <linearGradient
-                        id={bandGradientId}
-                        gradientUnits="userSpaceOnUse"
-                        x1="0"
-                        y1={plotTop}
-                        x2="0"
-                        y2={plotBottom}
-                    >
-                        <stop offset="0%" stopColor="var(--color-brand-primary)" stopOpacity={0} />
-                        <stop
-                            offset="12%"
-                            stopColor="var(--color-brand-primary)"
-                            stopOpacity={0.12}
-                        />
-                        <stop
-                            offset="88%"
-                            stopColor="var(--color-brand-primary)"
-                            stopOpacity={0.12}
-                        />
-                        <stop
-                            offset="100%"
-                            stopColor="var(--color-brand-primary)"
-                            stopOpacity={0}
-                        />
-                    </linearGradient>
-                </defs>
-                <CartesianGrid
-                    stroke="var(--color-border-soft)"
-                    vertical={false}
-                    strokeDasharray="2 4"
-                />
-                <XAxis
-                    dataKey="month"
-                    tickFormatter={formatMonthAxisDate}
-                    tick={{ fill: 'var(--color-fg-3)', fontSize: 11 }}
-                    axisLine={false}
-                    tickLine={false}
-                    minTickGap={16}
-                />
-                <YAxis
-                    domain={axis?.domain ?? ['auto', 'auto']}
-                    ticks={axis?.ticks}
-                    tickFormatter={(v: number) => formatMoneyAxis(v, account.currencyCode, catalog)}
-                    tick={{ fill: 'var(--color-fg-3)', fontSize: 11 }}
-                    axisLine={false}
-                    tickLine={false}
-                    width={60}
-                />
-                <ReferenceLine y={0} stroke="var(--color-danger)" strokeDasharray="3 3" />
-                <ReferenceLine
-                    x={yearEndMonth}
-                    stroke="var(--color-border-strong)"
-                    strokeDasharray="3 3"
-                    label={{
-                        value: t`Year-end`,
-                        position: 'insideTopRight',
-                        fill: 'var(--color-fg-3)',
-                        fontSize: 10,
-                    }}
-                />
-                <Tooltip
-                    content={
-                        <ProjectionTooltip
-                            currencyCode={account.currencyCode}
-                            catalog={catalog}
-                            hasScenario={hasScenario}
-                        />
-                    }
-                    cursor={{ stroke: 'var(--color-border-strong)', strokeDasharray: '2 2' }}
-                />
-                {axis?.truncated && <AxisBreakMark />}
-                {/* The Typical-spend uncertainty band (projected months only). */}
-                <Area
-                    type="monotone"
-                    dataKey="band"
-                    stroke="none"
-                    fill={`url(#${bandGradientId})`}
-                    fillOpacity={1}
-                    isAnimationActive={false}
-                    connectNulls
-                />
-                {/* Ledger actuals — solid, left of today. */}
-                <Line
-                    type="monotone"
-                    dataKey="actual"
-                    name="Actual"
-                    stroke="var(--color-fg-2)"
-                    strokeWidth={1.25}
-                    dot={false}
-                    isAnimationActive={false}
-                    connectNulls
-                />
-                {/* Projected mid — dashed, right of today. */}
-                <Line
-                    type="monotone"
-                    dataKey="mid"
-                    name="Projected"
-                    stroke="var(--color-brand-primary)"
-                    strokeWidth={1.25}
-                    strokeDasharray="5 4"
-                    dot={false}
-                    isAnimationActive={false}
-                    connectNulls
-                />
-                {hasScenario && (
-                    <Line
-                        type="monotone"
-                        dataKey="scenario"
-                        name="What-if"
-                        stroke="var(--color-warning)"
-                        strokeWidth={1.25}
-                        strokeDasharray="2 3"
-                        dot={false}
-                        isAnimationActive={false}
-                        connectNulls
+        <ComposedChart
+            responsive
+            width="100%"
+            height={height}
+            data={rows}
+            margin={{ top: 10, right: 12, bottom: 0, left: 0 }}
+        >
+            <defs>
+                <linearGradient
+                    id={bandGradientId}
+                    gradientUnits="userSpaceOnUse"
+                    x1="0"
+                    y1={plotTop}
+                    x2="0"
+                    y2={plotBottom}
+                >
+                    <stop offset="0%" stopColor="var(--color-brand-primary)" stopOpacity={0} />
+                    <stop offset="12%" stopColor="var(--color-brand-primary)" stopOpacity={0.12} />
+                    <stop offset="88%" stopColor="var(--color-brand-primary)" stopOpacity={0.12} />
+                    <stop offset="100%" stopColor="var(--color-brand-primary)" stopOpacity={0} />
+                </linearGradient>
+            </defs>
+            <CartesianGrid
+                stroke="var(--color-border-soft)"
+                vertical={false}
+                strokeDasharray="2 4"
+            />
+            <XAxis
+                dataKey="month"
+                tickFormatter={formatMonthAxisDate}
+                {...AXIS_STYLE}
+                minTickGap={16}
+            />
+            <YAxis
+                domain={axis?.domain ?? ['auto', 'auto']}
+                ticks={axis?.ticks}
+                tickFormatter={(v: number) => formatMoneyAxis(v, account.currencyCode, catalog)}
+                {...AXIS_STYLE}
+                width={60}
+            />
+            <ReferenceLine y={0} stroke="var(--color-danger)" strokeDasharray="3 3" />
+            <ReferenceLine
+                x={yearEndMonth}
+                stroke="var(--color-border-strong)"
+                strokeDasharray="3 3"
+                label={{
+                    value: t`Year-end`,
+                    position: 'insideTopRight',
+                    fill: 'var(--color-fg-3)',
+                    fontSize: 10,
+                }}
+            />
+            <Tooltip
+                content={
+                    <ProjectionTooltip
+                        currencyCode={account.currencyCode}
+                        catalog={catalog}
+                        hasScenario={hasScenario}
                     />
-                )}
-            </ComposedChart>
-        </ResponsiveContainer>
+                }
+                cursor={{ stroke: 'var(--color-border-strong)', strokeDasharray: '2 2' }}
+            />
+            {axis?.truncated && <AxisBreakMark />}
+            {/* The Typical-spend uncertainty band (projected months only). */}
+            <Area
+                type="monotone"
+                dataKey="band"
+                stroke="none"
+                fill={`url(#${bandGradientId})`}
+                fillOpacity={1}
+                isAnimationActive={false}
+                connectNulls
+            />
+            {/* Ledger actuals — solid, left of today. */}
+            <Line
+                type="monotone"
+                dataKey="actual"
+                name="Actual"
+                stroke="var(--color-fg-2)"
+                strokeWidth={1.25}
+                dot={false}
+                isAnimationActive={false}
+                connectNulls
+            />
+            {/* Projected mid — dashed, right of today. */}
+            <Line
+                type="monotone"
+                dataKey="mid"
+                name="Projected"
+                stroke="var(--color-brand-primary)"
+                strokeWidth={1.25}
+                strokeDasharray="5 4"
+                dot={false}
+                isAnimationActive={false}
+                connectNulls
+            />
+            {hasScenario && (
+                <Line
+                    type="monotone"
+                    dataKey="scenario"
+                    name="What-if"
+                    stroke="var(--color-warning)"
+                    strokeWidth={1.25}
+                    strokeDasharray="2 3"
+                    dot={false}
+                    isAnimationActive={false}
+                    connectNulls
+                />
+            )}
+        </ComposedChart>
     );
 }
 

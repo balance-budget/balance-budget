@@ -9,14 +9,13 @@ import { composeTailwindRenderProps } from './ui/compose';
 type TopBarProps = {
     title: string;
     breadcrumb?: Crumb[];
-    period?: string;
     onMenuClick: () => void;
     onSearchClick: () => void;
 };
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
 
-export function TopBar({ title, breadcrumb, period, onMenuClick, onSearchClick }: TopBarProps) {
+export function TopBar({ title, breadcrumb, onMenuClick, onSearchClick }: TopBarProps) {
     const { t } = useLingui();
     return (
         <header className="min-h-[56px] px-4 py-3 md:min-h-[72px] md:px-8 md:py-4 flex items-center gap-3 md:gap-4 border-b border-border-soft">
@@ -42,9 +41,6 @@ export function TopBar({ title, breadcrumb, period, onMenuClick, onSearchClick }
                     </nav>
                 ) : null}
                 <h1 className="text-lg md:text-xl font-semibold truncate">{title}</h1>
-                {period ? (
-                    <span className="text-sm text-fg-3 whitespace-nowrap">{period}</span>
-                ) : null}
             </div>
             <div className="ml-auto flex items-center gap-[10px]">
                 <TopBarButton

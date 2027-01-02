@@ -2,7 +2,7 @@ import { msg } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useMemo, useState } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
-import { Pie, PieChart, ResponsiveContainer, Tooltip, type TooltipContentProps } from 'recharts';
+import { Pie, PieChart, Tooltip, type TooltipContentProps } from 'recharts';
 import { useCurrencyCatalog, type CurrencyCatalog } from '../api/currencies';
 import {
     useDistribution,
@@ -189,34 +189,30 @@ function DistributionBody({
         <div className="grid gap-5 grid-cols-1 md:grid-cols-[240px_1fr] items-center">
             <div className="relative h-[240px]">
                 {pieData.length > 0 ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                            <Pie
-                                data={pieData}
-                                dataKey="value"
-                                nameKey="name"
-                                innerRadius={64}
-                                outerRadius={104}
-                                // A bit of breathing room between slices, with
-                                // softly rounded ends, for a modern segmented look.
-                                paddingAngle={3}
-                                cornerRadius={3}
-                                minAngle={2}
-                                // Soften the fill to the same muted intensity as
-                                // the translucent line/area fills, with a thin
-                                // full-opacity border (per-slice stroke above) so
-                                // the donut reads like the line charts.
-                                fillOpacity={0.7}
-                                strokeWidth={1.5}
-                                isAnimationActive={false}
-                            />
-                            <Tooltip
-                                content={
-                                    <DistributionTooltip currency={currency} catalog={catalog} />
-                                }
-                            />
-                        </PieChart>
-                    </ResponsiveContainer>
+                    <PieChart responsive width="100%" height="100%">
+                        <Pie
+                            data={pieData}
+                            dataKey="value"
+                            nameKey="name"
+                            innerRadius={64}
+                            outerRadius={104}
+                            // A bit of breathing room between slices, with
+                            // softly rounded ends, for a modern segmented look.
+                            paddingAngle={3}
+                            cornerRadius={3}
+                            minAngle={2}
+                            // Soften the fill to the same muted intensity as
+                            // the translucent line/area fills, with a thin
+                            // full-opacity border (per-slice stroke above) so
+                            // the donut reads like the line charts.
+                            fillOpacity={0.7}
+                            strokeWidth={1.5}
+                            isAnimationActive={false}
+                        />
+                        <Tooltip
+                            content={<DistributionTooltip currency={currency} catalog={catalog} />}
+                        />
+                    </PieChart>
                 ) : (
                     <div className="h-full flex items-center justify-center text-xs text-fg-3 text-center px-4">
                         <Trans>Net negative this period. See the breakdown.</Trans>

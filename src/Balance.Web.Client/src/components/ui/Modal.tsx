@@ -40,10 +40,7 @@ export function Modal({ open, onClose, title, description, children, width = 'md
             }
         >
             <AriaModal className={cx('w-[calc(100vw-32px)]', WIDTH_CLASS[width])}>
-                <Dialog
-                    className="flex flex-col bg-bg-1 border border-border-soft rounded-xl shadow-overlay outline-none text-fg-1"
-                    aria-label={title}
-                >
+                <Dialog className="flex flex-col bg-bg-1 border border-border-soft rounded-xl shadow-overlay outline-none text-fg-1">
                     <header className="flex items-start gap-3 px-5 pt-4 pb-3 border-b border-border-soft">
                         <div className="flex-1 min-w-0 flex flex-col gap-[2px]">
                             <Heading slot="title" className="text-base font-semibold leading-snug">

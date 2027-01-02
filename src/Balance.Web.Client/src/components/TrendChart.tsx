@@ -6,7 +6,6 @@ import {
     Legend,
     Line,
     LineChart,
-    ResponsiveContainer,
     Tooltip,
     type TooltipContentProps,
     XAxis,
@@ -17,7 +16,7 @@ import type { TrendRange } from '../api/dashboard';
 import { formatTrendAxisDate, formatTrendTooltipDate } from '../lib/dates';
 import { asAccountId, type AccountId, type AccountTrend } from '../lib/domain';
 import { formatMoney, formatMoneyAxis } from '../lib/money';
-import { moneyAxis } from '../lib/chartAxis';
+import { AXIS_STYLE, moneyAxis } from '../lib/chartAxis';
 import { AxisBreakMark } from './AxisBreakMark';
 import { buildChartColorMap, chartColorByIndex } from '../lib/visualHints';
 import { ChartTooltipShell, ChartTooltipRow, ChartTooltipTotalRow } from './ChartTooltip';
@@ -137,18 +136,14 @@ export function TrendChart({
             ticks={ticks}
             interval={0}
             tickFormatter={(d: string) => formatTrendAxisDate(d, range)}
-            tick={{ fill: 'var(--color-fg-3)', fontSize: 11 }}
-            axisLine={false}
-            tickLine={false}
+            {...AXIS_STYLE}
         />,
         <YAxis
             key="y"
             domain={axis?.domain ?? ['auto', 'auto']}
             ticks={axis?.ticks}
             tickFormatter={(v: number) => formatMoneyAxis(v, currencyCode, catalog)}
-            tick={{ fill: 'var(--color-fg-3)', fontSize: 11 }}
-            axisLine={false}
-            tickLine={false}
+            {...AXIS_STYLE}
             width={60}
         />,
         <Tooltip
@@ -194,49 +189,51 @@ export function TrendChart({
         axis?.truncated ? <AxisBreakMark key="break" /> : null,
     ];
 
-    const margin = { top: 10, right: 12, bottom: 0, left: 0 };
+    const chartProps = {
+        responsive: true,
+        width: '100%',
+        height,
+        data: rows,
+        margin: { top: 10, right: 12, bottom: 0, left: 0 },
+    } as const;
 
-    return (
-        <ResponsiveContainer width="100%" height={height}>
-            {variant === 'stacked' ? (
-                <AreaChart data={rows} margin={margin} stackOffset="sign">
-                    {sharedChildren}
-                    {series.map(s => (
-                        <Area
-                            key={s.accountId}
-                            type="monotone"
-                            dataKey={s.accountId}
-                            name={s.name}
-                            stackId="balance"
-                            stroke={colorOf(s.accountId)}
-                            strokeWidth={1.25}
-                            fill={colorOf(s.accountId)}
-                            fillOpacity={0.55}
-                            isAnimationActive={false}
-                            hide={hiddenAccountIds.has(s.accountId)}
-                        />
-                    ))}
-                </AreaChart>
-            ) : (
-                <LineChart data={rows} margin={margin}>
-                    {sharedChildren}
-                    {series.map(s => (
-                        <Line
-                            key={s.accountId}
-                            type="monotone"
-                            dataKey={s.accountId}
-                            name={s.name}
-                            stroke={colorOf(s.accountId)}
-                            strokeWidth={1.75}
-                            dot={false}
-                            activeDot={{ r: 3, strokeWidth: 0 }}
-                            isAnimationActive={false}
-                            hide={hiddenAccountIds.has(s.accountId)}
-                        />
-                    ))}
-                </LineChart>
-            )}
-        </ResponsiveContainer>
+    return variant === 'stacked' ? (
+        <AreaChart {...chartProps} stackOffset="sign">
+            {sharedChildren}
+            {series.map(s => (
+                <Area
+                    key={s.accountId}
+                    type="monotone"
+                    dataKey={s.accountId}
+                    name={s.name}
+                    stackId="balance"
+                    stroke={colorOf(s.accountId)}
+                    strokeWidth={1.25}
+                    fill={colorOf(s.accountId)}
+                    fillOpacity={0.55}
+                    isAnimationActive={false}
+                    hide={hiddenAccountIds.has(s.accountId)}
+                />
+            ))}
+        </AreaChart>
+    ) : (
+        <LineChart {...chartProps}>
+            {sharedChildren}
+            {series.map(s => (
+                <Line
+                    key={s.accountId}
+                    type="monotone"
+                    dataKey={s.accountId}
+                    name={s.name}
+                    stroke={colorOf(s.accountId)}
+                    strokeWidth={1.75}
+                    dot={false}
+                    activeDot={{ r: 3, strokeWidth: 0 }}
+                    isAnimationActive={false}
+                    hide={hiddenAccountIds.has(s.accountId)}
+                />
+            ))}
+        </LineChart>
     );
 }
 
