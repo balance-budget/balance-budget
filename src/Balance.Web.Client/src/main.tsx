@@ -55,6 +55,8 @@ const router = createRouter({
     routeTree,
     context: { queryClient },
     defaultErrorComponent: RouteError,
+    // Fetch a route's code-split chunk when a link to it is hovered or focused.
+    defaultPreload: 'intent',
 });
 
 /* eslint-disable @typescript-eslint/consistent-type-definitions --
