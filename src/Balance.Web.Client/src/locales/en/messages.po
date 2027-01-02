@@ -612,6 +612,9 @@ msgstr "Categorized."
 msgid "Categorizing…"
 msgstr "Categorizing…"
 
+msgid "Chart"
+msgstr "Chart"
+
 msgid "Choose a bank account"
 msgstr "Choose a bank account"
 
@@ -1036,6 +1039,9 @@ msgstr "Display preferences saved."
 
 msgid "Distribution"
 msgstr "Distribution"
+
+msgid "Distribution type"
+msgstr "Distribution type"
 
 msgid "Double-entry detail."
 msgstr "Double-entry detail."
