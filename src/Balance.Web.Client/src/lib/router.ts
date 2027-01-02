@@ -17,7 +17,7 @@ export function ariaRouterProps(router: AnyRouter) {
         },
         // React Aria resolves `props.href ?? ''` for every link-capable component,
         // so hrefless ones arrive here as an empty string rather than an object.
-        useHref: (href: ToOptions) =>
+        useHref: (href: ToOptions | string) =>
             typeof href === 'string' ? href : router.buildLocation(href).href,
     };
 }

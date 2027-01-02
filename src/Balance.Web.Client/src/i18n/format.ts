@@ -27,7 +27,7 @@ import {
     type RegionSettings,
 } from './region';
 
-let activeRegion: RegionSettings = DEFAULT_REGION;
+let activeRegion = DEFAULT_REGION;
 let activeLanguage: string = DEFAULT_LANGUAGE;
 
 export function setActiveRegion(region: RegionSettings): void {

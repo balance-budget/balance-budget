@@ -204,6 +204,6 @@ export type IconProps = LucideProps & { name: IconName };
 const REGISTRY_LOOKUP: Record<string, LucideIcon> = REGISTRY;
 
 export function Icon({ name, ...rest }: IconProps) {
-    const Component: LucideIcon = REGISTRY_LOOKUP[name] ?? CircleHelp;
+    const Component = REGISTRY_LOOKUP[name] ?? CircleHelp;
     return <Component {...rest} />;
 }

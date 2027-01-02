@@ -498,7 +498,7 @@ function SimpleLegColumn({
                             onChange={amount => {
                                 onChange(side, i, { amount });
                             }}
-                            currencyCode={legAccount?.currencyCode ?? anchorCurrency ?? null}
+                            currencyCode={legAccount?.currencyCode ?? anchorCurrency}
                             className="w-[140px] shrink-0"
                         />
                         <IconButton
@@ -594,7 +594,7 @@ function AdvancedLines({
                             onChange={debit => {
                                 updateLine(i, { debit });
                             }}
-                            currencyCode={lineAccount?.currencyCode ?? anchorCurrency ?? null}
+                            currencyCode={lineAccount?.currencyCode ?? anchorCurrency}
                         />
                         <MoneyField
                             aria-label={t`Credit`}
@@ -603,7 +603,7 @@ function AdvancedLines({
                             onChange={credit => {
                                 updateLine(i, { credit });
                             }}
-                            currencyCode={lineAccount?.currencyCode ?? anchorCurrency ?? null}
+                            currencyCode={lineAccount?.currencyCode ?? anchorCurrency}
                         />
                         <TextField
                             aria-label={t`Line description`}
