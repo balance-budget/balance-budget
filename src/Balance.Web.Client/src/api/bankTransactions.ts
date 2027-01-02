@@ -1,10 +1,4 @@
-import {
-    keepPreviousData,
-    skipToken,
-    useMutation,
-    useQuery,
-    useQueryClient,
-} from '@tanstack/react-query';
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components } from '../lib/api-types.gen';
 import {
     asAccountId,
@@ -240,7 +234,10 @@ export function useBankTransactionsPage(
 ) {
     return useQuery({
         queryKey: bankTransactionsKeys.page(skip, take, filter, q),
-        placeholderData: keepPreviousData,
+        // Keep the current rows while paging or searching, but not across filters:
+        // the Inbox renders an editor and the other filters a read-only list.
+        placeholderData: (previous: Page<BankTransaction> | undefined, previousQuery) =>
+            previousQuery?.queryKey[2].filter === filter ? previous : undefined,
         queryFn: async ({ signal }): Promise<Page<BankTransaction>> => {
             const wire = await getJson<WirePagedBankTransactions>(
                 withQuery('/api/bank-transactions', { skip, take, filter, q }),
