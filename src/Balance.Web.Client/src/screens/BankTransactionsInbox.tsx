@@ -34,7 +34,7 @@ import { Button, ButtonLink } from '../components/ui/Button';
 import { CollectionSelectionCheckbox } from '../components/ui/collectionSelection';
 import { GridList, GridListItem } from '../components/ui/GridList';
 import { Modal, ModalFooter } from '../components/ui/Modal';
-import { SelectionCheckbox } from '../components/ui/SelectionCheckbox';
+import { Checkbox } from '../components/ui/Checkbox';
 import { TooltipHint } from '../components/ui/Tooltip';
 import { TextField } from '../components/ui/TextField';
 import { SearchField } from '../components/ui/SearchField';
@@ -653,11 +653,12 @@ function InboxEditorReady({
             <ActionBar {...actionBarProps} />
             <div className="hidden lg:flex flex-col">
                 <div className="grid grid-cols-[28px_88px_1fr_minmax(180px,1.4fr)_minmax(180px,1.4fr)_120px_120px] gap-3 px-2 pb-2 text-xs text-fg-3 uppercase tracking-wider border-b border-border-soft">
-                    <HeaderSelectAllCheckbox
-                        allSelected={allSelected}
-                        someSelected={someSelected}
-                        onToggle={onToggleSelectAll}
-                        disabled={saving || visibleIds.length === 0}
+                    <Checkbox
+                        aria-label={t`Select all visible rows`}
+                        isSelected={allSelected}
+                        isIndeterminate={someSelected}
+                        isDisabled={saving || visibleIds.length === 0}
+                        onChange={onToggleSelectAll}
                     />
                     <span>
                         <Trans>Date</Trans>
@@ -806,29 +807,6 @@ function InboxEditorReady({
                 />
             )}
         </div>
-    );
-}
-
-function HeaderSelectAllCheckbox({
-    allSelected,
-    someSelected,
-    onToggle,
-    disabled,
-}: {
-    allSelected: boolean;
-    someSelected: boolean;
-    onToggle: () => void;
-    disabled: boolean;
-}) {
-    const { t } = useLingui();
-    return (
-        <SelectionCheckbox
-            aria-label={t`Select all visible rows`}
-            isSelected={allSelected}
-            isIndeterminate={someSelected}
-            isDisabled={disabled}
-            onChange={onToggle}
-        />
     );
 }
 
