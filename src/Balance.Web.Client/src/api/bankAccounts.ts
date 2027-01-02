@@ -288,7 +288,7 @@ export function useImportStatement() {
             // Importing creates BankTransactions for this BankAccount, so refresh both
             // the BankAccount (its derived figures) and the BankTransactions inbox/list.
             await queryClient.invalidateQueries({
-                queryKey: [...bankAccountsKeys.all, vars.bankAccountId],
+                queryKey: bankAccountsKeys.detail(vars.bankAccountId),
             });
             await queryClient.invalidateQueries({ queryKey: bankTransactionsKeys.all });
         },
