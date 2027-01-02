@@ -37,8 +37,7 @@ export function toNumber(raw: number | string): number {
  * missing from both wire and fallback — that indicates a contract violation.
  */
 export function toMoney(wire: WireMoney, fallbackCurrencyCode?: string): Money {
-    const raw = wire.amount;
-    const amount = typeof raw === 'string' ? Number(raw) : (raw ?? 0);
+    const amount = toNumber(wire.amount ?? 0);
     const currencyCode = wire.currencyCode ?? fallbackCurrencyCode;
     if (currencyCode === undefined) {
         throw new Error('Money wire payload is missing currencyCode and no fallback was provided');

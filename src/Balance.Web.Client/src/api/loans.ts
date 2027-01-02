@@ -172,9 +172,11 @@ function toLoan(wire: WireLoan): Loan {
         outstandingBalance: toNumber(wire.outstandingBalance),
         currentPayment: toNumber(wire.currentPayment),
         weightedAnnualRatePercent:
-            wire.weightedAnnualRatePercent === null ? null : Number(wire.weightedAnnualRatePercent),
+            wire.weightedAnnualRatePercent === null
+                ? null
+                : toNumber(wire.weightedAnnualRatePercent),
         isEnded: wire.isEnded,
-        partCount: Number(wire.partCount),
+        partCount: toNumber(wire.partCount),
     };
 }
 
@@ -182,7 +184,7 @@ function toRatePeriod(wire: WireRatePeriod): LoanRatePeriod {
     return {
         id: asLoanPartRatePeriodId(wire.id),
         effectiveDate: wire.effectiveDate,
-        annualRatePercent: Number(wire.annualRatePercent),
+        annualRatePercent: toNumber(wire.annualRatePercent),
         fixedUntil: wire.fixedUntil,
     };
 }
@@ -198,7 +200,7 @@ function toLoanPart(wire: WireLoanPart): LoanPart {
         accountName: wire.accountName,
         outstandingBalance: toNumber(wire.outstandingBalance),
         currentAnnualRatePercent:
-            wire.currentAnnualRatePercent === null ? null : Number(wire.currentAnnualRatePercent),
+            wire.currentAnnualRatePercent === null ? null : toNumber(wire.currentAnnualRatePercent),
         isEnded: wire.isEnded,
         ratePeriods: wire.ratePeriods.map(toRatePeriod),
     };
@@ -217,7 +219,9 @@ function toLoanDetail(wire: WireLoanDetail): LoanDetail {
         outstandingBalance: toNumber(wire.outstandingBalance),
         currentPayment: toNumber(wire.currentPayment),
         weightedAnnualRatePercent:
-            wire.weightedAnnualRatePercent === null ? null : Number(wire.weightedAnnualRatePercent),
+            wire.weightedAnnualRatePercent === null
+                ? null
+                : toNumber(wire.weightedAnnualRatePercent),
         isEnded: wire.isEnded,
         parts: wire.parts.map(toLoanPart),
         constructionDeposit: wire.constructionDeposit
@@ -228,7 +232,7 @@ function toLoanDetail(wire: WireLoanDetail): LoanDetail {
                       wire.constructionDeposit.interestIncomeAccountId,
                   ),
                   interestIncomeAccountName: wire.constructionDeposit.interestIncomeAccountName,
-                  annualRatePercent: Number(wire.constructionDeposit.annualRatePercent),
+                  annualRatePercent: toNumber(wire.constructionDeposit.annualRatePercent),
                   balance: toNumber(wire.constructionDeposit.balance),
               }
             : null,

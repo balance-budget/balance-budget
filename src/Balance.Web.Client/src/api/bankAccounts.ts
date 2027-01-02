@@ -14,7 +14,7 @@ import { getJson, postFormData, withQuery } from '../lib/http';
 import { toNumber } from '../lib/money';
 import { i18n } from '../i18n/i18n';
 import { BANK_ACCOUNT_TYPE_LABELS } from '../i18n/labels';
-import type { Page } from '../lib/paging';
+import { toPage, type Page } from '../lib/paging';
 import { createResourceCrud } from '../lib/resourceApi';
 import { queryRoots } from './queryKeys';
 
@@ -189,10 +189,7 @@ export function useBankAccountsPage(
                 signal,
                 'load bank accounts',
             );
-            return {
-                items: wire.items.map(toBankAccount),
-                totalCount: Number(wire.totalCount),
-            };
+            return toPage(wire, toBankAccount);
         },
     });
 }

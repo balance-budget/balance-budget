@@ -171,7 +171,7 @@ function toCandidate(wire: WireCandidate): TemplateCandidate {
         anchorDate: wire.anchorDate,
         expectedAmount: toNumber(wire.expectedAmount),
         monthlyEquivalent: toNumber(wire.monthlyEquivalent),
-        occurrenceCount: Number(wire.occurrenceCount),
+        occurrenceCount: toNumber(wire.occurrenceCount),
         currencyCode: wire.currencyCode,
         mandateId: wire.mandateId,
         sepaCreditorId: wire.sepaCreditorId,
@@ -246,7 +246,7 @@ function toAccountProjection(wire: WireAccountProjection): OutlookAccountProject
 function toProjection(wire: WireProjection): OutlookProjection {
     return {
         anchorMonth: wire.anchorMonth,
-        horizonMonths: Number(wire.horizonMonths),
+        horizonMonths: toNumber(wire.horizonMonths),
         accounts: wire.accounts.map(toAccountProjection),
     };
 }

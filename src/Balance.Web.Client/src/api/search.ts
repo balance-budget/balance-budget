@@ -15,6 +15,7 @@ import {
     type JournalEntryId,
 } from '../lib/domain';
 import { getJson, withQuery } from '../lib/http';
+import { toPage, type Page } from '../lib/paging';
 import { queryRoots } from './queryKeys';
 
 type WireSearchOutput = components['schemas']['SearchOutput'];
@@ -51,17 +52,12 @@ export type PageHit = {
     route: ToOptions['to'];
 };
 
-export type SearchSection<T> = {
-    items: T[];
-    totalCount: number;
-};
-
 export type SearchResult = {
-    accounts: SearchSection<AccountHit>;
-    counterparties: SearchSection<CounterpartyHit>;
-    bankAccounts: SearchSection<BankAccountHit>;
-    journalEntries: SearchSection<JournalEntryHit>;
-    pages: SearchSection<PageHit>;
+    accounts: Page<AccountHit>;
+    counterparties: Page<CounterpartyHit>;
+    bankAccounts: Page<BankAccountHit>;
+    journalEntries: Page<JournalEntryHit>;
+    pages: Page<PageHit>;
 };
 
 function toAccount(wire: WireSearchOutput['accounts']['items'][number]): AccountHit {
@@ -96,7 +92,7 @@ function toJournalEntry(
     return { id: asJournalEntryId(wire.id), date: wire.date, description: wire.description };
 }
 
-function toPage(wire: WireSearchOutput['pages']['items'][number]): PageHit {
+function toPageHit(wire: WireSearchOutput['pages']['items'][number]): PageHit {
     return { label: wire.label, route: asRoutePath(wire.route) };
 }
 
@@ -123,26 +119,11 @@ export function useSearch(q: string) {
                 'search',
             );
             return {
-                accounts: {
-                    items: wire.accounts.items.map(toAccount),
-                    totalCount: Number(wire.accounts.totalCount),
-                },
-                counterparties: {
-                    items: wire.counterparties.items.map(toCounterparty),
-                    totalCount: Number(wire.counterparties.totalCount),
-                },
-                bankAccounts: {
-                    items: wire.bankAccounts.items.map(toBankAccount),
-                    totalCount: Number(wire.bankAccounts.totalCount),
-                },
-                journalEntries: {
-                    items: wire.journalEntries.items.map(toJournalEntry),
-                    totalCount: Number(wire.journalEntries.totalCount),
-                },
-                pages: {
-                    items: wire.pages.items.map(toPage),
-                    totalCount: Number(wire.pages.totalCount),
-                },
+                accounts: toPage(wire.accounts, toAccount),
+                counterparties: toPage(wire.counterparties, toCounterparty),
+                bankAccounts: toPage(wire.bankAccounts, toBankAccount),
+                journalEntries: toPage(wire.journalEntries, toJournalEntry),
+                pages: toPage(wire.pages, toPageHit),
             };
         },
     });
