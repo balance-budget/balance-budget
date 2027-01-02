@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json.Serialization;
 using Balance.Configuration.Helpers;
 using Balance.Configuration.Options;
@@ -32,18 +31,7 @@ internal static class ServiceCollectionExtensions
             options.AddDocumentTransformer<TypedIdSchemaTransformer>();
         });
 
-        services.AddProblemDetails(options =>
-        {
-            options.CustomizeProblemDetails = context =>
-            {
-                context.ProblemDetails.Instance ??= Activity.Current?.Id
-                    ?? context.HttpContext.TraceIdentifier;
-                if (context.ProblemDetails.Status is { } status)
-                {
-                    context.ProblemDetails.Type ??= $"https://httpstatuses.com/{status}";
-                }
-            };
-        });
+        services.AddProblemDetails();
 
         services.ConfigureHttpJsonOptions(options =>
         {

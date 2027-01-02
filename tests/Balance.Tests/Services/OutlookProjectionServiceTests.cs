@@ -58,9 +58,8 @@ internal sealed class OutlookProjectionServiceTests : EndpointsTestsBase
         }
 
         var result = await fx.Outlook.GetProjectionAsync(fx.Currency, 3, null, cancellationToken);
-        await Assert.That(result.IsSuccess).IsTrue();
 
-        var checkingProjection = result.Value!.Accounts.Single(a => a.AccountId == checking);
+        var checkingProjection = result.Accounts.Single(a => a.AccountId == checking);
         await Assert.That(checkingProjection.Baseline.Count).IsEqualTo(3);
         // Full months carry the whole-month median — the groceries spend alone (the transfer is
         // excluded, or every month would read −1300 and the median with it).
@@ -116,9 +115,8 @@ internal sealed class OutlookProjectionServiceTests : EndpointsTestsBase
         );
 
         var result = await fx.Outlook.GetProjectionAsync(fx.Currency, 6, null, cancellationToken);
-        await Assert.That(result.IsSuccess).IsTrue();
 
-        var checkingProjection = result.Value!.Accounts.Single(a => a.AccountId == checking);
+        var checkingProjection = result.Accounts.Single(a => a.AccountId == checking);
         foreach (var month in checkingProjection.Baseline.Skip(1))
         {
             // Only the groceries expense drives the median; the income windfall is gone.
@@ -159,9 +157,8 @@ internal sealed class OutlookProjectionServiceTests : EndpointsTestsBase
         );
 
         var result = await fx.Outlook.GetProjectionAsync(fx.Currency, 6, null, cancellationToken);
-        await Assert.That(result.IsSuccess).IsTrue();
 
-        var checkingProjection = result.Value!.Accounts.Single(a => a.AccountId == checking);
+        var checkingProjection = result.Accounts.Single(a => a.AccountId == checking);
         foreach (var month in checkingProjection.Baseline.Skip(1))
         {
             // The median is unmoved by the lone €100 month — still the steady €3 groceries.
@@ -221,9 +218,8 @@ internal sealed class OutlookProjectionServiceTests : EndpointsTestsBase
         }
 
         var result = await fx.Outlook.GetProjectionAsync(fx.Currency, 3, null, cancellationToken);
-        await Assert.That(result.IsSuccess).IsTrue();
 
-        var checkingProjection = result.Value!.Accounts.Single(a => a.AccountId == checking);
+        var checkingProjection = result.Accounts.Single(a => a.AccountId == checking);
         // Assert on the whole months; the current month is partial and clock-dependent (ADR-0028).
         foreach (var month in checkingProjection.Baseline.Skip(1))
         {
@@ -433,7 +429,6 @@ internal sealed class OutlookProjectionServiceTests : EndpointsTestsBase
                 ),
                 cancellationToken
             );
-            await Assert.That(result.IsSuccess).IsTrue();
         }
     }
 }

@@ -21,7 +21,7 @@ internal sealed class DashboardService : IDashboardService
         _timeProvider = timeProvider;
     }
 
-    public async Task<Result<DashboardSummaryOutput>> GetSummaryAsync(
+    public async Task<DashboardSummaryOutput> GetSummaryAsync(
         CurrencyCode currencyCode,
         CancellationToken cancellationToken
     )
@@ -66,7 +66,7 @@ internal sealed class DashboardService : IDashboardService
         );
     }
 
-    public async Task<Result<AccountBalanceTrendOutput>> GetAccountBalanceTrendAsync(
+    public async Task<AccountBalanceTrendOutput> GetAccountBalanceTrendAsync(
         CurrencyCode currencyCode,
         TrendRange range,
         CancellationToken cancellationToken
@@ -181,7 +181,7 @@ internal sealed class DashboardService : IDashboardService
         return new AccountBalanceTrendOutput(series, periodStart, today, range, currencyCode);
     }
 
-    public async Task<Result<NetWorthTrendOutput>> GetNetWorthTrendAsync(
+    public async Task<NetWorthTrendOutput> GetNetWorthTrendAsync(
         CurrencyCode currencyCode,
         NetWorthRange range,
         CancellationToken cancellationToken
@@ -279,7 +279,7 @@ internal sealed class DashboardService : IDashboardService
         return new NetWorthTrendOutput(points, range, currencyCode);
     }
 
-    public async Task<Result<SpendingByCategoryOutput>> GetSpendingByCategoryAsync(
+    public async Task<SpendingByCategoryOutput> GetSpendingByCategoryAsync(
         CurrencyCode currencyCode,
         int topN,
         CancellationToken cancellationToken

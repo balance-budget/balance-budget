@@ -27,7 +27,7 @@ internal sealed class OutlookProjectionService : IOutlookService
         _timeProvider = timeProvider;
     }
 
-    public async Task<Result<OutlookProjectionOutput>> GetProjectionAsync(
+    public async Task<OutlookProjectionOutput> GetProjectionAsync(
         CurrencyCode currencyCode,
         int horizonMonths,
         OutlookScenarioInput? scenario,
