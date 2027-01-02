@@ -29,7 +29,7 @@ import { cx } from '../lib/cx';
 import { type AccountId, type JournalEntryTemplateId } from '../lib/domain';
 import { formatCalendarDate } from '../i18n/format';
 import { DEFAULT_CURRENCY, formatMoney } from '../lib/money';
-import { JournalEntryTemplateForm } from './JournalEntryTemplateForm';
+import { JournalEntryTemplateFormModal } from './JournalEntryTemplateForm';
 import { OutlookProjectionChart } from '../components/OutlookProjectionChart';
 import { selectedKey } from '../components/ui/selection';
 import { CADENCE_LABELS } from '../i18n/labels';
@@ -118,7 +118,7 @@ export function Outlook() {
             </section>
 
             {creating && (
-                <JournalEntryTemplateForm
+                <JournalEntryTemplateFormModal
                     defaultAccountId={selectedAccount?.accountId}
                     onClose={() => {
                         setCreating(false);
@@ -126,7 +126,7 @@ export function Outlook() {
                 />
             )}
             {editing && (
-                <JournalEntryTemplateForm
+                <JournalEntryTemplateFormModal
                     template={editing}
                     onClose={() => {
                         setEditing(null);
@@ -134,7 +134,7 @@ export function Outlook() {
                 />
             )}
             {accepting && (
-                <JournalEntryTemplateForm
+                <JournalEntryTemplateFormModal
                     candidate={accepting}
                     onClose={() => {
                         setAccepting(null);

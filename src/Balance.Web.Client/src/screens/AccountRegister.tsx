@@ -40,7 +40,7 @@ import { handleActionError } from '../lib/formErrors';
 import { formatMoney } from '../lib/money';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { AccountFormModal } from './AccountForm';
-import { LinkedBankAccountsSection } from './LinkedBankAccounts';
+import { LinkedBankAccounts } from './LinkedBankAccounts';
 import { EntityActions } from '../components/EntityActions';
 import { ButtonLink } from '../components/ui/Button';
 import { Button } from '../components/ui/Button';
@@ -167,7 +167,7 @@ export function AccountRegister({
 
             <Panel>
                 <SectionHead title={<Trans>Linked bank account</Trans>} />
-                <LinkedBankAccountsSection owner={{ kind: 'account', id: account.id }} />
+                <LinkedBankAccounts owner={{ kind: 'account', id: account.id }} />
             </Panel>
 
             <Panel>

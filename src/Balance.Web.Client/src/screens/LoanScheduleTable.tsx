@@ -7,7 +7,7 @@ import { formatScheduleMonth } from '../lib/dates';
 import { formatMoney } from '../lib/money';
 import { buildScheduleYears, type ScheduleYear } from './loanDetail.state';
 
-export function ScheduleTable({ projection }: { projection: LoanProjection }) {
+export function LoanScheduleTable({ projection }: { projection: LoanProjection }) {
     const years = useMemo(() => buildScheduleYears(projection), [projection]);
     const currentYear = Number(projection.anchorMonth.slice(0, 4));
     const [expanded, setExpanded] = useState<ReadonlySet<number>>(() => new Set([currentYear]));

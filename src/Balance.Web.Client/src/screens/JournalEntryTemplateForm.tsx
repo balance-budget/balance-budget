@@ -48,7 +48,7 @@ function fromRawAmount(
     return { direction: balanceDelta >= 0 ? 'in' : 'out', magnitude: Math.abs(balanceDelta) };
 }
 
-export function JournalEntryTemplateForm({
+export function JournalEntryTemplateFormModal({
     template,
     candidate,
     defaultAccountId,

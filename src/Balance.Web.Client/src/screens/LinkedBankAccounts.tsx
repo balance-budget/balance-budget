@@ -23,7 +23,7 @@ type Owner = { kind: 'account'; id: AccountId } | { kind: 'counterparty'; id: Co
  * with a button to create a new one pre-filled with this owner. Reassignment
  * happens via the standalone /settings/bank-accounts CRUD form.
  */
-export function LinkedBankAccountsSection({ owner }: { owner: Owner }) {
+export function LinkedBankAccounts({ owner }: { owner: Owner }) {
     const { t } = useLingui();
     const query = useBankAccounts();
     const [creating, setCreating] = useState(false);

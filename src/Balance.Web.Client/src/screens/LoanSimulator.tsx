@@ -17,7 +17,7 @@ function formatEndDate(date: string | null): string {
     return date ? formatTableDate(date) : '—';
 }
 
-export function Simulator({
+export function LoanSimulator({
     loan,
     simulator,
     onChange,
