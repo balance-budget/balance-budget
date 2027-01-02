@@ -394,7 +394,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
 }
 
 const SIDEBAR_CLASS =
-    'w-64 shrink-0 h-dvh flex flex-col gap-5 px-4 py-6 border-border-soft bg-surface-1 backdrop-blur-xl';
+    'w-72 shrink-0 h-dvh flex flex-col gap-5 px-4 py-6 border-border-soft bg-surface-1 backdrop-blur-xl';
 
 function SidebarContent() {
     return (
