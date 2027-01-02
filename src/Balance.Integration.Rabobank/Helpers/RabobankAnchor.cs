@@ -1,4 +1,4 @@
-using Balance.Data.Helpers;
+using Balance.Integration.Importing;
 
 namespace Balance.Integration.Rabobank.Helpers;
 
@@ -6,9 +6,6 @@ namespace Balance.Integration.Rabobank.Helpers;
 // Anchors use the canonical identifier form BankAccounts are stored in.
 internal static class RabobankAnchor
 {
-    public static string Normalize(string? value) =>
-        BankAccountIdentifiers.Normalize(value) ?? string.Empty;
-
     // Rabobank reveals only the last four digits of a card; they are padded to a 16-character mask
     // so the CardIdentifier reads like a masked card number.
     public static string CardIdentifier(string lastFour) =>
@@ -17,7 +14,7 @@ internal static class RabobankAnchor
     public static string? FromAccountFilename(string fileName)
     {
         var match = RabobankPatterns.AccountStatementFilename().Match(fileName);
-        return match.Success ? Normalize(match.Groups["iban"].Value) : null;
+        return match.Success ? StatementValues.Identifier(match.Groups["iban"].Value) : null;
     }
 
     public static string? FromCreditCardFilename(string fileName)

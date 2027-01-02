@@ -1,6 +1,7 @@
 using Balance.Data.Entities;
 using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
+using Balance.Integration.Importing;
 using Balance.Integration.Rabobank.Contracts;
 using Balance.Integration.Rabobank.Helpers;
 using Balance.Integration.Rabobank.Models;
@@ -43,23 +44,8 @@ internal sealed class RabobankCreditCardTransactionExtractor : IBankTransactionE
         ArgumentNullException.ThrowIfNull(bankAccount);
         ArgumentNullException.ThrowIfNull(stream);
 
-        if (bankAccount.AccountId is null)
-        {
-            return new InvariantError(
-                ErrorCodes.ImportBankAccountNotOwned,
-                "BankTransactions can only be imported onto one of your own BankAccounts "
-                    + "(BankAccount.AccountId must be set)."
-            );
-        }
-
-        if (bankAccount.CurrencyCode != Eur)
-        {
-            return new InvariantError(
-                ErrorCodes.ImportCurrencyMismatch,
-                "Rabobank credit-card statements are imported in EUR; this BankAccount uses "
-                    + $"{bankAccount.CurrencyCode?.Value ?? "(none)"}."
-            );
-        }
+        if (StatementGuards.RefuseAccount(bankAccount, Eur, "Rabobank credit-card") is { } refused)
+            return refused;
 
         IReadOnlyList<CreditCardStatementRow>? rows;
         try
@@ -68,11 +54,14 @@ internal sealed class RabobankCreditCardTransactionExtractor : IBankTransactionE
         }
         catch (Exception ex) when (ex is CsvFormatException or KeyNotFoundException)
         {
-            return FormatInvalid(ex.Message);
+            return StatementGuards.FormatInvalid("Rabobank credit-card", ex.Message);
         }
 
         if (rows is null)
-            return FormatInvalid("the file does not carry a Rabobank credit-card header.");
+            return StatementGuards.FormatInvalid(
+                "Rabobank credit-card",
+                "the file does not carry a Rabobank credit-card header."
+            );
 
         if (rows.Count == 0)
             return Array.Empty<BankTransaction>();
@@ -94,7 +83,10 @@ internal sealed class RabobankCreditCardTransactionExtractor : IBankTransactionE
             }
             catch (FormatException ex)
             {
-                return FormatInvalid($"row dated {row.Date:yyyy-MM-dd}: {ex.Message}");
+                return StatementGuards.FormatInvalid(
+                    "Rabobank credit-card",
+                    $"row dated {row.Date:yyyy-MM-dd}: {ex.Message}"
+                );
             }
         }
         return bankTransactions;
@@ -145,8 +137,8 @@ internal sealed class RabobankCreditCardTransactionExtractor : IBankTransactionE
         IReadOnlyList<CreditCardStatementRow> rows
     )
     {
-        var expected = RabobankAnchor.Normalize(bankAccount.CardIdentifier);
-        var funding = RabobankAnchor.Normalize(rows[0].FundingIban);
+        var expected = StatementValues.Identifier(bankAccount.CardIdentifier);
+        var funding = StatementValues.Identifier(rows[0].FundingIban);
 
         foreach (var row in rows)
         {
@@ -165,7 +157,7 @@ internal sealed class RabobankCreditCardTransactionExtractor : IBankTransactionE
                     );
             }
 
-            if (RabobankAnchor.Normalize(row.FundingIban) != funding)
+            if (StatementValues.Identifier(row.FundingIban) != funding)
             {
                 return new InvariantError(
                     ErrorCodes.ImportAccountColumnDivergence,
@@ -191,15 +183,15 @@ internal sealed class RabobankCreditCardTransactionExtractor : IBankTransactionE
     // names.
     private static Result<string?> ResolveFundingAccount(BankAccount bankAccount, string stated)
     {
-        var configured = NullIfBlank(bankAccount.FundingBankAccount?.Iban);
-        var statedIban = NullIfBlank(stated);
+        var configured = StatementValues.NullIfBlank(bankAccount.FundingBankAccount?.Iban);
+        var statedIban = StatementValues.NullIfBlank(stated);
 
         if (configured is null)
             return statedIban;
 
         if (
             statedIban is not null
-            && RabobankAnchor.Normalize(statedIban) != RabobankAnchor.Normalize(configured)
+            && StatementValues.Identifier(statedIban) != StatementValues.Identifier(configured)
         )
         {
             return new InvariantError(
@@ -228,7 +220,7 @@ internal sealed class RabobankCreditCardTransactionExtractor : IBankTransactionE
         // name the merchant as the counterparty instead.
         string? counterpartyName = null;
         if (!isFundingTransfer)
-            counterpartyName = merchant?.Name ?? NullIfBlank(description);
+            counterpartyName = merchant?.Name ?? StatementValues.NullIfBlank(description);
 
         var foreignAmount = RabobankCsv.ParseOptionalAmount(row.ForeignAmount);
 
@@ -237,14 +229,19 @@ internal sealed class RabobankCreditCardTransactionExtractor : IBankTransactionE
             Id = new BankTransactionId(Guid.CreateVersion7()),
             BankAccountId = bankAccountId,
             BookingDate = row.Date,
-            Money = new Money(RabobankCsv.ToMinorUnits(RabobankCsv.ParseAmount(row.Amount)), Eur),
+            Money = new Money(
+                StatementValues.ToMinorUnits(RabobankCsv.ParseAmount(row.Amount)),
+                Eur
+            ),
             Description = description,
             CounterpartyName = counterpartyName,
             CounterpartyAccountNumber = isFundingTransfer ? fundingIban : null,
             RawSource = RowHasher.Normalize(row.RawRecord),
             RowHash = RowHasher.Hash(row.RawRecord),
-            ForeignAmount = RabobankCsv.ToMinorUnits(foreignAmount),
-            ForeignCurrencyCode = foreignAmount is null ? null : NullIfBlank(row.ForeignCurrency),
+            ForeignAmount = StatementValues.ToMinorUnits(foreignAmount),
+            ForeignCurrencyCode = foreignAmount is null
+                ? null
+                : StatementValues.NullIfBlank(row.ForeignCurrency),
             ExchangeRate = RabobankCsv.ParseOptionalAmount(row.ExchangeRate),
             ImporterKey = Key,
             Metadata = new MetadataBuilder()
@@ -304,20 +301,11 @@ internal sealed class RabobankCreditCardTransactionExtractor : IBankTransactionE
 
         return new Merchant(
             name,
-            NullIfBlank(text[MerchantWidth..CountryStart]),
+            StatementValues.NullIfBlank(text[MerchantWidth..CountryStart]),
             country.ToString(),
-            NullIfBlank(text[FixedWidth..])
+            StatementValues.NullIfBlank(text[FixedWidth..])
         );
     }
-
-    private static InvariantError FormatInvalid(string detail) =>
-        new(
-            ErrorCodes.ImportFormatInvalid,
-            $"Failed to parse Rabobank credit-card statement CSV: {detail}"
-        );
-
-    private static string? NullIfBlank(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private sealed record Merchant(string Name, string? City, string Country, string? Wallet);
 }

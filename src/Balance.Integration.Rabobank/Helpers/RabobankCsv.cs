@@ -66,11 +66,4 @@ internal static class RabobankCsv
 
     public static decimal? ParseOptionalAmount(string value) =>
         string.IsNullOrWhiteSpace(value) ? null : ParseAmount(value);
-
-    // Statement amounts are in the account currency's major units; the extractors only accept EUR
-    // accounts, and foreign amounts assume scale 2, the same assumption the ING extractors make.
-    public static long ToMinorUnits(decimal amount) => (long)decimal.Round(amount * 100m);
-
-    public static long? ToMinorUnits(decimal? amount) =>
-        amount is null ? null : ToMinorUnits(amount.Value);
 }

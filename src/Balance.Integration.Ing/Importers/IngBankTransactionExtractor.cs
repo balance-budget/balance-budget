@@ -5,6 +5,7 @@ using Balance.Data.Entities;
 using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
 using Balance.Data.Helpers;
+using Balance.Integration.Importing;
 using Balance.Integration.Ing.Contracts;
 using Balance.Integration.Ing.Helpers;
 using Balance.Integration.Ing.Models.BankAccount;
@@ -46,23 +47,8 @@ internal sealed class IngBankTransactionExtractor : IBankTransactionExtractor
         ArgumentNullException.ThrowIfNull(bankAccount);
         ArgumentNullException.ThrowIfNull(stream);
 
-        if (bankAccount.AccountId is null)
-        {
-            return new InvariantError(
-                ErrorCodes.ImportBankAccountNotOwned,
-                "BankTransactions can only be imported onto one of your own BankAccounts "
-                    + "(BankAccount.AccountId must be set)."
-            );
-        }
-
-        if (bankAccount.CurrencyCode != Eur)
-        {
-            return new InvariantError(
-                ErrorCodes.ImportCurrencyMismatch,
-                $"ING current-account statements are in EUR; this BankAccount uses "
-                    + $"{bankAccount.CurrencyCode?.Value ?? "(none)"}."
-            );
-        }
+        if (StatementGuards.RefuseAccount(bankAccount, Eur, "ING current-account") is { } refused)
+            return refused;
 
         IReadOnlyList<CurrentAccountStatementRow> rows;
         try
@@ -72,26 +58,16 @@ internal sealed class IngBankTransactionExtractor : IBankTransactionExtractor
                 cancellationToken
             );
         }
-        catch (CsvFormatException ex)
+        catch (Exception ex) when (ex is CsvFormatException or KeyNotFoundException)
         {
-            return new InvariantError(
-                ErrorCodes.ImportFormatInvalid,
-                $"Failed to parse ING statement CSV: {ex.Message}"
-            );
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return new InvariantError(
-                ErrorCodes.ImportFormatInvalid,
-                $"Failed to parse ING statement CSV: {ex.Message}"
-            );
+            return StatementGuards.FormatInvalid("ING current-account", ex.Message);
         }
 
         if (rows.Count == 0)
             return Array.Empty<BankTransaction>();
 
-        var ownIdentifiers = OwnIdentifiers(bankAccount);
-        var firstAccount = Normalize(rows[0].Account);
+        var ownIdentifiers = StatementValues.OwnIdentifiers(bankAccount);
+        var firstAccount = StatementValues.Identifier(rows[0].Account);
 
         if (!ownIdentifiers.Contains(firstAccount))
         {
@@ -104,7 +80,7 @@ internal sealed class IngBankTransactionExtractor : IBankTransactionExtractor
 
         foreach (var row in rows)
         {
-            if (Normalize(row.Account) != firstAccount)
+            if (StatementValues.Identifier(row.Account) != firstAccount)
             {
                 return new InvariantError(
                     ErrorCodes.ImportAccountColumnDivergence,
@@ -154,11 +130,7 @@ internal sealed class IngBankTransactionExtractor : IBankTransactionExtractor
                 cancellationToken
             );
         }
-        catch (CsvFormatException)
-        {
-            return null;
-        }
-        catch (KeyNotFoundException)
+        catch (Exception ex) when (ex is CsvFormatException or KeyNotFoundException)
         {
             return null;
         }
@@ -169,7 +141,11 @@ internal sealed class IngBankTransactionExtractor : IBankTransactionExtractor
 
         return rows.Count == 0
             ? null
-            : new ImportIdentity(ImporterKey, SupportedType, Normalize(rows[0].Account));
+            : new ImportIdentity(
+                ImporterKey,
+                SupportedType,
+                StatementValues.Identifier(rows[0].Account)
+            );
     }
 
     private Result<BankTransaction> ToBankTransaction(
@@ -190,12 +166,14 @@ internal sealed class IngBankTransactionExtractor : IBankTransactionExtractor
             );
         }
 
-        var counterpartyName = NullIfBlank(row.Description);
+        var counterpartyName = StatementValues.NullIfBlank(row.Description);
         var counterpartyAccountNumber = ResolveCounterpartyAccountNumber(row, note);
-        var signedCents = ToSignedCents(row.Amount, row.DebitCredit);
+        var signedCents = row.DebitCredit.ToSignedMinorUnits(row.Amount);
 
-        var foreignAmountMinor = ToMinorUnits(note.ForeignCurrencyAmount?.Amount);
-        var foreignCurrencyCode = NullIfBlank(note.ForeignCurrencyAmount?.CurrencyCode);
+        var foreignAmountMinor = StatementValues.ToMinorUnits(note.ForeignCurrencyAmount?.Amount);
+        var foreignCurrencyCode = StatementValues.NullIfBlank(
+            note.ForeignCurrencyAmount?.CurrencyCode
+        );
         var exchangeRate =
             note.ForeignCurrencyRate == 0m ? (decimal?)null : note.ForeignCurrencyRate;
 
@@ -211,9 +189,9 @@ internal sealed class IngBankTransactionExtractor : IBankTransactionExtractor
             RawSource = RowHasher.Normalize(row.RawRecord),
             RowHash = RowHasher.Hash(row.RawRecord),
             ValueDate = note.ValueDate,
-            Reference = NullIfBlank(note.Reference),
-            MandateId = NullIfBlank(note.MandateId),
-            SepaCreditorId = NullIfBlank(note.Creditor?.Id),
+            Reference = StatementValues.NullIfBlank(note.Reference),
+            MandateId = StatementValues.NullIfBlank(note.MandateId),
+            SepaCreditorId = StatementValues.NullIfBlank(note.Creditor?.Id),
             ForeignAmount = foreignAmountMinor,
             ForeignCurrencyCode = foreignCurrencyCode,
             ExchangeRate = exchangeRate,
@@ -225,41 +203,44 @@ internal sealed class IngBankTransactionExtractor : IBankTransactionExtractor
     // Anything the extractor parses that is *not* promoted to a BankTransaction column lives
     // here (ADR 0009). Keys are global namespace; bank-prefixed only for genuinely
     // bank-specific extras. Nested values flatten with dotted keys.
-    private static List<BankTransactionMetadataValue> BuildMetadata(
+    private static ICollection<BankTransactionMetadataValue> BuildMetadata(
         CurrentAccountStatementRow row,
         IngNote note
     )
     {
-        var entries = new List<BankTransactionMetadataValue>();
+        var metadata = new MetadataBuilder();
 
         // ING-specific fields
-        AddString(entries, "Transaction Code", row.Code.ToCode());
-        AddString(entries, "Transaction Type", row.TransactionType);
-        AddString(entries, "Tags", row.Tag);
+        metadata.AddString("Transaction Code", row.Code.ToCode());
+        metadata.AddString("Transaction Type", row.TransactionType);
+        metadata.AddString("Tags", row.Tag);
 
         // Notes
-        AddString(entries, "Transaction", note.Transaction);
-        AddString(entries, "Term", note.Term);
+        metadata.AddString("Transaction", note.Transaction);
+        metadata.AddString("Term", note.Term);
 
         if (
             note.ForeignCurrencyMarkUp is { } markUp
-            && ToMinorUnits(note.ForeignCurrencyRate) is { } rate
-            && ToMinorUnits(markUp.Amount) is { } markUpAmount
+            && StatementValues.ToMinorUnits(note.ForeignCurrencyRate) is { } rate
+            && StatementValues.ToMinorUnits(markUp.Amount) is { } markUpAmount
         )
         {
-            AddInteger(entries, "Foreign Currency Rate", rate);
-            AddInteger(entries, "Foreign Currency Mark Up Amount", markUpAmount);
-            AddString(entries, "Foreign Currency Mark Up Code", markUp.CurrencyCode);
+            metadata.AddInteger("Foreign Currency Rate", rate);
+            metadata.AddInteger("Foreign Currency Mark Up Amount", markUpAmount);
+            metadata.AddString("Foreign Currency Mark Up Code", markUp.CurrencyCode);
         }
 
-        if (note.ForeignCurrencyFee is { } fee && ToMinorUnits(fee.Amount) is { } feeAmount)
+        if (
+            note.ForeignCurrencyFee is { } fee
+            && StatementValues.ToMinorUnits(fee.Amount) is { } feeAmount
+        )
         {
-            AddInteger(entries, "Foreign Currency Fee Amount", feeAmount);
-            AddString(entries, "Foreign Currency Fee Code", fee.CurrencyCode);
+            metadata.AddInteger("Foreign Currency Fee Amount", feeAmount);
+            metadata.AddString("Foreign Currency Fee Code", fee.CurrencyCode);
         }
 
-        AddString(entries, "SEPA Description", note.Creditor?.Description);
-        AddString(entries, "SEPA Other Party", note.OtherParty);
+        metadata.AddString("SEPA Description", note.Creditor?.Description);
+        metadata.AddString("SEPA Other Party", note.OtherParty);
 
         // A row is either a card payment (carries a CardSequence) or a transfer (carries a
         // DateTime), never both — so exactly one "Date" metadata entry is written. Writing both
@@ -268,9 +249,8 @@ internal sealed class IngBankTransactionExtractor : IBankTransactionExtractor
         if (note.CardSequence is { } cardSequence)
         {
             // Card payment: use the card sequence for the exact date / time.
-            AddString(entries, "Card Sequence Number", cardSequence.SequenceNumber);
-            AddString(
-                entries,
+            metadata.AddString("Card Sequence Number", cardSequence.SequenceNumber);
+            metadata.AddString(
                 "Date",
                 cardSequence.DateTime.ToString("o", CultureInfo.InvariantCulture)
             );
@@ -278,57 +258,12 @@ internal sealed class IngBankTransactionExtractor : IBankTransactionExtractor
         else
         {
             // Transfer: use the date / time field.
-            AddString(entries, "Date", note.DateTime?.ToString("o", CultureInfo.InvariantCulture));
+            metadata.AddString("Date", note.DateTime?.ToString("o", CultureInfo.InvariantCulture));
         }
 
-        AddString(entries, "Other Notes", note.Other);
+        metadata.AddString("Other Notes", note.Other);
 
-        return entries;
-    }
-
-    private static void AddString(
-        List<BankTransactionMetadataValue> entries,
-        string keyName,
-        string? value
-    )
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            return;
-        entries.Add(
-            new BankTransactionMetadataValue
-            {
-                Key = new BankTransactionMetadataKey { Name = keyName },
-                StringValue = value,
-            }
-        );
-    }
-
-    private static void AddInteger(
-        List<BankTransactionMetadataValue> entries,
-        string keyName,
-        long value
-    ) =>
-        entries.Add(
-            new BankTransactionMetadataValue
-            {
-                Key = new BankTransactionMetadataKey { Name = keyName },
-                IntegerValue = value,
-            }
-        );
-
-    private static long? ToMinorUnits(decimal? amount)
-    {
-        if (amount is null)
-            return null;
-
-        // ING foreign amounts in 'Notifications' are quoted in the foreign currency's
-        // major units. The promoted column carries minor units (paired with the
-        // foreign currency code). We don't know the foreign currency's
-        // MinorUnitScale here — Currency reference data lives in Balance.Data and
-        // the extractor sits below that. The fixed-set columns assume scale 2 for
-        // all practical SEPA-region currencies (USD/GBP/CHF/PLN/SEK/NOK etc.);
-        // this matches what every other ING note value is parsed under.
-        return (long)decimal.Round(amount.Value * 100m);
+        return metadata.Build();
     }
 
     private static string? ResolveCounterpartyAccountNumber(
@@ -357,25 +292,6 @@ internal sealed class IngBankTransactionExtractor : IBankTransactionExtractor
         return null;
     }
 
-    private static long ToSignedCents(decimal amount, DebitCredit debitCredit)
-    {
-        var cents = (long)decimal.Round(amount * 100m);
-        return debitCredit is DebitCredit.Debit ? -cents : cents;
-    }
-
-    private static HashSet<string> OwnIdentifiers(BankAccount bankAccount)
-    {
-        var identifiers = new HashSet<string>(StringComparer.Ordinal);
-        if (!string.IsNullOrWhiteSpace(bankAccount.Iban))
-            identifiers.Add(Normalize(bankAccount.Iban));
-        if (!string.IsNullOrWhiteSpace(bankAccount.AccountNumber))
-            identifiers.Add(Normalize(bankAccount.AccountNumber));
-        return identifiers;
-    }
-
-    private static string Normalize(string? value) =>
-        BankAccountIdentifiers.Normalize(value) ?? string.Empty;
-
     private static string? FirstNonBlank(string? a, string? b)
     {
         if (!string.IsNullOrWhiteSpace(a))
@@ -384,7 +300,4 @@ internal sealed class IngBankTransactionExtractor : IBankTransactionExtractor
             return b;
         return null;
     }
-
-    private static string? NullIfBlank(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value;
 }

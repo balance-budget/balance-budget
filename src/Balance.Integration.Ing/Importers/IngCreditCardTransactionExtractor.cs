@@ -3,6 +3,7 @@ using Balance.Data.Entities;
 using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
 using Balance.Data.Helpers;
+using Balance.Integration.Importing;
 using Balance.Integration.Ing.Contracts;
 using Balance.Integration.Ing.Helpers;
 using Balance.Integration.Ing.Models.CreditCard;
@@ -37,23 +38,8 @@ internal sealed class IngCreditCardTransactionExtractor : IBankTransactionExtrac
         ArgumentNullException.ThrowIfNull(bankAccount);
         ArgumentNullException.ThrowIfNull(stream);
 
-        if (bankAccount.AccountId is null)
-        {
-            return new InvariantError(
-                ErrorCodes.ImportBankAccountNotOwned,
-                "BankTransactions can only be imported onto one of your own BankAccounts "
-                    + "(BankAccount.AccountId must be set)."
-            );
-        }
-
-        if (bankAccount.CurrencyCode != Eur)
-        {
-            return new InvariantError(
-                ErrorCodes.ImportCurrencyMismatch,
-                $"ING credit-card statements are in EUR; this BankAccount uses "
-                    + $"{bankAccount.CurrencyCode?.Value ?? "(none)"}."
-            );
-        }
+        if (StatementGuards.RefuseAccount(bankAccount, Eur, "ING credit-card") is { } refused)
+            return refused;
 
         var source = new IngCreditCardStatementSource(stream);
 
@@ -81,26 +67,10 @@ internal sealed class IngCreditCardTransactionExtractor : IBankTransactionExtrac
         {
             statement = await layout.ParseStatementAsync(source, cancellationToken);
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex)
+            when (ex is InvalidOperationException or CsvFormatException or KeyNotFoundException)
         {
-            return new InvariantError(
-                ErrorCodes.ImportFormatInvalid,
-                $"Failed to parse ING credit-card statement: {ex.Message}"
-            );
-        }
-        catch (CsvFormatException ex)
-        {
-            return new InvariantError(
-                ErrorCodes.ImportFormatInvalid,
-                $"Failed to parse ING credit-card statement CSV: {ex.Message}"
-            );
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return new InvariantError(
-                ErrorCodes.ImportFormatInvalid,
-                $"Failed to parse ING credit-card statement CSV: {ex.Message}"
-            );
+            return StatementGuards.FormatInvalid("ING credit-card", ex.Message);
         }
 
         if (statement.Rows.Count == 0)
@@ -159,15 +129,8 @@ internal sealed class IngCreditCardTransactionExtractor : IBankTransactionExtrac
         {
             statement = await layout.ParseStatementAsync(source, cancellationToken);
         }
-        catch (InvalidOperationException)
-        {
-            return null;
-        }
-        catch (CsvFormatException)
-        {
-            return null;
-        }
-        catch (KeyNotFoundException)
+        catch (Exception ex)
+            when (ex is InvalidOperationException or CsvFormatException or KeyNotFoundException)
         {
             return null;
         }
@@ -184,7 +147,7 @@ internal sealed class IngCreditCardTransactionExtractor : IBankTransactionExtrac
         // AccountNumber records it. The filename stays a fallback, never an authority: preferring
         // it would strand cards that have no AccountNumber set.
         var anchor = statement
-            .Rows.Select(row => Normalize(row.CardNumber))
+            .Rows.Select(row => StatementValues.Identifier(row.CardNumber))
             .FirstOrDefault(c => c.Length > 0)
             ?? IngAnchor.FromCreditCardFilename(file.FileName);
 
@@ -196,12 +159,12 @@ internal sealed class IngCreditCardTransactionExtractor : IBankTransactionExtrac
     // ADR 0034 makes a content anchor contradicting the chosen account a hard error.
     private static Result EnsureCardMatches(BankAccount bankAccount, CreditCardStatement statement)
     {
-        var expected = Normalize(bankAccount.CardIdentifier);
+        var expected = StatementValues.Identifier(bankAccount.CardIdentifier);
         string? seen = null;
 
         foreach (var row in statement.Rows)
         {
-            var cardNumber = Normalize(row.CardNumber);
+            var cardNumber = StatementValues.Identifier(row.CardNumber);
             if (cardNumber.Length == 0)
                 continue;
 
@@ -238,13 +201,16 @@ internal sealed class IngCreditCardTransactionExtractor : IBankTransactionExtrac
         CreditCardStatement statement
     )
     {
-        var configured = NullIfBlank(bankAccount.FundingBankAccount?.Iban);
-        var stated = NullIfBlank(statement.LinkedAccount);
+        var configured = StatementValues.NullIfBlank(bankAccount.FundingBankAccount?.Iban);
+        var stated = StatementValues.NullIfBlank(statement.LinkedAccount);
 
         if (configured is null)
             return stated;
 
-        if (stated is not null && Normalize(stated) != Normalize(configured))
+        if (
+            stated is not null
+            && StatementValues.Identifier(stated) != StatementValues.Identifier(configured)
+        )
         {
             return new InvariantError(
                 ErrorCodes.ImportIbanMismatch,
@@ -263,8 +229,8 @@ internal sealed class IngCreditCardTransactionExtractor : IBankTransactionExtrac
     )
     {
         var description = row.Description;
-        var counterpartyName = NullIfBlank(row.Description);
-        var signedCents = ToMinorUnits(row.Amount) ?? 0;
+        var counterpartyName = StatementValues.NullIfBlank(row.Description);
+        var signedCents = StatementValues.ToMinorUnits(row.Amount);
 
         // Only rows that move money between the card and its Funding account get the funding IBAN;
         // merchant rows have the merchant as the counterparty and no counterparty IBAN of their
@@ -276,15 +242,19 @@ internal sealed class IngCreditCardTransactionExtractor : IBankTransactionExtrac
         // statements print a card number on every row and only the transaction type distinguishes
         // them.
         var isFundingTransfer =
-            Normalize(row.CardNumber).Length == 0
+            StatementValues.Identifier(row.CardNumber).Length == 0
             || row.TransactionType
                 is CreditCardTransactionType.DirectDebit
                     or CreditCardTransactionType.Repayment
                     or CreditCardTransactionType.Correction;
-        var counterpartyAccountNumber = isFundingTransfer ? NullIfBlank(fundingAccountIban) : null;
+        var counterpartyAccountNumber = isFundingTransfer
+            ? StatementValues.NullIfBlank(fundingAccountIban)
+            : null;
 
-        var foreignAmountMinor = ToMinorUnits(row.ForeignCurrencyAmount?.Amount);
-        var foreignCurrencyCode = NullIfBlank(row.ForeignCurrencyAmount?.CurrencyCode);
+        var foreignAmountMinor = StatementValues.ToMinorUnits(row.ForeignCurrencyAmount?.Amount);
+        var foreignCurrencyCode = StatementValues.NullIfBlank(
+            row.ForeignCurrencyAmount?.CurrencyCode
+        );
         var exchangeRate = row.ForeignCurrencyRate;
 
         return new BankTransaction
@@ -309,67 +279,30 @@ internal sealed class IngCreditCardTransactionExtractor : IBankTransactionExtrac
     // Anything the extractor parses that is *not* promoted to a BankTransaction column lives
     // here (ADR 0009). Keys are global namespace; bank-prefixed only for genuinely
     // bank-specific extras. Nested values flatten with dotted keys.
-    private static List<BankTransactionMetadataValue> BuildMetadata(CreditCardStatementRow row)
+    private static ICollection<BankTransactionMetadataValue> BuildMetadata(
+        CreditCardStatementRow row
+    )
     {
-        var entries = new List<BankTransactionMetadataValue>();
+        var metadata = new MetadataBuilder();
 
         // ING-specific fields
-        AddString(entries, "Transaction Type", row.TransactionType.ToString());
+        metadata.AddString("Transaction Type", row.TransactionType.ToString());
 
-        if (ToMinorUnits(row.ForeignCurrencyRate) is { } rate)
-            AddInteger(entries, "Foreign Currency Rate", rate);
+        if (StatementValues.ToMinorUnits(row.ForeignCurrencyRate) is { } rate)
+            metadata.AddInteger("Foreign Currency Rate", rate);
 
         if (
             row.ForeignCurrencyMarkUp is { } markUp
-            && ToMinorUnits(markUp.Amount) is { } markUpAmount
+            && StatementValues.ToMinorUnits(markUp.Amount) is { } markUpAmount
         )
         {
-            AddInteger(entries, "Foreign Currency Mark Up Amount", markUpAmount);
-            AddString(entries, "Foreign Currency Mark Up Code", markUp.CurrencyCode);
+            metadata.AddInteger("Foreign Currency Mark Up Amount", markUpAmount);
+            metadata.AddString("Foreign Currency Mark Up Code", markUp.CurrencyCode);
         }
 
         // For transfers, use the date / time field
-        AddString(entries, "Date", row.TransactionDate.ToString("o", CultureInfo.InvariantCulture));
+        metadata.AddString("Date", row.TransactionDate.ToString("o", CultureInfo.InvariantCulture));
 
-        return entries;
+        return metadata.Build();
     }
-
-    private static void AddString(
-        List<BankTransactionMetadataValue> entries,
-        string keyName,
-        string? value
-    )
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            return;
-        entries.Add(
-            new BankTransactionMetadataValue
-            {
-                Key = new BankTransactionMetadataKey { Name = keyName },
-                StringValue = value,
-            }
-        );
-    }
-
-    private static void AddInteger(
-        List<BankTransactionMetadataValue> entries,
-        string keyName,
-        long value
-    ) =>
-        entries.Add(
-            new BankTransactionMetadataValue
-            {
-                Key = new BankTransactionMetadataKey { Name = keyName },
-                IntegerValue = value,
-            }
-        );
-
-    private static long? ToMinorUnits(decimal? amount) =>
-        amount is null ? null : (long)decimal.Round(amount.Value * 100m);
-
-    private static string Normalize(string? value) =>
-        BankAccountIdentifiers.Normalize(value) ?? string.Empty;
-
-    private static string? NullIfBlank(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value;
 }

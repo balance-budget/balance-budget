@@ -2,6 +2,7 @@ using Balance.Data.Entities;
 using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
 using Balance.Data.Helpers;
+using Balance.Integration.Importing;
 using Balance.Integration.Pdf;
 using Balance.Integration.Stater.Contracts;
 using Balance.Integration.Stater.Models;
@@ -13,6 +14,7 @@ namespace Balance.Integration.Stater.Importers;
 internal sealed class StaterConstructionDepositExtractor : IBankTransactionExtractor
 {
     private const string ImporterKey = "Stater.ConstructionDeposit";
+    private const string StatementName = "Stater construction-deposit";
     private static readonly CurrencyCode Eur = new("EUR");
 
     private readonly IStaterStatementParser _parser;
@@ -42,23 +44,8 @@ internal sealed class StaterConstructionDepositExtractor : IBankTransactionExtra
         CancellationToken cancellationToken
     )
     {
-        if (bankAccount.AccountId is null)
-        {
-            return new InvariantError(
-                ErrorCodes.ImportBankAccountNotOwned,
-                "BankTransactions can only be imported onto one of your own BankAccounts "
-                    + "(BankAccount.AccountId must be set)."
-            );
-        }
-
-        if (bankAccount.CurrencyCode != Eur)
-        {
-            return new InvariantError(
-                ErrorCodes.ImportCurrencyMismatch,
-                "Stater construction-deposit statements are in EUR; this BankAccount uses "
-                    + $"{bankAccount.CurrencyCode?.Value ?? "(none)"}."
-            );
-        }
+        if (StatementGuards.RefuseAccount(bankAccount, Eur, StatementName) is { } refused)
+            return refused;
 
         IReadOnlyList<PdfTextLine> lines;
         try
@@ -67,23 +54,20 @@ internal sealed class StaterConstructionDepositExtractor : IBankTransactionExtra
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return new InvariantError(
-                ErrorCodes.ImportFormatInvalid,
-                $"Failed to read Stater statement PDF: {ex.Message}"
-            );
+            return StatementGuards.FormatInvalid(StatementName, ex.Message);
         }
 
         var statement = _parser.Parse(lines);
         if (statement is null)
         {
-            return new InvariantError(
-                ErrorCodes.ImportFormatInvalid,
-                "This file does not match a known Stater construction-deposit statement layout."
+            return StatementGuards.FormatInvalid(
+                StatementName,
+                "the file does not match a known layout."
             );
         }
 
-        var ownIdentifiers = OwnIdentifiers(bankAccount);
-        if (!ownIdentifiers.Contains(Normalize(statement.AccountNumber)))
+        var ownIdentifiers = StatementValues.OwnIdentifiers(bankAccount);
+        if (!ownIdentifiers.Contains(StatementValues.Identifier(statement.AccountNumber)))
         {
             return new InvariantError(
                 ErrorCodes.ImportIbanMismatch,
@@ -129,7 +113,11 @@ internal sealed class StaterConstructionDepositExtractor : IBankTransactionExtra
         var statement = _parser.Parse(lines);
         var identity = statement is null
             ? null
-            : new ImportIdentity(ImporterKey, SupportedType, Normalize(statement.AccountNumber));
+            : new ImportIdentity(
+                ImporterKey,
+                SupportedType,
+                StatementValues.Identifier(statement.AccountNumber)
+            );
         return Task.FromResult(identity);
     }
 
@@ -150,17 +138,4 @@ internal sealed class StaterConstructionDepositExtractor : IBankTransactionExtra
             RowHash = RowHasher.Hash(row.RawRecord),
             ImporterKey = ImporterKey,
         };
-
-    private static HashSet<string> OwnIdentifiers(BankAccount bankAccount)
-    {
-        var identifiers = new HashSet<string>(StringComparer.Ordinal);
-        if (!string.IsNullOrWhiteSpace(bankAccount.Iban))
-            identifiers.Add(Normalize(bankAccount.Iban));
-        if (!string.IsNullOrWhiteSpace(bankAccount.AccountNumber))
-            identifiers.Add(Normalize(bankAccount.AccountNumber));
-        return identifiers;
-    }
-
-    private static string Normalize(string? value) =>
-        BankAccountIdentifiers.Normalize(value) ?? string.Empty;
 }

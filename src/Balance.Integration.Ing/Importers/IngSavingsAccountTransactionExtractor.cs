@@ -2,6 +2,7 @@ using Balance.Data.Entities;
 using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
 using Balance.Data.Helpers;
+using Balance.Integration.Importing;
 using Balance.Integration.Ing.Contracts;
 using Balance.Integration.Ing.Helpers;
 using Balance.Integration.Ing.Models.BankAccount;
@@ -39,23 +40,8 @@ internal sealed class IngSavingsAccountTransactionExtractor : IBankTransactionEx
         ArgumentNullException.ThrowIfNull(bankAccount);
         ArgumentNullException.ThrowIfNull(stream);
 
-        if (bankAccount.AccountId is null)
-        {
-            return new InvariantError(
-                ErrorCodes.ImportBankAccountNotOwned,
-                "BankTransactions can only be imported onto one of your own BankAccounts "
-                    + "(BankAccount.AccountId must be set)."
-            );
-        }
-
-        if (bankAccount.CurrencyCode != Eur)
-        {
-            return new InvariantError(
-                ErrorCodes.ImportCurrencyMismatch,
-                $"ING savings-account statements are in EUR; this BankAccount uses "
-                    + $"{bankAccount.CurrencyCode?.Value ?? "(none)"}."
-            );
-        }
+        if (StatementGuards.RefuseAccount(bankAccount, Eur, "ING savings-account") is { } refused)
+            return refused;
 
         IReadOnlyList<SavingsAccountStatementRow> rows;
         try
@@ -65,26 +51,16 @@ internal sealed class IngSavingsAccountTransactionExtractor : IBankTransactionEx
                 cancellationToken
             );
         }
-        catch (CsvFormatException ex)
+        catch (Exception ex) when (ex is CsvFormatException or KeyNotFoundException)
         {
-            return new InvariantError(
-                ErrorCodes.ImportFormatInvalid,
-                $"Failed to parse ING statement CSV: {ex.Message}"
-            );
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return new InvariantError(
-                ErrorCodes.ImportFormatInvalid,
-                $"Failed to parse ING statement CSV: {ex.Message}"
-            );
+            return StatementGuards.FormatInvalid("ING savings-account", ex.Message);
         }
 
         if (rows.Count == 0)
             return Array.Empty<BankTransaction>();
 
-        var ownIdentifiers = OwnIdentifiers(bankAccount);
-        var firstAccount = NormalizeAccount(rows[0].Account);
+        var ownIdentifiers = StatementValues.OwnIdentifiers(bankAccount);
+        var firstAccount = StatementValues.Identifier(rows[0].Account);
 
         if (!ownIdentifiers.Contains(firstAccount))
         {
@@ -97,7 +73,7 @@ internal sealed class IngSavingsAccountTransactionExtractor : IBankTransactionEx
 
         foreach (var row in rows)
         {
-            if (NormalizeAccount(row.Account) != firstAccount)
+            if (StatementValues.Identifier(row.Account) != firstAccount)
             {
                 return new InvariantError(
                     ErrorCodes.ImportAccountColumnDivergence,
@@ -156,11 +132,7 @@ internal sealed class IngSavingsAccountTransactionExtractor : IBankTransactionEx
                 cancellationToken
             );
         }
-        catch (CsvFormatException)
-        {
-            return null;
-        }
-        catch (KeyNotFoundException)
+        catch (Exception ex) when (ex is CsvFormatException or KeyNotFoundException)
         {
             return null;
         }
@@ -171,7 +143,11 @@ internal sealed class IngSavingsAccountTransactionExtractor : IBankTransactionEx
 
         return rows.Count == 0
             ? null
-            : new ImportIdentity(ImporterKey, SupportedType, NormalizeAccount(rows[0].Account));
+            : new ImportIdentity(
+                ImporterKey,
+                SupportedType,
+                StatementValues.Identifier(rows[0].Account)
+            );
     }
 
     private static Result<BankTransaction> ToBankTransaction(
@@ -183,7 +159,7 @@ internal sealed class IngSavingsAccountTransactionExtractor : IBankTransactionEx
         // current-account layout, which carries the structured ING note grammar). It is
         // surfaced as metadata only; the human-facing description comes from the
         // 'Description' column, which is required.
-        var description = NullIfBlank(row.Description);
+        var description = StatementValues.NullIfBlank(row.Description);
         if (description is null)
         {
             return new InvariantError(
@@ -193,7 +169,7 @@ internal sealed class IngSavingsAccountTransactionExtractor : IBankTransactionEx
             );
         }
 
-        var signedCents = ToSignedCents(row.Amount, row.DebitCredit);
+        var signedCents = row.DebitCredit.ToSignedMinorUnits(row.Amount);
 
         return new BankTransaction
         {
@@ -205,7 +181,7 @@ internal sealed class IngSavingsAccountTransactionExtractor : IBankTransactionEx
             // Savings rows are own-account transfers; the counterparty is your own current
             // account, resolved from its IBAN in the 'Counterparty' column, not by name.
             CounterpartyName = null,
-            CounterpartyAccountNumber = NullIfBlank(row.CounterParty),
+            CounterpartyAccountNumber = StatementValues.NullIfBlank(row.CounterParty),
             RawSource = RowHasher.Normalize(row.RawRecord),
             RowHash = RowHasher.Hash(row.RawRecord),
             ImporterKey = ImporterKey,
@@ -216,56 +192,16 @@ internal sealed class IngSavingsAccountTransactionExtractor : IBankTransactionEx
     // Anything the extractor parses that is *not* promoted to a BankTransaction column lives
     // here (ADR 0009). The savings layout has no structured note, so only the two free-text
     // columns carry over.
-    private static List<BankTransactionMetadataValue> BuildMetadata(SavingsAccountStatementRow row)
-    {
-        var entries = new List<BankTransactionMetadataValue>();
-        AddString(entries, "Transaction Type", row.TransactionType);
-        AddString(entries, "Notes", row.Notifications);
-        return entries;
-    }
-
-    private static void AddString(
-        List<BankTransactionMetadataValue> entries,
-        string keyName,
-        string? value
+    private static ICollection<BankTransactionMetadataValue> BuildMetadata(
+        SavingsAccountStatementRow row
     )
     {
-        if (string.IsNullOrWhiteSpace(value))
-            return;
-        entries.Add(
-            new BankTransactionMetadataValue
-            {
-                Key = new BankTransactionMetadataKey { Name = keyName },
-                StringValue = value,
-            }
-        );
+        var metadata = new MetadataBuilder();
+        metadata.AddString("Transaction Type", row.TransactionType);
+        metadata.AddString("Notes", row.Notifications);
+        return metadata.Build();
     }
 
     private static bool IsEur(string currency) =>
         string.Equals(currency.Trim(), "EUR", StringComparison.OrdinalIgnoreCase);
-
-    private static long ToSignedCents(decimal amount, DebitCredit debitCredit)
-    {
-        var cents = (long)decimal.Round(amount * 100m);
-        return debitCredit is DebitCredit.Debit ? -cents : cents;
-    }
-
-    private static HashSet<string> OwnIdentifiers(BankAccount bankAccount)
-    {
-        var identifiers = new HashSet<string>(StringComparer.Ordinal);
-        if (!string.IsNullOrWhiteSpace(bankAccount.Iban))
-            identifiers.Add(NormalizeAccount(bankAccount.Iban));
-        if (!string.IsNullOrWhiteSpace(bankAccount.AccountNumber))
-            identifiers.Add(NormalizeAccount(bankAccount.AccountNumber));
-        return identifiers;
-    }
-
-    // ING savings statements quote the account number with separators (e.g. "D 595-90523");
-    // the current-account side emits the same number contiguous (e.g. "D59590523"). Both
-    // compare equal in canonical form.
-    private static string NormalizeAccount(string? value) =>
-        BankAccountIdentifiers.Normalize(value) ?? string.Empty;
-
-    private static string? NullIfBlank(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value;
 }

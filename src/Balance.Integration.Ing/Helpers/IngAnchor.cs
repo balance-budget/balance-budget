@@ -1,4 +1,4 @@
-using Balance.Data.Helpers;
+using Balance.Integration.Importing;
 
 namespace Balance.Integration.Ing.Helpers;
 
@@ -7,16 +7,13 @@ namespace Balance.Integration.Ing.Helpers;
 // the same identifier the import re-validates.
 internal static class IngAnchor
 {
-    public static string Normalize(string? value) =>
-        BankAccountIdentifiers.Normalize(value) ?? string.Empty;
-
     // ING current/savings exports embed the account IBAN at the start of the filename — the
     // fastest reliable anchor. Returns null when the name does not carry one (the probe then
     // falls back to reading the file content).
     public static string? FromFilename(string fileName)
     {
         var match = IngPatterns.StatementFilenameIban().Match(fileName);
-        return match.Success ? Normalize(match.Groups["iban"].Value) : null;
+        return match.Success ? StatementValues.Identifier(match.Groups["iban"].Value) : null;
     }
 
     // ING credit-card CSV exports are named "CreditCard_<Overeenkomstnummer>_<from>_<to>.csv". That
@@ -26,6 +23,6 @@ internal static class IngAnchor
     public static string? FromCreditCardFilename(string fileName)
     {
         var match = IngPatterns.CreditCardFilenameContractNumber().Match(fileName);
-        return match.Success ? Normalize(match.Groups["number"].Value) : null;
+        return match.Success ? StatementValues.Identifier(match.Groups["number"].Value) : null;
     }
 }
