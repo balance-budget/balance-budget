@@ -32,8 +32,7 @@ public static class ServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(configuration);
 
-        // Only start the job scheduler when running in real environment
-        if (!environment.IsIntegrationTest() && !environment.IsDesignTime())
+        if (!environment.IsDesignTime())
             services.AddBalanceJobs(configuration);
 
         // The job scheduler registers the Quartz-backed trigger; without it, rebuild inline.

@@ -1,10 +1,10 @@
+using Balance.Tests.Api.Helpers;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using TUnit.AspNetCore;
 
 namespace Balance.Tests.Api.Auth;
 
@@ -16,15 +16,15 @@ namespace Balance.Tests.Api.Auth;
 /// scheme is patched here to drop <c>Secure</c> so the in-process HTTP test client
 /// preserves it across requests.
 /// </summary>
-internal sealed class RealAuthWebApplicationFactory : TestWebApplicationFactory<Program>
+internal sealed class RealAuthWebApplicationFactory : TestWebApplicationFactoryBase
 {
     public const string SetupToken = "test-setup-token-secret";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
+        base.ConfigureWebHost(builder);
 
-        builder.UseEnvironment("IntegrationTest");
         builder.ConfigureTestServices(services =>
         {
             services.PostConfigure<CookieAuthenticationOptions>(
