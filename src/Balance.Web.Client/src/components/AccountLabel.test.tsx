@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import type { ReactNode } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import { accountsKeys, type Account } from '../api/accounts';
 import { asAccountId } from '../lib/domain';
 import { render, screen } from '../test-utils';
 import { AccountLabel } from './AccountLabel';
+import { anAccount } from '../test-fixtures';
 
 /*
  * AccountLabel reads the chart of accounts out of the react-query cache, so these
@@ -23,20 +23,7 @@ function account(
     parentId: string | null,
     type: Account['type'] = 'Expense',
 ): Account {
-    return {
-        id: asAccountId(id),
-        name,
-        code,
-        type,
-        currencyCode: 'EUR',
-        isPostable: parentId !== null,
-        isLiquid: true,
-        horizon: 'ShortTerm',
-        parentId: parentId === null ? null : asAccountId(parentId),
-        icon: null,
-        balance: { amount: 0, currencyCode: 'EUR' },
-        bankAccount: null,
-    };
+    return anAccount({ id, name, code, parentId, type, isPostable: parentId !== null });
 }
 
 // Car ─ Insurance ─ Excess, plus a root of its own.
@@ -47,12 +34,8 @@ const ACCOUNTS: Account[] = [
     account('salary', 'Salary', '4100', null, 'Income'),
 ];
 
-function renderLabel(ui: ReactNode, { seeded = true }: { seeded?: boolean } = {}) {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    if (seeded) {
-        client.setQueryData(accountsKeys.list(), ACCOUNTS);
-    }
-    return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+function renderLabel(ui: ReactElement, { seeded = true }: { seeded?: boolean } = {}) {
+    return render(ui, { queryData: seeded ? [[accountsKeys.list(), ACCOUNTS]] : [] });
 }
 
 describe('AccountLabel', () => {

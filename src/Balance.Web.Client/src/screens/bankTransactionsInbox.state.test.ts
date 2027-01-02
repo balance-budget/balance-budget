@@ -31,6 +31,7 @@ import {
     type SaveAllRow,
     type SaveAllAction,
 } from './bankTransactionsInbox.state';
+import { aBankTransaction } from '../test-fixtures';
 
 const cpA = asCounterpartyId('11111111-1111-1111-1111-111111111111');
 const cpB = asCounterpartyId('22222222-2222-2222-2222-222222222222');
@@ -43,31 +44,17 @@ const accSavings = asAccountId('a3333333-3333-3333-3333-333333333333');
 const baCurrent = asBankAccountId('b1111111-1111-1111-1111-111111111111');
 
 function bt(overrides: Partial<BankTransaction> = {}): BankTransaction {
-    return {
-        id: asBankTransactionId('bt000001-0000-0000-0000-000000000000'),
+    return aBankTransaction({
+        id: 'bt000001-0000-0000-0000-000000000000',
         bankAccountId: baCurrent,
         bookingDate: '2026-05-20',
         money: { amount: -4200, currencyCode: 'EUR' },
         description: 'AH groceries',
         counterpartyName: 'AH',
         counterpartyAccountNumber: 'NL00BANK1234567890',
-        valueDate: null,
-        reference: null,
-        mandateId: null,
-        sepaCreditorId: null,
-        foreignAmount: null,
-        foreignCurrencyCode: null,
-        exchangeRate: null,
         importerKey: null,
-        journalEntryId: null,
-        dismissedAt: null,
-        dismissedReason: null,
-        matchingJournalEntry: null,
-        loanPaymentHint: null,
-        counterSideBankAccount: null,
-        suggestion: null,
         ...overrides,
-    };
+    });
 }
 
 function suggestion(overrides: Partial<Suggestion> = {}): Suggestion {
