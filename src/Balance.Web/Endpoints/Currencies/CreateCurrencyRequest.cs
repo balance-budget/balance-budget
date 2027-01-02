@@ -1,6 +1,6 @@
 using Balance.Data.Entities.Ids;
 using Balance.Services.Contracts;
-using Balance.Web.Filters;
+using Balance.Web.Validation;
 using FluentValidation;
 
 namespace Balance.Web.Endpoints.Currencies;

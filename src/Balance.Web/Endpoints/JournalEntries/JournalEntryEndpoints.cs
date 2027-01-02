@@ -1,7 +1,7 @@
 using Balance.Data.Entities.Ids;
 using Balance.Services.Contracts;
-using Balance.Web.Filters;
 using Balance.Web.Mappers;
+using Balance.Web.Validation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
@@ -53,7 +53,7 @@ internal static class JournalEntryEndpoints
     )
     {
         var skip = request.Skip ?? 0;
-        var take = request.Take ?? ListJournalEntriesRequest.DefaultPageSize;
+        var take = request.Take ?? Paging.DefaultPageSize;
         var entries = await journalEntryService.ListAsync(
             skip,
             take,

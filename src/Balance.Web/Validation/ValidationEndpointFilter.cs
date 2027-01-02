@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace Balance.Web.Filters;
+namespace Balance.Web.Validation;
 
 internal sealed class ValidationEndpointFilter<TRequest> : IEndpointFilter
     where TRequest : notnull
@@ -22,19 +22,11 @@ internal sealed class ValidationEndpointFilter<TRequest> : IEndpointFilter
 
         var request = context.Arguments.OfType<TRequest>().FirstOrDefault();
         if (request is null)
-        {
             return await next(context);
-        }
 
         var result = await _validator.ValidateAsync(request, context.HttpContext.RequestAborted);
-        if (result.IsValid)
-        {
-            return await next(context);
-        }
-
-        var errors = result
-            .Errors.GroupBy(e => e.PropertyName)
-            .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
-        return Results.ValidationProblem(errors);
+        return result.IsValid
+            ? await next(context)
+            : TypedResults.ValidationProblem(result.ToDictionary());
     }
 }

@@ -1,5 +1,6 @@
 using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
+using Balance.Web.Validation;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 
@@ -14,26 +15,14 @@ internal sealed record ListAccountRegisterRequest(
     [FromQuery] DateOnly? From,
     [FromQuery] DateOnly? To,
     [FromQuery] ReconciliationStatus? Status
-)
-{
-    public const int DefaultPageSize = 50;
-    public const int MaxPageSize = 200;
-    public const int MaxSearchLength = 200;
-}
+) : IPagedRequest;
 
 internal sealed class ListAccountRegisterRequestValidator
     : AbstractValidator<ListAccountRegisterRequest>
 {
     public ListAccountRegisterRequestValidator()
     {
-        RuleFor(x => x.Skip!.Value).GreaterThanOrEqualTo(0).When(x => x.Skip is not null);
-        RuleFor(x => x.Take!.Value)
-            .GreaterThanOrEqualTo(0)
-            .LessThanOrEqualTo(ListAccountRegisterRequest.MaxPageSize)
-            .When(x => x.Take is not null);
-        RuleFor(x => x.Q!)
-            .MaximumLength(ListAccountRegisterRequest.MaxSearchLength)
-            .When(x => x.Q is not null);
+        Include(new PagedRequestValidator<ListAccountRegisterRequest>());
         RuleFor(x => x.To!.Value)
             .GreaterThanOrEqualTo(x => x.From!.Value)
             .When(x => x.From is not null && x.To is not null);

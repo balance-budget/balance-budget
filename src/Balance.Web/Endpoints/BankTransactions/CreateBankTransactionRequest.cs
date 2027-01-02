@@ -1,5 +1,5 @@
 using Balance.Data.Entities.Ids;
-using Balance.Web.Filters;
+using Balance.Web.Validation;
 using FluentValidation;
 
 namespace Balance.Web.Endpoints.BankTransactions;

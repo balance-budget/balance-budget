@@ -121,13 +121,6 @@ internal sealed class RegisterService : IRegisterService
 
         var totalCount = await lines.CountAsync(cancellationToken);
 
-        if (take <= 0)
-        {
-            return new Result<PagedOutput<RegisterRowOutput>>(
-                new PagedOutput<RegisterRowOutput>([], totalCount)
-            );
-        }
-
         // Page focal lines, ordered Date DESC then JournalEntryId DESC per ADR-0007.
         // The CounterpartyName is fetched via a correlated subquery so one round-trip
         // captures everything needed for the page header columns.
