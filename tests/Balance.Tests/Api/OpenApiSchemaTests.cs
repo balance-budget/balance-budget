@@ -4,7 +4,7 @@ using Balance.Tests.Api.Helpers;
 
 namespace Balance.Tests.Api;
 
-internal sealed class OpenApiSchemaTests : EndpointsTestsBase
+internal sealed class OpenApiSchemaTests : HostedTestsBase
 {
     [Test]
     public async Task Typed_guid_id_schema_is_flattened_to_string_uuid()

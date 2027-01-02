@@ -2,7 +2,7 @@ using Balance.Tests.Api.Helpers;
 
 namespace Balance.Tests.Api;
 
-internal sealed class AccountBalanceTests : EndpointsTestsBase
+internal sealed class AccountBalanceTests : HostedTestsBase
 {
     [Test]
     public async Task Balance_for_account_with_no_lines_is_zero_in_account_currency()

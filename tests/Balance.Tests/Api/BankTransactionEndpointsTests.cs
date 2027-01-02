@@ -3,7 +3,7 @@ using Balance.Tests.Api.Helpers;
 
 namespace Balance.Tests.Api;
 
-internal sealed class BankTransactionEndpointsTests : EndpointsTestsBase
+internal sealed class BankTransactionEndpointsTests : HostedTestsBase
 {
     [Test]
     public async Task ListBankTransactions_returns_ok()
@@ -1104,41 +1104,6 @@ internal sealed class BankTransactionEndpointsTests : EndpointsTestsBase
         return dto!;
     }
 }
-
-internal sealed record BankTransactionDto(
-    Guid Id,
-    Guid BankAccountId,
-    DateOnly BookingDate,
-    MoneyDto Money,
-    string Description,
-    string? CounterpartyName,
-    string? CounterpartyAccountNumber,
-    DateOnly? ValueDate,
-    string? Reference,
-    string? MandateId,
-    string? SepaCreditorId,
-    long? ForeignAmount,
-    string? ForeignCurrencyCode,
-    decimal? ExchangeRate,
-    string? ImporterKey,
-    Guid? JournalEntryId,
-    DateTime? DismissedAt,
-    string? DismissedReason,
-    DateTime CreatedAt,
-    DateTime UpdatedAt
-);
-
-internal sealed record MoneyDto(long Amount, string CurrencyCode);
-
-internal sealed record CreateBankTransactionRequestDto(
-    Guid BankAccountId,
-    DateOnly BookingDate,
-    long Amount,
-    string CurrencyCode,
-    string Description,
-    string? CounterpartyName = null,
-    string? CounterpartyAccountNumber = null
-);
 
 internal sealed record DismissBankTransactionRequestDto(string Reason);
 

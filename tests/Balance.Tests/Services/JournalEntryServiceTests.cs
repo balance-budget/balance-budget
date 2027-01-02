@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Balance.Tests.Services;
 
-internal sealed class JournalEntryServiceTests : EndpointsTestsBase
+internal sealed class JournalEntryServiceTests : HostedTestsBase
 {
     [Test]
     public async Task CreateAsync_round_trips_through_fresh_DbContext(

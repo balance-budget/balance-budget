@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Balance.Tests.Services;
 
-internal sealed class SuggestionServiceTests : EndpointsTestsBase
+internal sealed class SuggestionServiceTests : HostedTestsBase
 {
     private static readonly CurrencyCode Eur = new("EUR");
 

@@ -8,7 +8,7 @@ namespace Balance.Tests.Api;
 /// conversion gating, cycle prevention, rolled-up balances, the aggregated parent register, and
 /// the parent-delete RESTRICT.
 /// </summary>
-internal sealed class NestedAccountEndpointTests : EndpointsTestsBase
+internal sealed class NestedAccountEndpointTests : HostedTestsBase
 {
     [Test]
     public async Task CreateAccount_under_non_postable_parent_of_same_type_succeeds()
@@ -370,11 +370,4 @@ internal sealed class NestedAccountEndpointTests : EndpointsTestsBase
         );
         response.EnsureSuccessStatusCode();
     }
-
-    private sealed record RegisterRowDto(
-        Guid JournalEntryId,
-        Guid JournalLineId,
-        Guid AccountId,
-        string AccountName
-    );
 }

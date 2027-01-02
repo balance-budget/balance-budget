@@ -3,7 +3,7 @@ using Balance.Tests.Api.Helpers;
 
 namespace Balance.Tests.Api;
 
-internal sealed class DashboardSummaryEndpointTests : EndpointsTestsBase
+internal sealed class DashboardEndpointsTests : HostedTestsBase
 {
     [Test]
     public async Task GetSummary_returns_period_in_current_calendar_month()

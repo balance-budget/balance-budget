@@ -9,7 +9,5 @@ internal abstract class RealAuthEndpointsTestsBase
     {
         ArgumentNullException.ThrowIfNull(settings);
         settings["Auth:SetupToken"] = RealAuthWebApplicationFactory.SetupToken;
-        settings["Auth:CookieSecure"] = "false";
-        settings["Auth:CookieSameSite"] = "Lax";
     }
 }

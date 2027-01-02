@@ -12,7 +12,7 @@ namespace Balance.Tests.Api;
 /// Covers POST /api/journal-lines/reassign: the all-or-nothing bulk move of Uncleared
 /// JournalLines to a postable, currency-matching target Account (see CONTEXT.md "Reassign").
 /// </summary>
-internal sealed class JournalLineReassignEndpointTests : EndpointsTestsBase
+internal sealed class JournalLineReassignEndpointTests : HostedTestsBase
 {
     [Test]
     public async Task Reassign_moves_uncleared_lines_to_the_target_account()

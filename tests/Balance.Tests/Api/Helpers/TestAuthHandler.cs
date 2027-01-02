@@ -8,11 +8,10 @@ using Microsoft.Extensions.Options;
 namespace Balance.Tests.Api.Helpers;
 
 /// <summary>
-/// Integration-test auth handler: every request becomes a synthetic authenticated user.
-/// The handler emits the principal with <c>AuthenticationType = AuthSchemes.ApiToken</c>
-/// so the production AntiforgeryEndpointFilter naturally treats it as a token-auth
-/// request and skips antiforgery — exactly what we want when the existing tests post
-/// raw JSON without an XSRF cookie.
+/// Integration-test auth handler: every request becomes a synthetic authenticated user. The
+/// principal's <c>AuthenticationType</c> is <see cref="AuthSchemes.ApiToken"/>, so the host
+/// skips antiforgery for it as it does for personal access tokens, and tests can post JSON
+/// without an XSRF token.
 /// </summary>
 internal sealed class TestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {

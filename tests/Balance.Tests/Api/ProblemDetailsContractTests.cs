@@ -4,7 +4,7 @@ using Balance.Tests.Api.Helpers;
 
 namespace Balance.Tests.Api;
 
-internal sealed class ProblemDetailsContractTests : EndpointsTestsBase
+internal sealed class ProblemDetailsContractTests : HostedTestsBase
 {
     [Test]
     public async Task NotFound_returns_problem_details_with_type()
@@ -180,21 +180,3 @@ internal sealed class ProblemDetailsContractTests : EndpointsTestsBase
         return dto!;
     }
 }
-
-internal sealed record ProblemDetailsDto(
-    string? Type,
-    string? Title,
-    int? Status,
-    string? Detail,
-    string? Instance,
-    string? Code
-);
-
-internal sealed record ValidationProblemDetailsDto(
-    string? Type,
-    string? Title,
-    int? Status,
-    string? Detail,
-    string? Instance,
-    IReadOnlyDictionary<string, string[]>? Errors
-);

@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Balance.Tests.Services;
 
-internal sealed class BankTransactionCategorizationServiceTests : EndpointsTestsBase
+internal sealed class BankTransactionCategorizationServiceTests : HostedTestsBase
 {
     [Test]
     public async Task CategorizeAsync_happy_path_with_existing_counterparty_creates_balanced_entry(

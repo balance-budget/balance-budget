@@ -3,7 +3,7 @@ using Balance.Tests.Api.Helpers;
 
 namespace Balance.Tests.Api;
 
-internal sealed class ListJournalEntriesPaginationTests : EndpointsTestsBase
+internal sealed class ListJournalEntriesPaginationTests : HostedTestsBase
 {
     [Test]
     public async Task Negative_skip_returns_400()

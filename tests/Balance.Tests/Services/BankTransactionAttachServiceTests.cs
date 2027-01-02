@@ -18,7 +18,7 @@ namespace Balance.Tests.Services;
 /// Uncleared. BT-B then arrives on the savings statement; the predicate decides whether
 /// BT-B may attach to BT-A's JE.
 /// </summary>
-internal sealed class BankTransactionAttachServiceTests : EndpointsTestsBase
+internal sealed class BankTransactionAttachServiceTests : HostedTestsBase
 {
     [Test]
     public async Task AttachAsync_happy_path_sets_link_and_flips_line_to_cleared(

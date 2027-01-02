@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Balance.Tests.Services;
 
-internal sealed class ReportsServiceTests : EndpointsTestsBase
+internal sealed class ReportsServiceTests : HostedTestsBase
 {
     private static readonly DateOnly From = new(2026, 1, 1);
     private static readonly DateOnly To = new(2026, 1, 31);

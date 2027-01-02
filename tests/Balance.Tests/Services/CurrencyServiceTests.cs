@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Balance.Tests.Services;
 
-internal sealed class CurrencyServiceTests : EndpointsTestsBase
+internal sealed class CurrencyServiceTests : HostedTestsBase
 {
     [Test]
     public async Task GetAsync_caches_subsequent_reads(CancellationToken cancellationToken)

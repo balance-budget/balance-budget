@@ -3,7 +3,7 @@ using Balance.Tests.Api.Helpers;
 
 namespace Balance.Tests.Api;
 
-internal sealed class BankAccountEndpointsTests : EndpointsTestsBase
+internal sealed class BankAccountEndpointsTests : HostedTestsBase
 {
     [Test]
     public async Task ListBankAccounts_returns_ok()
@@ -907,30 +907,4 @@ internal sealed class BankAccountEndpointsTests : EndpointsTestsBase
     }
 }
 
-internal sealed record BankAccountDto(
-    Guid Id,
-    string? Iban,
-    string? AccountNumber,
-    string? Bic,
-    string? BankName,
-    string? AccountHolderName,
-    string? CurrencyCode,
-    Guid? AccountId,
-    Guid? CounterpartyId
-);
-
 internal sealed record BankAccountImporterDto(string Key, string BankName, string SupportedType);
-
-internal sealed record CreateBankAccountRequestDto(
-    string? Iban,
-    string? AccountNumber,
-    string? Bic,
-    string? BankName,
-    string? AccountHolderName,
-    string? CurrencyCode,
-    Guid? AccountId,
-    Guid? CounterpartyId,
-    string Type = "Current",
-    string? CardIdentifier = null,
-    string? ImporterKey = null
-);
