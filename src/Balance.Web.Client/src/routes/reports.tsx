@@ -2,8 +2,7 @@ import { msg } from '@lingui/core/macro';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Insights } from '../screens/Insights';
 import { defaultPeriod, parseIsoDate } from '../lib/reportPeriod';
-
-const DEFAULT_CURRENCY = 'EUR';
+import { DEFAULT_CURRENCY } from '../lib/money';
 
 type InsightsSearch = { from: string; to: string; currency: string };
 

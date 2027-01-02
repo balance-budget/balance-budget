@@ -8,10 +8,7 @@ import { Panel, SectionHead } from './Panel';
 import { Skeleton } from './Skeleton';
 import { cx } from '../lib/cx';
 import { formatTableDate } from '../lib/dates';
-import { formatMoney } from '../lib/money';
-
-// Single-currency posture for now (matches the server-side dashboard defaults).
-const CURRENCY = 'EUR';
+import { DEFAULT_CURRENCY, formatMoney } from '../lib/money';
 
 /**
  * What's still due before month-end (ADR-0030), flattened across liquid accounts from the Outlook
@@ -22,7 +19,7 @@ export function UpcomingPanel() {
     const { t } = useLingui();
     const catalog = useCurrencyCatalog();
     // Only this month is needed; a one-month horizon keeps the projection cheap.
-    const projection = useOutlookProjection(CURRENCY, 1, null);
+    const projection = useOutlookProjection(DEFAULT_CURRENCY, 1, null);
 
     return (
         <Panel>
@@ -80,7 +77,11 @@ function UpcomingList({ items, projectedLiquidMinor, catalog, projectedLabel }: 
                 <span className="text-xs font-medium text-fg-3 tracking-widest uppercase">
                     {projectedLabel}
                 </span>
-                <Amount minor={projectedLiquidMinor} currencyCode={CURRENCY} size="medium" />
+                <Amount
+                    minor={projectedLiquidMinor}
+                    currencyCode={DEFAULT_CURRENCY}
+                    size="medium"
+                />
             </div>
 
             {items.length === 0 ? (
@@ -110,7 +111,9 @@ function UpcomingList({ items, projectedLiquidMinor, catalog, projectedLabel }: 
                                         inflow ? 'text-success' : 'text-fg-2',
                                     )}
                                 >
-                                    {formatMoney(item.amount, CURRENCY, catalog, { sign: true })}
+                                    {formatMoney(item.amount, DEFAULT_CURRENCY, catalog, {
+                                        sign: true,
+                                    })}
                                 </span>
                             </div>
                         );

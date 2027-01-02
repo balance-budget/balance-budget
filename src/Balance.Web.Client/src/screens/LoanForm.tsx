@@ -41,7 +41,7 @@ import {
     type DepositDraft,
     type PartDraft,
 } from './loanForm.state';
-import { scaleOf } from '../lib/money';
+import { DEFAULT_CURRENCY, scaleOf } from '../lib/money';
 
 /** Optional Construction deposit (ADR-0026): a plain Asset account, an Income account, a rate. */
 function ConstructionDepositFields({
@@ -123,7 +123,7 @@ export function LoanFormModal({ onClose }: { onClose: () => void }) {
     const [name, setName] = useState('');
     const [lenderId, setLenderId] = useState<CounterpartyId | null>(null);
     const [interestAccountId, setInterestAccountId] = useState<AccountId | null>(null);
-    const [currencyCode, setCurrencyCode] = useState('EUR');
+    const [currencyCode, setCurrencyCode] = useState(DEFAULT_CURRENCY);
     const [parentName, setParentName] = useState('');
     const [parentCode, setParentCode] = useState('');
     const [parts, setParts] = useState<PartDraft[]>([emptyPart(0)]);
