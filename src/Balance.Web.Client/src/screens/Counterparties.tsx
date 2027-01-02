@@ -20,6 +20,7 @@ import { SearchField } from '../components/ui/SearchField';
 import { handleActionError } from '../lib/formErrors';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { CounterpartyFormModal } from './CounterpartyForm';
+import { Button } from '../components/ui/Button';
 
 const PAGE_SIZE = 50;
 
@@ -47,16 +48,15 @@ export function Counterparties({
                         <Trans>Real-world parties on the other side of journal entries.</Trans>
                     }
                     action={
-                        <button
-                            type="button"
-                            onClick={() => {
+                        <Button
+                            variant="primary"
+                            onPress={() => {
                                 setCreating(true);
                             }}
-                            className="inline-flex items-center gap-2 px-3 py-[7px] rounded-lg bg-brand-primary text-white text-sm font-medium hover:bg-brand-primary-dark"
                         >
                             <Icon name="plus" size={14} strokeWidth={2} />
                             <Trans>New counterparty</Trans>
-                        </button>
+                        </Button>
                     }
                 />
                 <div className="mb-4">

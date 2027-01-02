@@ -167,7 +167,6 @@ function UserRow({
                         onPress={() => {
                             onToggle(!user.isActive);
                         }}
-                        className="py-[5px] text-xs"
                     >
                         {user.isActive ? <Trans>Disable</Trans> : <Trans>Enable</Trans>}
                     </Button>

@@ -36,6 +36,7 @@ import { Select, SelectItem } from '../components/ui/Select';
 import { Cell, Column, Row, Table, TableBody, TableHeader } from '../components/ui/Table';
 import { TextField } from '../components/ui/TextField';
 import { useToast } from '../components/ui/Toast';
+import { TooltipHint } from '../components/ui/Tooltip';
 import { formatNumber } from '../i18n/format';
 import { accountPathLabel } from '../lib/accountTree';
 import { cx } from '../lib/cx';
@@ -54,6 +55,7 @@ import {
     type FieldErrors,
     type TotalsState,
 } from './journalDetail.state';
+import { EntityActions } from '../components/EntityActions';
 
 export function JournalDetail({ id }: { id: JournalEntryId }) {
     const { t } = useLingui();
@@ -179,17 +181,19 @@ function BankTransactionPanelHead({ bt }: { bt: BankTransactionDetail }) {
                 title={<Trans>Bank transaction</Trans>}
                 subtitle={<Trans>Imported row this journal entry was categorized from.</Trans>}
             />
-            <button
-                type="button"
-                onClick={() => void onDetachClick()}
-                disabled={detach.isPending}
-                aria-label={t`Detach bank transaction`}
-                title={t`Detach this bank transaction. Returns it to the inbox and clears the matching line back to Uncleared.`}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-fg-2 border border-border-strong hover:bg-surface-2 disabled:opacity-60"
+            <TooltipHint
+                hint={t`Detach this bank transaction. Returns it to the inbox and clears the matching line back to Uncleared.`}
             >
-                <Icon name="unlink" size={14} strokeWidth={2} />
-                {detach.isPending ? <Trans>Detaching…</Trans> : <Trans>Detach</Trans>}
-            </button>
+                <Button
+                    variant="secondary"
+                    onPress={() => void onDetachClick()}
+                    isDisabled={detach.isPending}
+                    aria-label={t`Detach bank transaction`}
+                >
+                    <Icon name="unlink" size={14} strokeWidth={2} />
+                    {detach.isPending ? <Trans>Detaching…</Trans> : <Trans>Detach</Trans>}
+                </Button>
+            </TooltipHint>
         </div>
     );
 }
@@ -222,24 +226,7 @@ function DetailHeader({
             </div>
             <div className="flex items-center justify-between gap-3 lg:shrink-0">
                 <ProjectionAmount projection={projection} variant="header" />
-                <div className="flex items-center gap-2">
-                    <button
-                        type="button"
-                        onClick={onEdit}
-                        className="inline-flex items-center gap-2 px-3 py-[7px] rounded-lg text-sm font-medium text-fg-2 hover:text-fg-1 hover:bg-surface-2"
-                    >
-                        <Icon name="pencil" size={14} strokeWidth={2} />
-                        <Trans>Edit</Trans>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={onDelete}
-                        className="inline-flex items-center gap-2 px-3 py-[7px] rounded-lg text-sm font-medium text-fg-2 hover:text-danger hover:bg-surface-2"
-                    >
-                        <Icon name="trash" size={14} strokeWidth={2} />
-                        <Trans>Delete</Trans>
-                    </button>
-                </div>
+                <EntityActions onEdit={onEdit} onDelete={onDelete} />
             </div>
         </div>
     );
@@ -622,14 +609,10 @@ function EditLines({
             ))}
             <FieldError name="lines" errors={fieldErrors} />
             <div className="mt-2">
-                <button
-                    type="button"
-                    onClick={onAdd}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-fg-2 hover:text-fg-1 hover:bg-surface-2"
-                >
+                <Button variant="ghost" onPress={onAdd}>
                     <Icon name="plus" size={12} strokeWidth={2} />
                     <Trans>Add line</Trans>
-                </button>
+                </Button>
             </div>
         </div>
     );

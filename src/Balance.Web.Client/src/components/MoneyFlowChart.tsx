@@ -16,6 +16,7 @@ import { ChartTooltipShell, ChartTooltipRow } from './ChartTooltip';
 import { ErrorState } from './ErrorState';
 import { Panel, SectionHead } from './Panel';
 import { Skeleton } from './Skeleton';
+import { Button } from './ui/Button';
 
 type MoneyFlowChartProps = {
     period: ReportPeriod;
@@ -102,15 +103,14 @@ export function MoneyFlowChart({ period, currency }: MoneyFlowChartProps) {
                 subtitle={<Trans>Where money came in and where it went</Trans>}
                 action={
                     expanded.size > 0 ? (
-                        <button
-                            type="button"
-                            onClick={() => {
+                        <Button
+                            variant="ghost"
+                            onPress={() => {
                                 setExpanded(new Set());
                             }}
-                            className="px-[10px] py-[5px] rounded-full text-xs font-medium text-fg-3 hover:text-fg-1 select-none"
                         >
                             <Trans>Collapse all</Trans>
-                        </button>
+                        </Button>
                     ) : undefined
                 }
             />

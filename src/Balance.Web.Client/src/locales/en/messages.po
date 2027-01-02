@@ -1609,6 +1609,9 @@ msgstr "Matches journal entry ·"
 #~ msgid "Matches journal entry · {0}"
 #~ msgstr "Matches journal entry · {0}"
 
+msgid "Matching journal entries"
+msgstr "Matching journal entries"
+
 msgid "Medium-term · Reserves"
 msgstr "Medium-term · Reserves"
 

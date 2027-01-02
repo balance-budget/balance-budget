@@ -24,6 +24,7 @@ import { useToast } from '../components/ui/Toast';
 import type { AccountType } from '../lib/domain';
 import { handleActionError } from '../lib/formErrors';
 import { AccountFormModal } from './AccountForm';
+import { Button } from '../components/ui/Button';
 
 const TYPE_ORDER: AccountType[] = ['Asset', 'Liability', 'Equity', 'Income', 'Expense'];
 
@@ -47,16 +48,15 @@ export function Accounts() {
                 <SectionHead
                     subtitle={t`Ledger accounts in the double-entry sense: assets, liabilities, income, expenses, equity.`}
                     action={
-                        <button
-                            type="button"
-                            onClick={() => {
+                        <Button
+                            variant="primary"
+                            onPress={() => {
                                 setCreating(true);
                             }}
-                            className="inline-flex items-center gap-2 px-3 py-[7px] rounded-lg bg-brand-primary text-white text-sm font-medium hover:bg-brand-primary-dark"
                         >
                             <Icon name="plus" size={14} strokeWidth={2} />
                             <Trans>New account</Trans>
-                        </button>
+                        </Button>
                     }
                 />
                 <AccountList onEdit={setEditing} onDelete={setDeleting} />

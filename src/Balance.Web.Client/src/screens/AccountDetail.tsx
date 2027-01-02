@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { plural } from '@lingui/core/macro';
 import { Plural, Trans, useLingui } from '@lingui/react/macro';
 import type { ToOptions } from '@tanstack/react-router';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { type Selection } from 'react-aria-components';
 import {
     accountRegisterLink,
@@ -49,6 +49,9 @@ import { formatMoney } from '../lib/money';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { AccountFormModal } from './AccountForm';
 import { LinkedBankAccountsSection } from './LinkedBankAccounts';
+import { EntityActions } from '../components/EntityActions';
+import { ButtonLink } from '../components/ui/Button';
+import { Button } from '../components/ui/Button';
 
 const REGISTER_PAGE_SIZE = 50;
 
@@ -144,38 +147,27 @@ export function AccountDetail({
                             size="big"
                             className={account.balance.amount < 0 ? 'text-danger' : ''}
                         />
-                        <div className="flex items-center gap-2">
+                        <EntityActions
+                            onEdit={() => {
+                                setEditing(true);
+                            }}
+                            onDelete={() => {
+                                setDeleting(true);
+                            }}
+                        >
                             {/* On a postable account the new entry preselects this account; a
                              *  placeholder can't be posted to, so its button starts blank. */}
-                            <Link
-                                to="/journal/new"
-                                search={account.isPostable ? { accountId: account.id } : {}}
-                                className="inline-flex items-center gap-2 px-3 py-[7px] rounded-lg bg-brand-primary text-white text-sm font-medium hover:bg-brand-primary-dark"
+                            <ButtonLink
+                                variant="primary"
+                                href={{
+                                    to: '/journal/new',
+                                    search: account.isPostable ? { accountId: account.id } : {},
+                                }}
                             >
                                 <Icon name="plus" size={14} strokeWidth={2} />
                                 <Trans>New journal entry</Trans>
-                            </Link>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setEditing(true);
-                                }}
-                                className="inline-flex items-center gap-2 px-3 py-[7px] rounded-lg text-sm font-medium text-fg-2 hover:text-fg-1 hover:bg-surface-2"
-                            >
-                                <Icon name="pencil" size={14} strokeWidth={2} />
-                                <Trans>Edit</Trans>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setDeleting(true);
-                                }}
-                                className="inline-flex items-center gap-2 px-3 py-[7px] rounded-lg text-sm font-medium text-fg-2 hover:text-danger hover:bg-surface-2"
-                            >
-                                <Icon name="trash" size={14} strokeWidth={2} />
-                                <Trans>Delete</Trans>
-                            </button>
-                        </div>
+                            </ButtonLink>
+                        </EntityActions>
                     </div>
                 </div>
             </Panel>
@@ -532,24 +524,19 @@ function ReassignBar({
                     aria-label={t`Move selected lines to account`}
                 />
             </div>
-            <button
-                type="button"
-                disabled={target === null || reassign.isPending}
-                onClick={() => {
+            <Button
+                variant="primary"
+                isDisabled={target === null || reassign.isPending}
+                onPress={() => {
                     setConfirming(true);
                 }}
-                className="inline-flex items-center gap-2 px-3 py-[7px] rounded-lg bg-brand-primary text-white text-sm font-medium hover:bg-brand-primary-dark disabled:opacity-50 disabled:cursor-not-allowed"
             >
                 <Icon name="arrow-right" size={14} strokeWidth={2} />
                 <Trans>Move</Trans>
-            </button>
-            <button
-                type="button"
-                onClick={onDone}
-                className="px-3 py-[7px] rounded-lg text-sm font-medium text-fg-2 hover:text-fg-1 hover:bg-surface-2"
-            >
+            </Button>
+            <Button variant="ghost" onPress={onDone}>
                 <Trans>Clear selection</Trans>
-            </button>
+            </Button>
             {confirming && (
                 <ConfirmDialog
                     open

@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { ToOptions } from '@tanstack/react-router';
-import { Link } from '@tanstack/react-router';
 import { useAccounts, type Account } from '../api/accounts';
 import { useJournalEntries, type JournalEntry } from '../api/journalEntries';
 import { AccountSelect } from '../components/AccountSelect';
@@ -20,6 +19,7 @@ import { formatTableDate } from '../lib/dates';
 import { type AccountId } from '../lib/domain';
 import { projectEntry } from '../lib/journalProjection';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
+import { ButtonLink } from '../components/ui/Button';
 
 const PAGE_SIZE = 50;
 
@@ -60,13 +60,10 @@ export function Activity({
             <SectionHead
                 subtitle={<Trans>Every bookkeeping event, newest first.</Trans>}
                 action={
-                    <Link
-                        to="/journal/new"
-                        className="inline-flex items-center gap-2 px-3 py-[7px] rounded-lg bg-brand-primary text-white text-sm font-medium hover:bg-brand-primary-dark"
-                    >
+                    <ButtonLink variant="primary" href={{ to: '/journal/new' }}>
                         <Icon name="plus" size={14} strokeWidth={2} />
                         <Trans>New journal entry</Trans>
-                    </Link>
+                    </ButtonLink>
                 }
             />
             <div className="mb-4 flex flex-col gap-3">

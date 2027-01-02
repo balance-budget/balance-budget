@@ -1,4 +1,4 @@
-import { Button } from 'react-aria-components';
+import { Button } from './ui/Button';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useRouter, type ErrorComponentProps } from '@tanstack/react-router';
 
@@ -26,7 +26,6 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
                         reset();
                         void router.invalidate();
                     }}
-                    className="h-9 px-4 inline-flex items-center rounded-lg bg-surface-2 border border-border-soft text-sm font-medium text-fg-1 cursor-pointer outline-none data-[hovered]:bg-surface-3 data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary"
                 >
                     <Trans>Try again</Trans>
                 </Button>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Form } from 'react-aria-components';
+import { Form, ListBox, ListBoxItem } from 'react-aria-components';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useAccountIndex, useAccounts } from '../api/accounts';
@@ -30,7 +30,6 @@ import { Modal, ModalFooter } from '../components/ui/Modal';
 import { usePageHeader } from '../components/PageHeader';
 import { Panel, SectionHead } from '../components/Panel';
 import { Skeleton } from '../components/Skeleton';
-import { IconButton } from '../components/ui/Button';
 import { DatePicker } from '../components/ui/DatePicker';
 import { NumberField } from '../components/ui/NumberField';
 import { SearchField } from '../components/ui/SearchField';
@@ -59,6 +58,7 @@ import {
     type FieldErrors,
     type LineInput,
 } from './bankTransactionCategorize.state';
+import { Button, ButtonLink, IconButton } from '../components/ui/Button';
 
 type Props = { id: BankTransactionId; loanId: LoanId | null };
 
@@ -342,20 +342,18 @@ function CategorizeForm({
                     catalog={catalog}
                 />
                 <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-border-soft">
-                    <Link
-                        to="/bank-transactions"
-                        search={{ page: 1, filter: 'Inbox', q: '' }}
-                        className="px-3 py-[7px] rounded-lg text-sm font-medium text-fg-2 hover:text-fg-1"
+                    <ButtonLink
+                        variant="ghost"
+                        href={{
+                            to: '/bank-transactions',
+                            search: { page: 1, filter: 'Inbox', q: '' },
+                        }}
                     >
                         <Trans>Cancel</Trans>
-                    </Link>
-                    <button
-                        type="submit"
-                        disabled={categorize.isPending}
-                        className="px-3 py-[7px] rounded-lg text-sm font-medium text-white bg-brand-primary hover:bg-brand-primary-dark disabled:opacity-60"
-                    >
+                    </ButtonLink>
+                    <Button variant="primary" type="submit" isDisabled={categorize.isPending}>
                         {categorize.isPending ? t`Categorizing…` : t`Categorize`}
-                    </button>
+                    </Button>
                 </div>
             </Panel>
         </Form>
@@ -520,14 +518,10 @@ function Lines({
             ))}
             <FieldError name="Lines" errors={fieldErrors} />
             <div className="mt-2">
-                <button
-                    type="button"
-                    onClick={onAdd}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-fg-2 hover:text-fg-1 hover:bg-surface-2"
-                >
+                <Button variant="ghost" onPress={onAdd}>
                     <Icon name="plus" size={12} strokeWidth={2} />
                     <Trans>Add line</Trans>
-                </button>
+                </Button>
             </div>
         </div>
     );
@@ -752,29 +746,27 @@ function AttachOptionsPanel({
                     <Trans>Sibling-of-self-transfer?</Trans>
                 </span>
                 {hint && (
-                    <button
-                        type="button"
-                        onClick={() => void attachTo(hint.id)}
-                        disabled={attach.isPending}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-brand-primary hover:bg-brand-primary-soft disabled:opacity-60"
+                    <Button
+                        variant="secondary"
+                        onPress={() => void attachTo(hint.id)}
+                        isDisabled={attach.isPending}
                     >
                         <Icon name="link" size={13} strokeWidth={2} />
                         <Trans>
                             Attach to journal entry on {hint.date} · {hint.otherAccountName}
                         </Trans>
-                    </button>
+                    </Button>
                 )}
-                <button
-                    type="button"
-                    onClick={() => {
+                <Button
+                    variant="secondary"
+                    onPress={() => {
                         setPickerOpen(true);
                     }}
-                    disabled={attach.isPending}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-fg-1 border border-border-strong hover:bg-surface-1 disabled:opacity-60"
+                    isDisabled={attach.isPending}
                 >
                     <Icon name="search" size={13} strokeWidth={2} />
                     <Trans>Pick a journal entry to attach to…</Trans>
-                </button>
+                </Button>
                 <span className="text-fg-3">
                     <Trans>or scroll down to create a new journal entry.</Trans>
                 </span>
@@ -874,48 +866,46 @@ function JePickerModal({
             )}
 
             {filtered.length > 0 && (
-                <ul className="flex flex-col gap-1 max-h-80 overflow-auto">
-                    {filtered.map(candidate => (
-                        <li key={candidate.id}>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    onPick(candidate.id);
-                                }}
-                                className="w-full text-left px-3 py-2 rounded-lg border border-border-soft hover:bg-surface-2 flex items-baseline justify-between gap-2"
-                            >
-                                <span className="flex flex-col leading-tight min-w-0">
-                                    <span className="text-sm text-fg-1 truncate">
-                                        {candidate.description ?? t`(no description)`}
-                                    </span>
-                                    <span className="text-xs text-fg-3 flex items-center gap-1 min-w-0">
-                                        <span className="shrink-0">{candidate.date} ·</span>
-                                        <AccountLabel
-                                            accountId={candidate.otherAccountId}
-                                            fallbackName={candidate.otherAccountName}
-                                            glyph="none"
-                                        />
-                                    </span>
+                <ListBox
+                    aria-label={t`Matching journal entries`}
+                    items={filtered}
+                    onAction={key => {
+                        onPick(key as JournalEntryId);
+                    }}
+                    className="flex flex-col gap-1 max-h-80 overflow-auto outline-none"
+                >
+                    {candidate => (
+                        <ListBoxItem
+                            textValue={candidate.description ?? candidate.date}
+                            className="px-3 py-2 rounded-lg border border-border-soft cursor-pointer outline-none flex items-baseline justify-between gap-2 data-[hovered]:bg-surface-2 data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary"
+                        >
+                            <span className="flex flex-col leading-tight min-w-0">
+                                <span className="text-sm text-fg-1 truncate">
+                                    {candidate.description ?? t`(no description)`}
                                 </span>
-                                <span className="text-xs font-mono text-fg-2 tabular-nums shrink-0">
-                                    {formatMoney(candidate.amount, bt.money.currencyCode, catalog, {
-                                        sign: true,
-                                    })}
+                                <span className="text-xs text-fg-3 flex items-center gap-1 min-w-0">
+                                    <span className="shrink-0">{candidate.date} ·</span>
+                                    <AccountLabel
+                                        accountId={candidate.otherAccountId}
+                                        fallbackName={candidate.otherAccountName}
+                                        glyph="none"
+                                    />
                                 </span>
-                            </button>
-                        </li>
-                    ))}
-                </ul>
+                            </span>
+                            <span className="text-xs font-mono text-fg-2 tabular-nums shrink-0">
+                                {formatMoney(candidate.amount, bt.money.currencyCode, catalog, {
+                                    sign: true,
+                                })}
+                            </span>
+                        </ListBoxItem>
+                    )}
+                </ListBox>
             )}
 
             <ModalFooter>
-                <button
-                    type="button"
-                    onClick={onClose}
-                    className="px-3 py-[7px] rounded-lg text-sm font-medium text-fg-2 hover:text-fg-1"
-                >
+                <Button variant="ghost" onPress={onClose}>
                     <Trans>Cancel</Trans>
-                </button>
+                </Button>
             </ModalFooter>
         </Modal>
     );

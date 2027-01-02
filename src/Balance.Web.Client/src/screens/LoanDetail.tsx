@@ -22,7 +22,7 @@ import { LoanChart } from './LoanChart';
 import { Panel, SectionHead } from '../components/Panel';
 import { usePageHeader } from '../components/PageHeader';
 import { Skeleton } from '../components/Skeleton';
-import { Button } from '../components/ui/Button';
+import { Button, IconButton } from '../components/ui/Button';
 import { useToast } from '../components/ui/Toast';
 import { formatTableDate, todayIso } from '../lib/dates';
 import type { LoanId, LoanPartId } from '../lib/domain';
@@ -38,6 +38,7 @@ import { ScheduleTable } from './LoanScheduleTable';
 import { Simulator } from './LoanSimulator';
 import { buildScenario, initialSimulator, type SimulatorState } from './loanDetail.state';
 import { scaleOf } from '../lib/money';
+import { EntityActions } from '../components/EntityActions';
 
 export function LoanDetail({ id }: { id: LoanId }) {
     const { t } = useLingui();
@@ -106,16 +107,14 @@ function LoanDetailLoaded({ loan }: { loan: LoanDetailModel }) {
                 <SectionHead
                     subtitle={t`${loan.lenderName} · interest on ${loan.interestExpenseAccountName}`}
                     action={
-                        <div className="flex items-center gap-2">
-                            <Button
-                                variant="secondary"
-                                onPress={() => {
-                                    setEditingLoan(true);
-                                }}
-                            >
-                                <Icon name="pencil" size={14} strokeWidth={2} />
-                                <Trans>Edit</Trans>
-                            </Button>
+                        <EntityActions
+                            onEdit={() => {
+                                setEditingLoan(true);
+                            }}
+                            onDelete={() => {
+                                setDeleting(true);
+                            }}
+                        >
                             <Button
                                 variant="secondary"
                                 onPress={() => {
@@ -125,15 +124,7 @@ function LoanDetailLoaded({ loan }: { loan: LoanDetailModel }) {
                                 <Icon name="plus" size={14} strokeWidth={2} />
                                 <Trans>Add part</Trans>
                             </Button>
-                            <Button
-                                variant="danger"
-                                onPress={() => {
-                                    setDeleting(true);
-                                }}
-                            >
-                                <Trans>Delete</Trans>
-                            </Button>
-                        </div>
+                        </EntityActions>
                     }
                 />
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -438,12 +429,10 @@ function PartsTable({
                 return (
                     <div key={part.id} className="rounded-lg border border-border-soft">
                         <div className="px-3 py-2.5 grid grid-cols-[auto_minmax(0,1.4fr)_repeat(4,minmax(0,1fr))_auto] items-center gap-3">
-                            <button
-                                type="button"
-                                onClick={() => {
+                            <IconButton
+                                onPress={() => {
                                     toggle(part.id);
                                 }}
-                                className="text-fg-3 hover:text-fg-1"
                                 aria-label={
                                     isOpen ? t`Collapse rate history` : t`Show rate history`
                                 }
@@ -453,7 +442,7 @@ function PartsTable({
                                     size={15}
                                     strokeWidth={2}
                                 />
-                            </button>
+                            </IconButton>
                             <div className="min-w-0">
                                 <div className="text-sm font-medium text-fg-1 truncate">
                                     {part.label}

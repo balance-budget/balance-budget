@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Form, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useAccounts, type Account } from '../api/accounts';
 import { useCounterparties, useCreateCounterparty } from '../api/counterparties';
 import { useCurrencyCatalog, type CurrencyCatalog } from '../api/currencies';
@@ -15,7 +15,7 @@ import { Icon } from '../components/Icon';
 import { Panel, SectionHead } from '../components/Panel';
 import { usePageHeader } from '../components/PageHeader';
 import { Skeleton } from '../components/Skeleton';
-import { Button, IconButton } from '../components/ui/Button';
+import { Button, ButtonLink, IconButton } from '../components/ui/Button';
 import { DatePicker } from '../components/ui/DatePicker';
 import { NumberField } from '../components/ui/NumberField';
 import { TextField } from '../components/ui/TextField';
@@ -259,13 +259,15 @@ function JournalNewForm({
                     />
                 )}
                 <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-border-soft">
-                    <Link
-                        to="/activity"
-                        search={{ page: 1, q: '', account: '', from: '', to: '' }}
-                        className="px-3 py-[7px] rounded-lg text-sm font-medium text-fg-2 hover:text-fg-1"
+                    <ButtonLink
+                        variant="ghost"
+                        href={{
+                            to: '/activity',
+                            search: { page: 1, q: '', account: '', from: '', to: '' },
+                        }}
                     >
                         <Trans>Cancel</Trans>
-                    </Link>
+                    </ButtonLink>
                     <Button type="submit" variant="primary" isDisabled={create.isPending}>
                         {create.isPending ? (
                             <Trans>Creating…</Trans>
@@ -492,7 +494,7 @@ function SimpleLegColumn({
                     <h3 className="text-sm font-semibold text-fg-1">{heading}</h3>
                     <span className="text-xs text-fg-3">{subheading}</span>
                 </div>
-                <Button variant="ghost" onPress={onAdd} className="px-2 py-1 text-xs font-normal">
+                <Button variant="ghost" onPress={onAdd}>
                     <Icon name="plus" size={12} strokeWidth={2} />
                     <Trans>Add</Trans>
                 </Button>
@@ -664,7 +666,7 @@ function AdvancedLines({
                 );
             })}
             <div className="flex items-center justify-between mt-2">
-                <Button variant="ghost" onPress={addLine} className="px-2 py-1 text-xs font-normal">
+                <Button variant="ghost" onPress={addLine}>
                     <Icon name="plus" size={12} strokeWidth={2} />
                     <Trans>Add line</Trans>
                 </Button>

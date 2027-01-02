@@ -1,11 +1,17 @@
-import { Button as AriaButton, type ButtonProps as AriaButtonProps } from 'react-aria-components';
+import {
+    Button as AriaButton,
+    type ButtonProps as AriaButtonProps,
+    Link as AriaLink,
+    type LinkProps as AriaLinkProps,
+} from 'react-aria-components';
 import { composeTailwindRenderProps } from './compose';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const BASE =
-    'inline-flex h-9 items-center justify-center gap-1.5 px-3 rounded-lg text-sm font-medium ' +
-    'outline-none data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary disabled:opacity-60';
+    'inline-flex h-9 items-center justify-center gap-1.5 px-3 rounded-lg text-sm font-medium cursor-pointer ' +
+    'outline-none data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary ' +
+    'data-[disabled]:opacity-60 data-[disabled]:cursor-default';
 
 const VARIANT: Record<ButtonVariant, string> = {
     primary:
@@ -16,6 +22,8 @@ const VARIANT: Record<ButtonVariant, string> = {
     danger: 'text-white bg-danger data-[hovered]:bg-danger data-[pressed]:bg-danger-strong',
 };
 
+const buttonStyles = (variant: ButtonVariant) => `${BASE} ${VARIANT[variant]}`;
+
 export type ButtonProps = AriaButtonProps & {
     variant?: ButtonVariant;
 };
@@ -24,7 +32,21 @@ export function Button({ variant = 'secondary', ...props }: ButtonProps) {
     return (
         <AriaButton
             {...props}
-            className={composeTailwindRenderProps(props.className, `${BASE} ${VARIANT[variant]}`)}
+            className={composeTailwindRenderProps(props.className, buttonStyles(variant))}
+        />
+    );
+}
+
+export type ButtonLinkProps = AriaLinkProps & {
+    variant?: ButtonVariant;
+};
+
+/** A link that navigates (ADR-0040) dressed as a button, e.g. a "New …" call to action. */
+export function ButtonLink({ variant = 'secondary', ...props }: ButtonLinkProps) {
+    return (
+        <AriaLink
+            {...props}
+            className={composeTailwindRenderProps(props.className, buttonStyles(variant))}
         />
     );
 }

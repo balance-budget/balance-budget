@@ -8,7 +8,6 @@ import { useJournalEntries, type JournalEntry } from '../api/journalEntries';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/ErrorState';
 import { AccountLegs } from '../components/AccountLegs';
-import { Icon } from '../components/Icon';
 import { Pagination } from '../components/Pagination';
 import { Panel, SectionHead } from '../components/Panel';
 import { usePageHeader } from '../components/PageHeader';
@@ -23,6 +22,7 @@ import { handleActionError } from '../lib/formErrors';
 import { projectEntry } from '../lib/journalProjection';
 import { LinkedBankAccountsSection } from './LinkedBankAccounts';
 import { CounterpartyFormModal } from './CounterpartyForm';
+import { EntityActions } from '../components/EntityActions';
 
 const PAGE_SIZE = 50;
 
@@ -73,28 +73,14 @@ export function CounterpartyDetail({ id, page, hrefForPage }: Props) {
                 <SectionHead
                     title={<Trans>Linked bank accounts</Trans>}
                     action={
-                        <div className="flex items-center gap-2 shrink-0">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setEditing(true);
-                                }}
-                                className="inline-flex items-center gap-2 px-3 py-[7px] rounded-lg text-sm font-medium text-fg-2 hover:text-fg-1 hover:bg-surface-2"
-                            >
-                                <Icon name="pencil" size={14} strokeWidth={2} />
-                                <Trans>Edit</Trans>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setDeleting(true);
-                                }}
-                                className="inline-flex items-center gap-2 px-3 py-[7px] rounded-lg text-sm font-medium text-fg-2 hover:text-danger hover:bg-surface-2"
-                            >
-                                <Icon name="trash" size={14} strokeWidth={2} />
-                                <Trans>Delete</Trans>
-                            </button>
-                        </div>
+                        <EntityActions
+                            onEdit={() => {
+                                setEditing(true);
+                            }}
+                            onDelete={() => {
+                                setDeleting(true);
+                            }}
+                        />
                     }
                 />
                 <LinkedBankAccountsSection owner={{ kind: 'counterparty', id: cp.id }} />

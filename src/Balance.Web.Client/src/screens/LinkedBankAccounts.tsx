@@ -13,6 +13,8 @@ import { Skeleton } from '../components/Skeleton';
 import type { AccountId, CounterpartyId } from '../lib/domain';
 import { BankAccountFormModal, type BankAccountOwnerPrefill } from './BankAccountForm';
 import { bankAccountTypeIcon } from '../lib/visualHints';
+import { Button, IconButton } from '../components/ui/Button';
+import { TooltipHint } from '../components/ui/Tooltip';
 
 type Owner = { kind: 'account'; id: AccountId } | { kind: 'counterparty'; id: CounterpartyId };
 
@@ -67,16 +69,15 @@ export function LinkedBankAccountsSection({ owner }: { owner: Owner }) {
                     ))
                 )}
                 <div className="pt-3 mt-3 border-t border-border-soft">
-                    <button
-                        type="button"
-                        onClick={() => {
+                    <Button
+                        variant="secondary"
+                        onPress={() => {
                             setCreating(true);
                         }}
-                        className="inline-flex items-center gap-2 px-3 py-[7px] rounded-lg text-sm font-medium text-brand-primary hover:bg-brand-primary-soft"
                     >
                         <Icon name="plus" size={14} strokeWidth={2} />
                         <Trans>Add bank account</Trans>
-                    </button>
+                    </Button>
                 </div>
             </div>
             {creating && (
@@ -133,15 +134,11 @@ function LinkedRow({
                     </span>
                 </div>
             </Link>
-            <button
-                type="button"
-                onClick={onReassign}
-                aria-label={t`Reassign`}
-                title={t`Reassign to a different owner`}
-                className="shrink-0 p-2 rounded-lg text-fg-3 hover:text-fg-1 hover:bg-surface-2"
-            >
-                <Icon name="arrow-left-right" size={14} strokeWidth={2} />
-            </button>
+            <TooltipHint hint={t`Reassign to a different owner`}>
+                <IconButton onPress={onReassign} aria-label={t`Reassign`} className="shrink-0 p-2">
+                    <Icon name="arrow-left-right" size={14} strokeWidth={2} />
+                </IconButton>
+            </TooltipHint>
         </div>
     );
 }
