@@ -2,6 +2,7 @@ using Balance.Configuration;
 using Balance.Configuration.Helpers;
 using Balance.Data;
 using Balance.Services.Accounts;
+using Balance.Services.ApiTokens;
 using Balance.Services.BankAccounts;
 using Balance.Services.BankTransactions;
 using Balance.Services.Contracts;
@@ -15,6 +16,7 @@ using Balance.Services.Outlook;
 using Balance.Services.Reports;
 using Balance.Services.Search;
 using Balance.Services.Suggestions;
+using Balance.Services.Users;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -69,6 +71,8 @@ public static class ServiceCollectionExtensions
             .AddScoped<IDashboardService, DashboardService>()
             .AddScoped<IReportsService, ReportsService>()
             .AddScoped<IDatabaseMaintenanceService, DatabaseMaintenanceService>()
+            .AddScoped<IUserService, UserService>()
+            .AddScoped<IApiTokenService, ApiTokenService>()
             .AddSingleton<SuggestionIndexHolder>()
             .AddScoped<SuggestionIndexBuilder>()
             .AddScoped<SuggestionService>()

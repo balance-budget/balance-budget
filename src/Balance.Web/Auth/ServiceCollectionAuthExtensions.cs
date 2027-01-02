@@ -39,21 +39,9 @@ internal static class ServiceCollectionAuthExtensions
             .AddPolicyScheme(AuthSchemes.Selector, "Selector", policy =>
             {
                 policy.ForwardDefaultSelector = static context =>
-                {
-                    if (
-                        context.Request.Headers.TryGetValue("Authorization", out var header)
-                        && header.ToString() is { } value
-                        && value.StartsWith("Bearer ", StringComparison.Ordinal)
-                        && value
-                            .AsSpan(7)
-                            .TrimStart()
-                            .StartsWith(AuthSchemes.ApiTokenPrefix, StringComparison.Ordinal)
-                    )
-                    {
-                        return AuthSchemes.ApiToken;
-                    }
-                    return IdentityConstants.ApplicationScheme;
-                };
+                    ApiTokenBearer.TryRead(context.Request, out _)
+                        ? AuthSchemes.ApiToken
+                        : IdentityConstants.ApplicationScheme;
             })
             .AddCookie(IdentityConstants.ApplicationScheme, cookie =>
             {

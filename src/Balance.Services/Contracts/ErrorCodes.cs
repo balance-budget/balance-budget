@@ -84,6 +84,14 @@ public static class ErrorCodes
     public const string JournalLineReassignTargetNotPostable =
         "journal.reassign_target_not_postable";
 
+    // User (ADR-0016)
+    public const string UserInvalid = "user.invalid";
+    public const string UserCannotDisableSelf = "user.cannot_disable_self";
+    public const string UserLastActive = "user.last_active";
+
+    // API token (ADR-0016)
+    public const string ApiTokenRejected = "api_token.rejected";
+
     // Loan (ADR-0025)
     public const string AccountLoanManaged = "account.loan_managed";
     public const string LoanPartAccountSelection = "loan.part_account_selection";

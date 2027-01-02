@@ -1,19 +1,15 @@
 using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
-using Balance.Configuration.Options;
-using Balance.Data;
 using Balance.Data.Entities;
 using Balance.Data.Entities.Ids;
+using Balance.Services.Contracts;
 using Balance.Web.Auth;
 using Balance.Web.Filters;
+using Balance.Web.Mappers;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace Balance.Web.Endpoints.Auth;
 
@@ -39,13 +35,12 @@ internal static class AuthEndpoints
             .WithValidation<LoginRequest>()
             .WithName("Login");
 
-        group.MapPost("/logout", LogoutAsync).RequireAuthorization().WithName("Logout");
+        group.MapPost("/logout", LogoutAsync).WithName("Logout");
 
         group.MapGet("/me", MeAsync).WithName("Me");
 
         group
             .MapPut("/me/preferences", UpdatePreferencesAsync)
-            .RequireAuthorization()
             .WithValidation<UpdateUserPreferencesRequest>()
             .WithName("UpdateUserPreferences");
     }
@@ -59,70 +54,33 @@ internal static class AuthEndpoints
     }
 
     private static async Task<
-        Results<NoContent, NotFound, ValidationProblem, BadRequest<ProblemDetails>>
+        Results<
+            NoContent,
+            NotFound<ProblemDetails>,
+            Conflict<ProblemDetails>,
+            UnprocessableEntity<ProblemDetails>,
+            ValidationProblem
+        >
     > SetupAsync(
         [FromBody] SetupRequest request,
-        [FromServices] BalanceDbContext db,
-        [FromServices] UserManager<BalanceUser> userManager,
-        [FromServices] IOptions<AuthOptions> authOptions,
+        [FromServices] IUserService userService,
         HttpContext httpContext,
         CancellationToken cancellationToken
     )
     {
-        // Empty-table guard first: once a user exists, the wizard is gone for good — and
-        // it 404s rather than 409s so probing the URL does not reveal the machinery
-        // ever existed (ADR 0016).
-        var anyUser = await db.Users.AnyAsync(cancellationToken);
-        if (anyUser)
-        {
-            return TypedResults.NotFound();
-        }
-
-        // SetupToken guard. If configured, must match exactly. Constant-time compare.
-        // If not configured, accept any value (development convenience — the empty-table
-        // guard is still in force).
-        var expectedToken = authOptions.Value.SetupToken;
-        if (!string.IsNullOrEmpty(expectedToken))
-        {
-            if (string.IsNullOrEmpty(request.SetupToken))
-            {
-                return TypedResults.NotFound();
-            }
-            var expected = Encoding.UTF8.GetBytes(expectedToken);
-            var actual = Encoding.UTF8.GetBytes(request.SetupToken);
-            if (!CryptographicOperations.FixedTimeEquals(expected, actual))
-            {
-                return TypedResults.NotFound();
-            }
-        }
-
-        var user = new BalanceUser
-        {
-            Id = new UserId(Guid.CreateVersion7()),
-            Email = request.Email,
-            UserName = request.Email,
-            DisplayName = request.DisplayName,
-        };
-        var createResult = await userManager.CreateAsync(user, request.Password);
-        if (!createResult.Succeeded)
-        {
-            return TypedResults.BadRequest(
-                new ProblemDetails
-                {
-                    Title = "Setup failed",
-                    Detail = string.Join(
-                        "; ",
-                        createResult.Errors.Select(e => $"{e.Code}: {e.Description}")
-                    ),
-                    Status = StatusCodes.Status400BadRequest,
-                }
-            );
-        }
+        var result = await userService.SetUpAsync(
+            new CreateUserInput(request.Email, request.Password, request.DisplayName),
+            request.SetupToken,
+            cancellationToken
+        );
+        if (result.IsFailure)
+            return new Result(result.Error).ToNoContent();
 
         // Sign the new user in immediately so the SPA can navigate straight to the app.
+        var user = result.Value;
         await httpContext.SignInAsync(
             IdentityConstants.ApplicationScheme,
-            BuildCookiePrincipal(user)
+            BuildCookiePrincipal(user.Id, user.Email, user.Email)
         );
         return TypedResults.NoContent();
     }
@@ -155,7 +113,7 @@ internal static class AuthEndpoints
 
         await httpContext.SignInAsync(
             IdentityConstants.ApplicationScheme,
-            BuildCookiePrincipal(user)
+            BuildCookiePrincipal(user.Id, user.UserName ?? user.Email, user.Email)
         );
         return TypedResults.NoContent();
     }
@@ -172,33 +130,24 @@ internal static class AuthEndpoints
 
     private static async Task<Results<Ok<CurrentUserResponse>, UnauthorizedHttpResult>> MeAsync(
         HttpContext httpContext,
-        [FromServices] UserManager<BalanceUser> userManager
+        [FromServices] IUserService userService,
+        CancellationToken cancellationToken
     )
     {
-        if (httpContext.User.Identity is not { IsAuthenticated: true } identity)
-        {
+        var result = await userService.GetProfileAsync(
+            httpContext.User.GetUserId(),
+            cancellationToken
+        );
+        if (result.IsFailure)
             return TypedResults.Unauthorized();
-        }
 
-        var userIdClaim = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (userIdClaim is null || !Guid.TryParse(userIdClaim, out var userIdValue))
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        var userId = new UserId(userIdValue);
-        var user = await userManager.Users.FirstOrDefaultAsync(u => u.Id == userId);
-        if (user is null)
-        {
-            return TypedResults.Unauthorized();
-        }
-
+        var user = result.Value;
         return TypedResults.Ok(
             new CurrentUserResponse(
                 user.Id,
-                user.Email ?? string.Empty,
+                user.Email,
                 user.DisplayName,
-                identity.AuthenticationType ?? string.Empty,
+                httpContext.User.Identity?.AuthenticationType ?? string.Empty,
                 user.Language,
                 user.DateFormat,
                 user.NumberFormat,
@@ -207,37 +156,34 @@ internal static class AuthEndpoints
         );
     }
 
-    // PUT (replace) semantics: the SPA always sends the full preference set, so a
-    // null field clears that preference back to the application default. The values
-    // are opaque to the backend (ADR-0022) — validated for length only.
+    // PUT (replace) semantics: the SPA always sends the full preference set, so a null field
+    // clears that preference back to the application default.
     private static async Task<
-        Results<NoContent, UnauthorizedHttpResult, ValidationProblem>
+        Results<
+            NoContent,
+            NotFound<ProblemDetails>,
+            Conflict<ProblemDetails>,
+            UnprocessableEntity<ProblemDetails>,
+            ValidationProblem
+        >
     > UpdatePreferencesAsync(
         [FromBody] UpdateUserPreferencesRequest request,
-        [FromServices] UserManager<BalanceUser> userManager,
-        HttpContext httpContext
+        [FromServices] IUserService userService,
+        HttpContext httpContext,
+        CancellationToken cancellationToken
     )
     {
-        var userIdClaim = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (userIdClaim is null || !Guid.TryParse(userIdClaim, out var userIdValue))
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        var userId = new UserId(userIdValue);
-        var user = await userManager.Users.FirstOrDefaultAsync(u => u.Id == userId);
-        if (user is null)
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        user.Language = request.Language;
-        user.DateFormat = request.DateFormat;
-        user.NumberFormat = request.NumberFormat;
-        user.Theme = request.Theme;
-        await userManager.UpdateAsync(user);
-
-        return TypedResults.NoContent();
+        var result = await userService.UpdatePreferencesAsync(
+            httpContext.User.GetUserId(),
+            new UserPreferencesInput(
+                request.Language,
+                request.DateFormat,
+                request.NumberFormat,
+                request.Theme
+            ),
+            cancellationToken
+        );
+        return result.ToNoContent();
     }
 
     private static Ok<AntiforgeryTokenResponse> AntiforgeryTokenAsync(
@@ -253,13 +199,13 @@ internal static class AuthEndpoints
         return TypedResults.Ok(new AntiforgeryTokenResponse(tokens.RequestToken ?? string.Empty));
     }
 
-    private static ClaimsPrincipal BuildCookiePrincipal(BalanceUser user)
+    private static ClaimsPrincipal BuildCookiePrincipal(UserId id, string? name, string? email)
     {
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, user.Id.Value.ToString()),
-            new(ClaimTypes.Name, user.UserName ?? user.Email ?? string.Empty),
-            new(ClaimTypes.Email, user.Email ?? string.Empty),
+            new(ClaimTypes.NameIdentifier, id.Value.ToString()),
+            new(ClaimTypes.Name, name ?? string.Empty),
+            new(ClaimTypes.Email, email ?? string.Empty),
         };
         var identity = new ClaimsIdentity(claims, IdentityConstants.ApplicationScheme);
         return new ClaimsPrincipal(identity);
