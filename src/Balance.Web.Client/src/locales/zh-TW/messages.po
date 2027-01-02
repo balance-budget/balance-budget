@@ -183,6 +183,9 @@ msgstr "{label}（預估）"
 msgid "{readyCount, plural, one {Save # row} other {Save # rows}}"
 msgstr "{readyCount, plural, other {儲存 # 列}}"
 
+msgid "{scale, plural, one {At most # decimal place} other {At most # decimal places}}"
+msgstr "{scale, plural, other {最多 # 位小數}}"
+
 msgid "{selectionCount, plural, one {Dismiss # row} other {Dismiss # rows}}"
 msgstr "{selectionCount, plural, other {忽略 # 列}}"
 
@@ -206,11 +209,26 @@ msgstr "── 無"
 msgid "── None (self-transfer)"
 msgstr "── 無（本人帳戶轉帳）"
 
+msgid "1M"
+msgstr "1個月"
+
+msgid "1Y"
+msgstr "1年"
+
 msgid "2–8 uppercase letters or digits, e.g. EUR, USD, BTC."
 msgstr "2–8 個大寫字母或數字，例如 EUR、USD、BTC。"
 
 msgid "31 Dec {year}"
 msgstr "{year} 年 12 月 31 日"
+
+msgid "3M"
+msgstr "3個月"
+
+msgid "3Y"
+msgstr "3年"
+
+msgid "6M"
+msgstr "6個月"
 
 msgid "A construction deposit needs an asset account, an income account, and a rate. Set all three or none."
 msgstr "建築存款需要資產帳戶、收入帳戶和利率。三者全設或全不設。"
@@ -359,6 +377,9 @@ msgstr "已分配"
 msgid "Amount"
 msgstr "金額"
 
+msgid "Amount is too large"
+msgstr "金額過大"
+
 msgid "Amount must be non-zero."
 msgstr "金額不可為零。"
 
@@ -395,6 +416,9 @@ msgstr "套用至已選取的 {0} 筆"
 
 msgid "As on the lender's statement"
 msgstr "如貸方對帳單所示"
+
+msgid "Asset"
+msgstr "資產"
 
 msgid "Asset account holding the deposit…"
 msgstr "持有此存款的資產帳戶…"
@@ -555,8 +579,8 @@ msgstr "可包含交易"
 msgid "Cancel"
 msgstr "取消"
 
-msgid "Card"
-msgstr "卡片"
+#~ msgid "Card"
+#~ msgstr "卡片"
 
 msgid "Card identifier"
 msgstr "卡片識別碼"
@@ -827,8 +851,8 @@ msgstr "貨幣"
 msgid "Currency deleted."
 msgstr "已刪除貨幣。"
 
-msgid "Current"
-msgstr "目前"
+#~ msgid "Current"
+#~ msgstr "目前"
 
 msgid "Current account"
 msgstr "活期帳戶"
@@ -1128,6 +1152,9 @@ msgstr "已結束"
 msgid "Ended loans"
 msgstr "已結束的貸款"
 
+msgid "Enter a number, e.g. 12.34"
+msgstr "請輸入數字，例如 12.34"
+
 msgid "Enter a positive amount"
 msgstr "請輸入正數金額"
 
@@ -1200,6 +1227,9 @@ msgstr "{accountName} 的預期支付與收入。"
 
 msgid "Expected payments and income that shape the projection."
 msgstr "形成預測的預期支付與收入。"
+
+msgid "Expense"
+msgstr "支出"
 
 msgid "Expenses"
 msgstr "支出"
@@ -1460,6 +1490,9 @@ msgid "Lender"
 msgstr "貸方"
 
 msgid "Liabilities"
+msgstr "負債"
+
+msgid "Liability"
 msgstr "負債"
 
 msgid "Liability account"
@@ -2145,8 +2178,8 @@ msgstr "儲存中 {0}/{1}…"
 msgid "Saving…"
 msgstr "儲存中…"
 
-msgid "Savings"
-msgstr "儲蓄"
+#~ msgid "Savings"
+#~ msgstr "儲蓄"
 
 msgid "Savings account"
 msgstr "儲蓄帳戶"
@@ -2534,6 +2567,9 @@ msgstr "現金的來源與流向"
 
 msgid "Where your balances are heading, from your recurring items."
 msgstr "根據經常性支出項目，來預測餘額的走向。"
+
+msgid "Whole numbers only"
+msgstr "僅限整數"
 
 msgid "will dismiss"
 msgstr "將忽略"

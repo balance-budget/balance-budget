@@ -183,6 +183,9 @@ msgstr "{label} (projected)"
 msgid "{readyCount, plural, one {Save # row} other {Save # rows}}"
 msgstr "{readyCount, plural, one {Save # row} other {Save # rows}}"
 
+msgid "{scale, plural, one {At most # decimal place} other {At most # decimal places}}"
+msgstr "{scale, plural, one {At most # decimal place} other {At most # decimal places}}"
+
 msgid "{selectionCount, plural, one {Dismiss # row} other {Dismiss # rows}}"
 msgstr "{selectionCount, plural, one {Dismiss # row} other {Dismiss # rows}}"
 
@@ -206,11 +209,26 @@ msgstr "── None"
 msgid "── None (self-transfer)"
 msgstr "── None (self-transfer)"
 
+msgid "1M"
+msgstr "1M"
+
+msgid "1Y"
+msgstr "1Y"
+
 msgid "2–8 uppercase letters or digits, e.g. EUR, USD, BTC."
 msgstr "2–8 uppercase letters or digits, e.g. EUR, USD, BTC."
 
 msgid "31 Dec {year}"
 msgstr "31 Dec {year}"
+
+msgid "3M"
+msgstr "3M"
+
+msgid "3Y"
+msgstr "3Y"
+
+msgid "6M"
+msgstr "6M"
 
 msgid "A construction deposit needs an asset account, an income account, and a rate. Set all three or none."
 msgstr "A construction deposit needs an asset account, an income account, and a rate. Set all three or none."
@@ -359,6 +377,9 @@ msgstr "Allocated"
 msgid "Amount"
 msgstr "Amount"
 
+msgid "Amount is too large"
+msgstr "Amount is too large"
+
 msgid "Amount must be non-zero."
 msgstr "Amount must be non-zero."
 
@@ -395,6 +416,9 @@ msgstr "Apply to {0} selected"
 
 msgid "As on the lender's statement"
 msgstr "As on the lender's statement"
+
+msgid "Asset"
+msgstr "Asset"
 
 msgid "Asset account holding the deposit…"
 msgstr "Asset account holding the deposit…"
@@ -555,8 +579,8 @@ msgstr "Can contain transactions"
 msgid "Cancel"
 msgstr "Cancel"
 
-msgid "Card"
-msgstr "Card"
+#~ msgid "Card"
+#~ msgstr "Card"
 
 msgid "Card identifier"
 msgstr "Card identifier"
@@ -827,8 +851,8 @@ msgstr "Currency"
 msgid "Currency deleted."
 msgstr "Currency deleted."
 
-msgid "Current"
-msgstr "Current"
+#~ msgid "Current"
+#~ msgstr "Current"
 
 msgid "Current account"
 msgstr "Current account"
@@ -1128,6 +1152,9 @@ msgstr "Ended"
 msgid "Ended loans"
 msgstr "Ended loans"
 
+msgid "Enter a number, e.g. 12.34"
+msgstr "Enter a number, e.g. 12.34"
+
 msgid "Enter a positive amount"
 msgstr "Enter a positive amount"
 
@@ -1200,6 +1227,9 @@ msgstr "Expected payments and income for {accountName}."
 
 msgid "Expected payments and income that shape the projection."
 msgstr "Expected payments and income that shape the projection."
+
+msgid "Expense"
+msgstr "Expense"
 
 msgid "Expenses"
 msgstr "Expenses"
@@ -1461,6 +1491,9 @@ msgstr "Lender"
 
 msgid "Liabilities"
 msgstr "Liabilities"
+
+msgid "Liability"
+msgstr "Liability"
 
 msgid "Liability account"
 msgstr "Liability account"
@@ -2145,8 +2178,8 @@ msgstr "Saving {0}/{1}…"
 msgid "Saving…"
 msgstr "Saving…"
 
-msgid "Savings"
-msgstr "Savings"
+#~ msgid "Savings"
+#~ msgstr "Savings"
 
 msgid "Savings account"
 msgstr "Savings account"
@@ -2534,6 +2567,9 @@ msgstr "Where money came in and where it went"
 
 msgid "Where your balances are heading, from your recurring items."
 msgstr "Where your balances are heading, from your recurring items."
+
+msgid "Whole numbers only"
+msgstr "Whole numbers only"
 
 msgid "will dismiss"
 msgstr "will dismiss"

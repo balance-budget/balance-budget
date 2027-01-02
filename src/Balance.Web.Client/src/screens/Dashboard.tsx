@@ -27,6 +27,7 @@ import { TrendChart } from '../components/TrendChart';
 import { UpcomingPanel } from '../components/UpcomingPanel';
 import { selectedKey } from '../components/ui/selection';
 import { ToggleButton, ToggleButtonGroup } from '../components/ui/ToggleButtonGroup';
+import { NET_WORTH_RANGE_LABELS, TREND_RANGE_LABELS } from '../i18n/labels';
 import { isLedgerAccount, type Horizon } from '../lib/domain';
 
 function AccountRow({ account }: { account: Account }) {
@@ -289,7 +290,7 @@ function BalanceTierPanel({
 }
 
 function BalanceTierPanels() {
-    const { t } = useLingui();
+    const { t, i18n } = useLingui();
     const [range, setRange] = useState<TrendRange>('3M');
     const trend = useAccountBalanceTrend(range);
     // Lives here so toggles survive a range switch (TrendChart briefly unmounts behind the
@@ -316,7 +317,7 @@ function BalanceTierPanels() {
         >
             {TREND_RANGES.map(p => (
                 <ToggleButton key={p} id={p}>
-                    {p}
+                    {i18n._(TREND_RANGE_LABELS[p])}
                 </ToggleButton>
             ))}
         </ToggleButtonGroup>
@@ -370,7 +371,7 @@ function NetWorthTrendPanel() {
         >
             {NET_WORTH_RANGES.map(p => (
                 <ToggleButton key={p} id={p}>
-                    {p}
+                    {i18n._(NET_WORTH_RANGE_LABELS[p])}
                 </ToggleButton>
             ))}
         </ToggleButtonGroup>

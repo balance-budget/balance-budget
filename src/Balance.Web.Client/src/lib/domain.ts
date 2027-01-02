@@ -35,6 +35,10 @@ export const asJournalEntryTemplateId = (s: string) => s as JournalEntryTemplate
 
 export type AccountType = 'Asset' | 'Liability' | 'Equity' | 'Income' | 'Expense';
 
+export type BankAccountType = 'Current' | 'Savings' | 'Card';
+
+export const BANK_ACCOUNT_TYPE_ORDER: readonly BankAccountType[] = ['Current', 'Savings', 'Card'];
+
 // "Ledger" = the user's real-money accounts (Asset + Liability). "Category" =
 // where money comes from / goes (Income + Expense). Equity is bookkeeping
 // plumbing and isn't navigable in the UI. See Sidebar / Dashboard for the
@@ -53,15 +57,6 @@ export const ACCOUNT_TYPE_ORDER: AccountType[] = [
     'Expense',
     'Equity',
 ];
-
-/** Plural display labels for each AccountType (optgroup / section headers). */
-export const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
-    Asset: 'Assets',
-    Liability: 'Liabilities',
-    Income: 'Income',
-    Expense: 'Expenses',
-    Equity: 'Equity',
-};
 
 /** When the holder expects to draw on an account's money — drives the dashboard's tiered balance
  *  charts (ADR-0030). Orthogonal to liquidity; meaningful only on Asset/Liability accounts. */

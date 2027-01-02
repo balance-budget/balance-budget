@@ -13,15 +13,14 @@ import { Modal, ModalFooter } from '../components/ui/Modal';
 import { Select, SelectItem } from '../components/ui/Select';
 import { TextField } from '../components/ui/TextField';
 import { useToast } from '../components/ui/Toast';
-import { type AccountType, type Horizon, HORIZON_ORDER } from '../lib/domain';
+import { ACCOUNT_TYPE_LABELS } from '../i18n/labels';
+import { ACCOUNT_TYPE_ORDER, type AccountType, type Horizon, HORIZON_ORDER } from '../lib/domain';
 import { handleFormError } from '../lib/formErrors';
-
-const ACCOUNT_TYPES: AccountType[] = ['Asset', 'Liability', 'Equity', 'Income', 'Expense'];
 
 type Props = { onClose: () => void } & ({ mode: 'create' } | { mode: 'edit'; account: Account });
 
 export function AccountFormModal(props: Props) {
-    const { t } = useLingui();
+    const { t, i18n } = useLingui();
     const HORIZON_LABELS: Record<Horizon, string> = {
         ShortTerm: t`Short-term spending`,
         MediumTerm: t`Medium-term reserves`,
@@ -178,9 +177,9 @@ export function AccountFormModal(props: Props) {
                     }}
                     className="mb-3"
                 >
-                    {ACCOUNT_TYPES.map(t => (
-                        <SelectItem key={t} id={t}>
-                            {t}
+                    {ACCOUNT_TYPE_ORDER.map(type => (
+                        <SelectItem key={type} id={type}>
+                            {i18n._(ACCOUNT_TYPE_LABELS[type])}
                         </SelectItem>
                     ))}
                 </Select>

@@ -7,10 +7,9 @@ import {
     useBankAccountImporters,
     useBankAccounts,
     useCreateBankAccount,
-    useImporterLabel,
+    formatImporterLabel,
     useUpdateBankAccount,
     type BankAccount,
-    type BankAccountType,
 } from '../api/bankAccounts';
 import { useCounterparties } from '../api/counterparties';
 import { useCurrencies } from '../api/currencies';
@@ -22,8 +21,9 @@ import { Radio, RadioGroup } from '../components/ui/RadioGroup';
 import { Select, SelectItem } from '../components/ui/Select';
 import { TextField } from '../components/ui/TextField';
 import { useToast } from '../components/ui/Toast';
-import { asAccountId, asCounterpartyId } from '../lib/domain';
-import type { AccountId, CounterpartyId } from '../lib/domain';
+import { BANK_ACCOUNT_TYPE_LABELS } from '../i18n/labels';
+import { asAccountId, asCounterpartyId, BANK_ACCOUNT_TYPE_ORDER } from '../lib/domain';
+import type { AccountId, BankAccountType, CounterpartyId } from '../lib/domain';
 import { handleFormError } from '../lib/formErrors';
 
 export type BankAccountOwnerPrefill = { accountId: AccountId } | { counterpartyId: CounterpartyId };
@@ -91,7 +91,7 @@ function initialState(props: Props): FormState {
 }
 
 export function BankAccountFormModal(props: Props) {
-    const { t } = useLingui();
+    const { t, i18n } = useLingui();
     const create = useCreateBankAccount();
     const update = useUpdateBankAccount();
     const toast = useToast();
@@ -99,7 +99,6 @@ export function BankAccountFormModal(props: Props) {
     const counterparties = useCounterparties();
     const currencies = useCurrencies();
     const importers = useBankAccountImporters();
-    const importerLabel = useImporterLabel();
 
     const [form, setForm] = useState<FormState>(() => initialState(props));
     const [topError, setTopError] = useState<string | null>(null);
@@ -218,15 +217,11 @@ export function BankAccountFormModal(props: Props) {
                     }}
                     className="mb-4"
                 >
-                    <Radio value="Current">
-                        <Trans>Current</Trans>
-                    </Radio>
-                    <Radio value="Savings">
-                        <Trans>Savings</Trans>
-                    </Radio>
-                    <Radio value="Card">
-                        <Trans>Card</Trans>
-                    </Radio>
+                    {BANK_ACCOUNT_TYPE_ORDER.map(type => (
+                        <Radio key={type} value={type}>
+                            {i18n._(BANK_ACCOUNT_TYPE_LABELS[type])}
+                        </Radio>
+                    ))}
                 </RadioGroup>
 
                 <RadioGroup
@@ -391,8 +386,12 @@ export function BankAccountFormModal(props: Props) {
                             placeholder={t`(none)`}
                         >
                             {importerOptions.map(i => (
-                                <SelectItem key={i.key} id={i.key} textValue={importerLabel(i)}>
-                                    {importerLabel(i)}
+                                <SelectItem
+                                    key={i.key}
+                                    id={i.key}
+                                    textValue={formatImporterLabel(i)}
+                                >
+                                    {formatImporterLabel(i)}
                                 </SelectItem>
                             ))}
                         </Select>

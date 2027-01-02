@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLingui } from '@lingui/react/macro';
+import { t } from '@lingui/core/macro';
 import type { components } from '../lib/api-types.gen';
 import {
     asAccountId,
@@ -7,11 +7,14 @@ import {
     asCounterpartyId,
     type AccountId,
     type BankAccountId,
+    type BankAccountType,
     type CounterpartyId,
 } from '../lib/domain';
 import { getJson, postFormData } from '../lib/http';
 import { toNumber } from '../lib/money';
 import type { IconName } from '../components/Icon';
+import { i18n } from '../i18n/i18n';
+import { BANK_ACCOUNT_TYPE_LABELS } from '../i18n/labels';
 import type { Page } from '../lib/paging';
 import { createResourceCrud } from '../lib/resourceApi';
 import { bankTransactionsKeys } from './bankTransactions';
@@ -23,8 +26,6 @@ type WireCreateRequest = components['schemas']['CreateBankAccountRequest'];
 type WireUpdateInput = components['schemas']['UpdateBankAccountInput'];
 type WireImportResult = components['schemas']['ImportOutput'];
 type WireDetectedImportOutcome = components['schemas']['DetectedImportOutput'];
-
-export type BankAccountType = 'Current' | 'Savings' | 'Card';
 
 /** Owner facet for the bank-accounts list: your own BankAccounts vs. counterparties'.
  *  PascalCase to bind directly to the server's BankAccountOwnerFilter enum query param. */
@@ -72,40 +73,21 @@ export type DetectedImportOutcome = {
     detail: string | null;
 };
 
-const BANK_ACCOUNT_TYPE_LABEL: Record<BankAccountType, string> = {
-    Current: 'Current',
-    Savings: 'Savings',
-    Card: 'Card',
-};
-
 export function formatBankAccountIdentifier(ba: BankAccount): string | null {
     return ba.iban ?? ba.accountNumber ?? ba.cardIdentifier;
 }
 
 export function formatBankAccountLabel(ba: BankAccount): string {
-    return ba.bankName ?? formatBankAccountIdentifier(ba) ?? 'Bank account';
+    return ba.bankName ?? formatBankAccountIdentifier(ba) ?? t`Bank account`;
 }
 
 /**
- * Composes a friendly importer label — the bank's proper noun plus the translated account-type
- * word (e.g. "ING · Current account") — instead of exposing the raw ImporterKey. The type word
- * goes through Lingui so it stays translatable (ADR-0022/0034); the bank name is a proper noun
- * supplied by the backend and is never translated.
+ * Composes a friendly importer label: the bank's proper noun plus the translated
+ * account type (e.g. "ING · Current account") instead of the raw ImporterKey. The bank
+ * name comes from the backend and is never translated.
  */
-export function useImporterLabel(): (importer: {
-    bankName: string;
-    supportedType: BankAccountType;
-}) => string {
-    const { t } = useLingui();
-    return ({ bankName, supportedType }) => {
-        const typeWord =
-            supportedType === 'Savings'
-                ? t`Savings account`
-                : supportedType === 'Card'
-                  ? t`Credit card`
-                  : t`Current account`;
-        return `${bankName} · ${typeWord}`;
-    };
+export function formatImporterLabel(importer: BankAccountImporter): string {
+    return `${importer.bankName} · ${i18n._(BANK_ACCOUNT_TYPE_LABELS[importer.supportedType])}`;
 }
 
 export function bankAccountTypeIcon(type: BankAccountType): IconName {
@@ -120,7 +102,10 @@ export function bankAccountTypeIcon(type: BankAccountType): IconName {
 }
 
 export function formatBankAccountSubline(ba: BankAccount): string {
-    const parts = [BANK_ACCOUNT_TYPE_LABEL[ba.type], formatBankAccountIdentifier(ba) ?? '—'];
+    const parts = [
+        i18n._(BANK_ACCOUNT_TYPE_LABELS[ba.type]),
+        formatBankAccountIdentifier(ba) ?? '—',
+    ];
     if (ba.currencyCode) parts.push(ba.currencyCode);
     return parts.join(' · ');
 }

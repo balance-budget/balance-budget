@@ -183,6 +183,9 @@ msgstr "{label} (verwacht)"
 msgid "{readyCount, plural, one {Save # row} other {Save # rows}}"
 msgstr "{readyCount, plural, one {# rij opslaan} other {# rijen opslaan}}"
 
+msgid "{scale, plural, one {At most # decimal place} other {At most # decimal places}}"
+msgstr "{scale, plural, one {Maximaal # decimaal} other {Maximaal # decimalen}}"
+
 msgid "{selectionCount, plural, one {Dismiss # row} other {Dismiss # rows}}"
 msgstr "{selectionCount, plural, one {# rij negeren} other {# rijen negeren}}"
 
@@ -206,11 +209,26 @@ msgstr "── Geen"
 msgid "── None (self-transfer)"
 msgstr "── Geen (eigen overboeking)"
 
+msgid "1M"
+msgstr "1M"
+
+msgid "1Y"
+msgstr "1J"
+
 msgid "2–8 uppercase letters or digits, e.g. EUR, USD, BTC."
 msgstr "2–8 hoofdletters of cijfers, bijv. EUR, USD, BTC."
 
 msgid "31 Dec {year}"
 msgstr "31 dec {year}"
+
+msgid "3M"
+msgstr "3M"
+
+msgid "3Y"
+msgstr "3J"
+
+msgid "6M"
+msgstr "6M"
 
 msgid "A construction deposit needs an asset account, an income account, and a rate. Set all three or none."
 msgstr "Een bouwdepot vereist een activarekening, een opbrengstenrekening en een rente. Stel alle drie in, of geen enkele."
@@ -359,6 +377,9 @@ msgstr "Toegewezen"
 msgid "Amount"
 msgstr "Bedrag"
 
+msgid "Amount is too large"
+msgstr "Bedrag is te groot"
+
 msgid "Amount must be non-zero."
 msgstr "Bedrag mag niet nul zijn."
 
@@ -395,6 +416,9 @@ msgstr "Toepassen op {0} geselecteerd"
 
 msgid "As on the lender's statement"
 msgstr "Zoals op het overzicht van de kredietverstrekker"
+
+msgid "Asset"
+msgstr "Activum"
 
 msgid "Asset account holding the deposit…"
 msgstr "Activarekening met het depot…"
@@ -555,8 +579,8 @@ msgstr "Kan transacties bevatten"
 msgid "Cancel"
 msgstr "Annuleren"
 
-msgid "Card"
-msgstr "Kaart"
+#~ msgid "Card"
+#~ msgstr "Kaart"
 
 msgid "Card identifier"
 msgstr "Kaartidentificatie"
@@ -827,8 +851,8 @@ msgstr "Valuta"
 msgid "Currency deleted."
 msgstr "Valuta verwijderd."
 
-msgid "Current"
-msgstr "Huidig"
+#~ msgid "Current"
+#~ msgstr "Huidig"
 
 msgid "Current account"
 msgstr "Betaalrekening"
@@ -1128,6 +1152,9 @@ msgstr "Beëindigd"
 msgid "Ended loans"
 msgstr "Beëindigde leningen"
 
+msgid "Enter a number, e.g. 12.34"
+msgstr "Voer een getal in, bijv. 12.34"
+
 msgid "Enter a positive amount"
 msgstr "Voer een positief bedrag in"
 
@@ -1200,6 +1227,9 @@ msgstr "Verwachte betalingen en inkomsten voor {accountName}."
 
 msgid "Expected payments and income that shape the projection."
 msgstr "Verwachte betalingen en inkomsten die de prognose bepalen."
+
+msgid "Expense"
+msgstr "Uitgave"
 
 msgid "Expenses"
 msgstr "Uitgaven"
@@ -1461,6 +1491,9 @@ msgstr "Kredietverstrekker"
 
 msgid "Liabilities"
 msgstr "Passiva"
+
+msgid "Liability"
+msgstr "Passivum"
 
 msgid "Liability account"
 msgstr "Passivarekening"
@@ -2145,8 +2178,8 @@ msgstr "Opslaan {0}/{1}…"
 msgid "Saving…"
 msgstr "Opslaan…"
 
-msgid "Savings"
-msgstr "Sparen"
+#~ msgid "Savings"
+#~ msgstr "Sparen"
 
 msgid "Savings account"
 msgstr "Spaarrekening"
@@ -2534,6 +2567,9 @@ msgstr "Waar geld binnenkwam en waar het naartoe ging"
 
 msgid "Where your balances are heading, from your recurring items."
 msgstr "Waar je saldi naartoe gaan, op basis van je terugkerende posten."
+
+msgid "Whole numbers only"
+msgstr "Alleen hele getallen"
 
 msgid "will dismiss"
 msgstr "wordt genegeerd"
