@@ -134,7 +134,7 @@ function SidebarAccountRow({ account, ctx }: { account: Account; ctx: AccountRow
     // Only ledger (Asset/Liability) accounts have a balance worth showing here.
     const showBalance = isLedgerAccount(account);
     // No indentation — the chart-of-accounts nests several levels deep and the
-    // sidebar is narrow. RAC's tree DOM is flat, so each row fakes the old nested
+    // sidebar is narrow. RAC's tree DOM is flat, so each row draws nested
     // containers with three stacked opaque layers (ADR-0036):
     //   1. `outer`   — the parent level's color, square except it rounds its
     //                  bottom when the parent band also ends here.

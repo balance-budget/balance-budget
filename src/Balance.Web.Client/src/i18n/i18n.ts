@@ -42,7 +42,7 @@ export function isSupportedLanguage(value: string | null | undefined): value is 
     return value != null && (SUPPORTED_LANGUAGES as readonly string[]).includes(value);
 }
 
-/** Load + activate a language catalog. Synchronous while `en` is the only one. */
+/** Load + activate a language catalog. */
 export function activateLanguage(language: Language): void {
     i18n.load(language, CATALOGS[language]);
     i18n.activate(language);

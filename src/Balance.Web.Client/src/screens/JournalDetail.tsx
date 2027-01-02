@@ -242,8 +242,8 @@ function FromToSummary({
         );
     }
 
-    // A sentence about the whole entry, not a table row, so it keeps the single arrow
-    // — and with it the Split fallback, which a two-column table no longer needs.
+    // A sentence about the whole entry, not a table row, so it keeps the single
+    // arrow and the Split fallback (ADR-0039).
     return (
         <span className="text-xs text-fg-2 mt-1 inline-flex items-center gap-1 min-w-0">
             <AccountLegs legs={projection.fromLegs} />

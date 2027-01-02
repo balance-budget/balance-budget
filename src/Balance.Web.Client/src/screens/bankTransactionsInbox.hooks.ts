@@ -148,7 +148,7 @@ export function useInboxEditor({
     const [userOverrides, setUserOverrides] = useState<Map<BankTransactionId, Partial<RowDraft>>>(
         new Map(),
     );
-    // Issue #86: dismiss-draft buffer. Key presence means "this row will be
+    // Dismiss-draft buffer. Key presence means "this row will be
     // dismissed at Save-all with the stored reason". Mutually exclusive with
     // userOverrides — setting either side clears the other for that row.
     const [dismissDrafts, setDismissDrafts] = useState<Map<BankTransactionId, string>>(new Map());
@@ -245,8 +245,7 @@ export function useInboxEditor({
     }
 
     function onSelectionChange(keys: Selection) {
-        // "all" maps to every visible row on this page, preserving the
-        // page-bound, self-pruning behavior of the old select-all sentinel.
+        // "all" maps to every visible row on this page: selection is page-bound.
         setSelection(
             keys === 'all' ? new Set(visibleIds) : new Set(keys as Set<BankTransactionId>),
         );
@@ -276,7 +275,7 @@ export function useInboxEditor({
             return next;
         });
         // Mutual exclusion: bulk-applying a CP / Account clears any dismiss draft
-        // on those rows (issue #86), and takes a row out of its deferral — the
+        // on those rows, and takes a row out of its deferral — the
         // user has said what this row is.
         setDismissDrafts(prev => removeKeysFor(prev, targets));
         setRowErrors(prev => removeKeysFor(prev, targets));

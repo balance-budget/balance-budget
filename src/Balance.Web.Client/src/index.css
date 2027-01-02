@@ -40,7 +40,7 @@
        theme-aware. Flipped to white in .dark below. */
     --surface-lift-rgb: 0 0 0;
 
-    /* Sidebar account-tree depth ramp (ADR-0036). Opaque steps that fake the old
+    /* Sidebar account-tree depth ramp (ADR-0036). Opaque steps that draw
        nested containers over RAC's flat tree DOM, consumed as bg-sidebar-tree-*
        utilities. Each level mixes the page base toward the foreground, so it
        darkens on light and lightens on dark automatically (like the *-soft

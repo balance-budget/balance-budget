@@ -1,7 +1,7 @@
 /*
  * Pure UI-shaped projection of a JournalEntry's lines, per ADR-0011.
  *
- * Mirrors the same rules the C# implementation used before issue #82:
+ * The rules:
  *
  *   - netWorthChange = Σ amount(Asset lines) + Σ amount(Liability lines)
  *     (a liability debit reduces liability balance, so the formula collapses

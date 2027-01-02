@@ -708,7 +708,7 @@ describe('runSaveAll', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Multi-select + bulk-apply (issue #85)
+// Multi-select + bulk-apply
 // ─────────────────────────────────────────────────────────────────────────────
 
 const id1 = asBankTransactionId('bt000001-0000-0000-0000-000000000101');
@@ -808,7 +808,7 @@ describe('applyBulkPatchToOverride', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Bulk dismiss-draft helpers (issue #86)
+// Bulk dismiss-draft helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('setBulkDismissDrafts', () => {
