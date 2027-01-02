@@ -1,6 +1,5 @@
 using Balance.Data.Entities;
 using Balance.Data.Entities.Ids;
-using Balance.Data.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -16,36 +15,16 @@ internal sealed class LoanConfiguration : IEntityTypeConfiguration<Loan>
 
         builder.HasKey(l => l.Id);
 
-        builder.Property(l => l.Id).HasConversion<LoanId.EfCoreValueConverter>();
-
         builder.Property(l => l.Name).IsRequired().HasMaxLength(128);
 
-        builder
-            .Property(l => l.LenderCounterpartyId)
-            .HasConversion<CounterpartyId.EfCoreValueConverter>()
-            .IsRequired();
+        builder.Property(l => l.LenderCounterpartyId).IsRequired();
 
-        builder
-            .Property(l => l.InterestExpenseAccountId)
-            .HasConversion<AccountId.EfCoreValueConverter>()
-            .IsRequired();
+        builder.Property(l => l.InterestExpenseAccountId).IsRequired();
 
-        builder
-            .Property(l => l.ParentAccountId)
-            .HasConversion<AccountId.EfCoreValueConverter>()
-            .IsRequired();
+        builder.Property(l => l.ParentAccountId).IsRequired();
 
         // Construction deposit (ADR-0026): all three nullable, set together or not at all.
-        builder
-            .Property(l => l.ConstructionDepositAccountId)
-            .HasConversion<AccountId.EfCoreValueConverter>();
-        builder
-            .Property(l => l.ConstructionDepositInterestIncomeAccountId)
-            .HasConversion<AccountId.EfCoreValueConverter>();
         builder.Property(l => l.ConstructionDepositAnnualRatePercent).HasPrecision(8, 4);
-
-        builder.Property(l => l.CreatedAt).HasConversion(DateConverters.UtcConverter);
-        builder.Property(l => l.UpdatedAt).HasConversion(DateConverters.UtcConverter);
 
         builder
             .HasOne<Counterparty>()

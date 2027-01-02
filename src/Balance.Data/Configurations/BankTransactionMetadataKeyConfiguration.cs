@@ -1,6 +1,4 @@
 using Balance.Data.Entities;
-using Balance.Data.Entities.Ids;
-using Balance.Data.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -17,18 +15,11 @@ internal sealed class BankTransactionMetadataKeyConfiguration
 
         builder.HasKey(k => k.Id);
 
-        builder
-            .Property(k => k.Id)
-            .HasConversion<BankTransactionMetadataKeyId.EfCoreValueConverter>();
-
         builder.Property(k => k.Name).IsRequired().HasMaxLength(128);
 
         builder
             .HasIndex(k => k.Name)
             .IsUnique()
             .HasDatabaseName("UX_BankTransactionMetadataKeys_Name");
-
-        builder.Property(k => k.CreatedAt).HasConversion(DateConverters.UtcConverter);
-        builder.Property(k => k.UpdatedAt).HasConversion(DateConverters.UtcConverter);
     }
 }

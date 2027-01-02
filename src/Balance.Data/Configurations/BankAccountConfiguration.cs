@@ -1,7 +1,6 @@
 using Balance.Data.Entities;
 using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
-using Balance.Data.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -45,8 +44,6 @@ internal sealed class BankAccountConfiguration : IEntityTypeConfiguration<BankAc
 
         builder.HasKey(b => b.Id);
 
-        builder.Property(b => b.Id).HasConversion<BankAccountId.EfCoreValueConverter>();
-
         builder
             .Property(b => b.Type)
             .HasConversion<string>()
@@ -62,22 +59,7 @@ internal sealed class BankAccountConfiguration : IEntityTypeConfiguration<BankAc
         builder.Property(b => b.AccountHolderName).HasMaxLength(128);
         builder.Property(b => b.ImporterKey).HasMaxLength(64);
 
-        builder
-            .Property(b => b.CurrencyCode)
-            .HasConversion<CurrencyCode.EfCoreValueConverter>()
-            .HasMaxLength(8);
-
-        builder
-            .Property(b => b.FundingBankAccountId)
-            .HasConversion<BankAccountId.EfCoreValueConverter>();
-
-        builder.Property(b => b.AccountId).HasConversion<AccountId.EfCoreValueConverter>();
-        builder
-            .Property(b => b.CounterpartyId)
-            .HasConversion<CounterpartyId.EfCoreValueConverter>();
-
-        builder.Property(b => b.CreatedAt).HasConversion(DateConverters.UtcConverter);
-        builder.Property(b => b.UpdatedAt).HasConversion(DateConverters.UtcConverter);
+        builder.Property(b => b.CurrencyCode).HasMaxLength(8);
 
         builder
             .HasOne<Currency>()

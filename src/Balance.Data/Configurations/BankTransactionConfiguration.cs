@@ -1,6 +1,5 @@
 using Balance.Data.Entities;
 using Balance.Data.Entities.Ids;
-using Balance.Data.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -24,12 +23,7 @@ internal sealed class BankTransactionConfiguration : IEntityTypeConfiguration<Ba
 
         builder.HasKey(b => b.Id);
 
-        builder.Property(b => b.Id).HasConversion<BankTransactionId.EfCoreValueConverter>();
-
-        builder
-            .Property(b => b.BankAccountId)
-            .HasConversion<BankAccountId.EfCoreValueConverter>()
-            .IsRequired();
+        builder.Property(b => b.BankAccountId).IsRequired();
 
         builder.Property(b => b.BookingDate).IsRequired();
 
@@ -40,7 +34,6 @@ internal sealed class BankTransactionConfiguration : IEntityTypeConfiguration<Ba
                 money.Property(m => m.Amount).HasColumnName("Amount").IsRequired();
                 money
                     .Property(m => m.CurrencyCode)
-                    .HasConversion<CurrencyCode.EfCoreValueConverter>()
                     .HasColumnName("CurrencyCode")
                     .HasMaxLength(8)
                     .IsRequired();
@@ -59,15 +52,7 @@ internal sealed class BankTransactionConfiguration : IEntityTypeConfiguration<Ba
         builder.Property(b => b.ForeignCurrencyCode).HasMaxLength(8);
         builder.Property(b => b.ImporterKey).HasMaxLength(64);
 
-        builder.Property(b => b.CreatedAt).HasConversion(DateConverters.UtcConverter);
-        builder.Property(b => b.UpdatedAt).HasConversion(DateConverters.UtcConverter);
-
-        builder.Property(b => b.DismissedAt).HasConversion(DateConverters.UtcNullableConverter);
         builder.Property(b => b.DismissedReason).HasMaxLength(500);
-
-        builder
-            .Property(b => b.JournalEntryId)
-            .HasConversion<JournalEntryId.EfCoreValueConverter>();
 
         builder
             .HasOne<BankAccount>()

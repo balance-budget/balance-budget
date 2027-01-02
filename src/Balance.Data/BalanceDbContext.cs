@@ -103,9 +103,46 @@ public sealed class BalanceDbContext
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         ArgumentNullException.ThrowIfNull(configurationBuilder);
-        // Apply the UserId converter globally so Identity's join tables
-        // (IdentityUserClaim<UserId>, IdentityUserLogin<UserId>, IdentityUserToken<UserId>)
-        // round-trip the typed key without per-entity wiring.
+
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+
+        configurationBuilder
+            .Properties<AccountId>()
+            .HaveConversion<AccountId.EfCoreValueConverter>();
+        configurationBuilder
+            .Properties<ApiTokenId>()
+            .HaveConversion<ApiTokenId.EfCoreValueConverter>();
+        configurationBuilder
+            .Properties<BankAccountId>()
+            .HaveConversion<BankAccountId.EfCoreValueConverter>();
+        configurationBuilder
+            .Properties<BankTransactionId>()
+            .HaveConversion<BankTransactionId.EfCoreValueConverter>();
+        configurationBuilder
+            .Properties<BankTransactionMetadataKeyId>()
+            .HaveConversion<BankTransactionMetadataKeyId.EfCoreValueConverter>();
+        configurationBuilder
+            .Properties<CounterpartyId>()
+            .HaveConversion<CounterpartyId.EfCoreValueConverter>();
+        configurationBuilder
+            .Properties<CurrencyCode>()
+            .HaveConversion<CurrencyCode.EfCoreValueConverter>();
+        configurationBuilder
+            .Properties<JournalEntryId>()
+            .HaveConversion<JournalEntryId.EfCoreValueConverter>();
+        configurationBuilder
+            .Properties<JournalEntryTemplateId>()
+            .HaveConversion<JournalEntryTemplateId.EfCoreValueConverter>();
+        configurationBuilder
+            .Properties<JournalLineId>()
+            .HaveConversion<JournalLineId.EfCoreValueConverter>();
+        configurationBuilder.Properties<LoanId>().HaveConversion<LoanId.EfCoreValueConverter>();
+        configurationBuilder
+            .Properties<LoanPartId>()
+            .HaveConversion<LoanPartId.EfCoreValueConverter>();
+        configurationBuilder
+            .Properties<LoanPartRatePeriodId>()
+            .HaveConversion<LoanPartRatePeriodId.EfCoreValueConverter>();
         configurationBuilder.Properties<UserId>().HaveConversion<UserId.EfCoreValueConverter>();
     }
 

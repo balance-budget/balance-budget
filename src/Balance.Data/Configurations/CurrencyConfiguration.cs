@@ -1,5 +1,4 @@
 using Balance.Data.Entities;
-using Balance.Data.Entities.Ids;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -13,10 +12,7 @@ internal sealed class CurrencyConfiguration : IEntityTypeConfiguration<Currency>
 
         builder.ToTable("Currencies");
 
-        builder
-            .Property(c => c.Code)
-            .HasConversion<CurrencyCode.EfCoreValueConverter>()
-            .HasMaxLength(8);
+        builder.Property(c => c.Code).HasMaxLength(8);
 
         builder.HasKey(c => c.Code);
 
