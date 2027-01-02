@@ -4,24 +4,24 @@ namespace Balance.Services.Contracts;
 
 public interface IDashboardService
 {
-    Task<Result<DashboardSummaryOutput>> GetSummaryAsync(
+    Task<DashboardSummaryOutput> GetSummaryAsync(
         CurrencyCode currencyCode,
         CancellationToken cancellationToken
     );
 
-    Task<Result<AccountBalanceTrendOutput>> GetAccountBalanceTrendAsync(
+    Task<AccountBalanceTrendOutput> GetAccountBalanceTrendAsync(
         CurrencyCode currencyCode,
         TrendRange range,
         CancellationToken cancellationToken
     );
 
-    Task<Result<NetWorthTrendOutput>> GetNetWorthTrendAsync(
+    Task<NetWorthTrendOutput> GetNetWorthTrendAsync(
         CurrencyCode currencyCode,
         NetWorthRange range,
         CancellationToken cancellationToken
     );
 
-    Task<Result<SpendingByCategoryOutput>> GetSpendingByCategoryAsync(
+    Task<SpendingByCategoryOutput> GetSpendingByCategoryAsync(
         CurrencyCode currencyCode,
         int topN,
         CancellationToken cancellationToken

@@ -21,13 +21,7 @@ internal static class ReportEndpoints
     }
 
     private static async Task<
-        Results<
-            Ok<DistributionOutput>,
-            NotFound<ProblemDetails>,
-            Conflict<ProblemDetails>,
-            UnprocessableEntity<ProblemDetails>,
-            ValidationProblem
-        >
+        Results<Ok<DistributionOutput>, NotFound<ProblemDetails>, ValidationProblem>
     > GetDistributionAsync(
         [FromQuery] DistributionType type,
         [FromQuery] DateOnly from,
@@ -46,17 +40,11 @@ internal static class ReportEndpoints
             currency ?? DefaultCurrency,
             cancellationToken
         );
-        return result.ToOk();
+        return result.ToOkReadOnly();
     }
 
     private static async Task<
-        Results<
-            Ok<MoneyFlowOutput>,
-            NotFound<ProblemDetails>,
-            Conflict<ProblemDetails>,
-            UnprocessableEntity<ProblemDetails>,
-            ValidationProblem
-        >
+        Results<Ok<MoneyFlowOutput>, NotFound<ProblemDetails>, ValidationProblem>
     > GetMoneyFlowAsync(
         [FromQuery] DateOnly from,
         [FromQuery] DateOnly to,
@@ -74,6 +62,6 @@ internal static class ReportEndpoints
             (expanded ?? []).ToHashSet(),
             cancellationToken
         );
-        return result.ToOk();
+        return result.ToOkReadOnly();
     }
 }

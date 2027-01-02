@@ -8,7 +8,7 @@ namespace Balance.Tests.Api;
 internal sealed class ProblemDetailsContractTests : EndpointsTestsBase
 {
     [Test]
-    public async Task NotFound_returns_problem_details_with_type_and_instance()
+    public async Task NotFound_returns_problem_details_with_type()
     {
         using var client = Factory.CreateClient();
 
@@ -26,8 +26,6 @@ internal sealed class ProblemDetailsContractTests : EndpointsTestsBase
         await Assert.That(problem!.Status).IsEqualTo(404);
         await Assert.That(problem.Type).IsNotNull();
         await Assert.That(problem.Type!).StartsWith("https://");
-        //await Assert.That(problem.Instance).IsNotNull();
-        //await Assert.That(problem.Instance!).IsNotEmpty();
     }
 
     [Test]
@@ -67,7 +65,6 @@ internal sealed class ProblemDetailsContractTests : EndpointsTestsBase
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetailsDto>();
         await Assert.That(problem).IsNotNull();
         await Assert.That(problem!.Status).IsEqualTo(409);
-        //await Assert.That(problem.Instance).IsNotNull();
     }
 
     [Test]

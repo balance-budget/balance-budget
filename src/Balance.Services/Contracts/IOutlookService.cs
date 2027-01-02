@@ -10,7 +10,7 @@ namespace Balance.Services.Contracts;
 /// </summary>
 public interface IOutlookService
 {
-    Task<Result<OutlookProjectionOutput>> GetProjectionAsync(
+    Task<OutlookProjectionOutput> GetProjectionAsync(
         CurrencyCode currencyCode,
         int horizonMonths,
         OutlookScenarioInput? scenario,

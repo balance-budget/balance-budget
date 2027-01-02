@@ -127,39 +127,23 @@ internal static class OutlookEndpoints
         return TypedResults.Ok(candidates);
     }
 
-    private static async Task<
-        Results<
-            Ok<OutlookProjectionOutput>,
-            NotFound<ProblemDetails>,
-            Conflict<ProblemDetails>,
-            UnprocessableEntity<ProblemDetails>,
-            ValidationProblem
-        >
-    > GetProjectionAsync(
+    private static async Task<Ok<OutlookProjectionOutput>> GetProjectionAsync(
         [FromQuery] CurrencyCode? currency,
         [FromQuery] int? horizon,
         [FromServices] IOutlookService service,
         CancellationToken cancellationToken
     )
     {
-        var result = await service.GetProjectionAsync(
+        var output = await service.GetProjectionAsync(
             currency ?? DefaultCurrency,
             horizon ?? DefaultHorizonMonths,
             scenario: null,
             cancellationToken
         );
-        return result.ToOk();
+        return TypedResults.Ok(output);
     }
 
-    private static async Task<
-        Results<
-            Ok<OutlookProjectionOutput>,
-            NotFound<ProblemDetails>,
-            Conflict<ProblemDetails>,
-            UnprocessableEntity<ProblemDetails>,
-            ValidationProblem
-        >
-    > PostProjectionAsync(
+    private static async Task<Ok<OutlookProjectionOutput>> PostProjectionAsync(
         [FromQuery] CurrencyCode? currency,
         [FromQuery] int? horizon,
         [FromBody] OutlookProjectionRequest request,
@@ -167,12 +151,12 @@ internal static class OutlookEndpoints
         CancellationToken cancellationToken
     )
     {
-        var result = await service.GetProjectionAsync(
+        var output = await service.GetProjectionAsync(
             currency ?? DefaultCurrency,
             horizon ?? DefaultHorizonMonths,
             request.ToInput(),
             cancellationToken
         );
-        return result.ToOk();
+        return TypedResults.Ok(output);
     }
 }

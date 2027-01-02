@@ -1,6 +1,5 @@
 using Balance.Data.Entities.Ids;
 using Balance.Services.Contracts;
-using Balance.Web.Mappers;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
@@ -33,92 +32,60 @@ internal static class DashboardEndpoints
             .WithName("GetDashboardSpendingByCategory");
     }
 
-    private static async Task<
-        Results<
-            Ok<DashboardSummaryOutput>,
-            NotFound<ProblemDetails>,
-            Conflict<ProblemDetails>,
-            UnprocessableEntity<ProblemDetails>,
-            ValidationProblem
-        >
-    > GetSummaryAsync(
+    private static async Task<Ok<DashboardSummaryOutput>> GetSummaryAsync(
         [FromQuery] CurrencyCode? currency,
         [FromServices] IDashboardService dashboardService,
         CancellationToken cancellationToken
     )
     {
-        var result = await dashboardService.GetSummaryAsync(
+        var output = await dashboardService.GetSummaryAsync(
             currency ?? DefaultCurrency,
             cancellationToken
         );
-        return result.ToOk();
+        return TypedResults.Ok(output);
     }
 
-    private static async Task<
-        Results<
-            Ok<AccountBalanceTrendOutput>,
-            NotFound<ProblemDetails>,
-            Conflict<ProblemDetails>,
-            UnprocessableEntity<ProblemDetails>,
-            ValidationProblem
-        >
-    > GetAccountBalanceTrendAsync(
+    private static async Task<Ok<AccountBalanceTrendOutput>> GetAccountBalanceTrendAsync(
         [FromQuery] TrendRange? range,
         [FromQuery] CurrencyCode? currency,
         [FromServices] IDashboardService dashboardService,
         CancellationToken cancellationToken
     )
     {
-        var result = await dashboardService.GetAccountBalanceTrendAsync(
+        var output = await dashboardService.GetAccountBalanceTrendAsync(
             currency ?? DefaultCurrency,
             range ?? DefaultTrendRange,
             cancellationToken
         );
-        return result.ToOk();
+        return TypedResults.Ok(output);
     }
 
-    private static async Task<
-        Results<
-            Ok<NetWorthTrendOutput>,
-            NotFound<ProblemDetails>,
-            Conflict<ProblemDetails>,
-            UnprocessableEntity<ProblemDetails>,
-            ValidationProblem
-        >
-    > GetNetWorthTrendAsync(
+    private static async Task<Ok<NetWorthTrendOutput>> GetNetWorthTrendAsync(
         [FromQuery] NetWorthRange? range,
         [FromQuery] CurrencyCode? currency,
         [FromServices] IDashboardService dashboardService,
         CancellationToken cancellationToken
     )
     {
-        var result = await dashboardService.GetNetWorthTrendAsync(
+        var output = await dashboardService.GetNetWorthTrendAsync(
             currency ?? DefaultCurrency,
             range ?? DefaultNetWorthRange,
             cancellationToken
         );
-        return result.ToOk();
+        return TypedResults.Ok(output);
     }
 
-    private static async Task<
-        Results<
-            Ok<SpendingByCategoryOutput>,
-            NotFound<ProblemDetails>,
-            Conflict<ProblemDetails>,
-            UnprocessableEntity<ProblemDetails>,
-            ValidationProblem
-        >
-    > GetSpendingByCategoryAsync(
+    private static async Task<Ok<SpendingByCategoryOutput>> GetSpendingByCategoryAsync(
         [FromQuery] CurrencyCode? currency,
         [FromServices] IDashboardService dashboardService,
         CancellationToken cancellationToken
     )
     {
-        var result = await dashboardService.GetSpendingByCategoryAsync(
+        var output = await dashboardService.GetSpendingByCategoryAsync(
             currency ?? DefaultCurrency,
             SpendingCategoryCount,
             cancellationToken
         );
-        return result.ToOk();
+        return TypedResults.Ok(output);
     }
 }
