@@ -17,7 +17,6 @@ msgstr ""
 msgid " · expires {0}"
 msgstr " · expires {0}"
 
-#. placeholder {0}: formatTableDate(current.fixedUntil)
 #. placeholder {0}: formatTableDate(rate.fixedUntil)
 msgid " · fixed until {0}"
 msgstr " · fixed until {0}"
@@ -182,6 +181,10 @@ msgstr "{label} (projected)"
 
 msgid "{pending} (new)"
 msgstr "{pending} (new)"
+
+#. placeholder {0}: formatTableDate(fixedUntil)
+msgid "{rate} · fixed until {0}"
+msgstr "{rate} · fixed until {0}"
 
 msgid "{readyCount, plural, one {Save # row} other {Save # rows}}"
 msgstr "{readyCount, plural, one {Save # row} other {Save # rows}}"
