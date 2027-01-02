@@ -18,7 +18,7 @@
     },
     "dependencies": {
         "@fontsource/jetbrains-mono": "^6.0.1",
-        "@fontsource/poppins": "^5.3.1",
+        "@fontsource/poppins": "^6.0.0",
         "@internationalized/date": "^3.12.4",
         "@lingui/core": "^6.13.0",
         "@lingui/react": "^6.13.0",
