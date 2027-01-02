@@ -1,23 +1,16 @@
-import {
-    createContext,
-    useCallback,
-    useContext,
-    useEffect,
-    useMemo,
-    useRef,
-    useState,
-} from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useCurrentUser, useUpdatePreferences } from '../api/auth';
 import {
     applyResolvedTheme,
-    darkMediaQuery,
     isThemePreference,
+    PREFERS_DARK_QUERY,
     readStoredPreference,
     resolveTheme,
     writeStoredPreference,
     type ResolvedTheme,
     type ThemePreference,
 } from '../lib/theme';
+import { useMediaQuery } from '../lib/useMediaQuery';
 
 type ThemeContextValue = {
     /** The durable tri-state choice. */
@@ -33,60 +26,44 @@ type ThemeContextValue = {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 /**
- * Single owner of theme state (ADR-0031). Holds the preference, keeps the DOM
- * `.dark` class + meta theme-color in sync, follows the OS while on `auto`, and
- * persists changes to localStorage and the server. The server is the source of
- * truth and wins on first load (cross-device reconcile); thereafter the provider
- * is authoritative and pushes changes outward.
+ * Single owner of theme state (ADR-0031). Holds the preference, derives the
+ * resolved theme from it and the OS setting, keeps the DOM `.dark` class + meta
+ * theme-color and localStorage in sync, and pushes changes to the server. The
+ * server is the source of truth and wins once per signed-in user on load
+ * (cross-device reconcile); after that the provider is authoritative.
  */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const { data: user } = useCurrentUser();
-    const savePreferences = useUpdatePreferences();
+    const { mutate: savePreferences } = useUpdatePreferences();
 
-    const [preference, setPreferenceState] = useState<ThemePreference>(() =>
-        readStoredPreference(),
-    );
-    const [resolved, setResolved] = useState<ResolvedTheme>(() => resolveTheme(preference));
+    const [preference, setPreferenceState] = useState<ThemePreference>(readStoredPreference);
+    const prefersDark = useMediaQuery(PREFERS_DARK_QUERY);
+    const resolved = resolveTheme(preference, prefersDark);
 
-    // A ref mirror so the matchMedia listener reads the current preference
-    // without resubscribing on every change.
-    const preferenceRef = useRef(preference);
-    useEffect(() => {
-        preferenceRef.current = preference;
-    }, [preference]);
+    // Adopt the server's preference once per signed-in user. Later changes are
+    // local and pushed outward, so a stale echo before the save round-trips
+    // cannot revert them.
+    const [reconciledUserId, setReconciledUserId] = useState<string | null>(null);
+    const userId = user?.id ?? null;
+    if (userId !== reconciledUserId) {
+        setReconciledUserId(userId);
+        if (user && isThemePreference(user.theme)) setPreferenceState(user.theme);
+    }
 
-    const apply = useCallback((next: ThemePreference) => {
-        const nextResolved = resolveTheme(next);
-        setResolved(nextResolved);
-        applyResolvedTheme(nextResolved);
-    }, []);
-
-    // Keep the DOM in sync with the resolved theme (the boot script set the
-    // initial value; this covers later changes and the meta tag).
     useEffect(() => {
         applyResolvedTheme(resolved);
     }, [resolved]);
 
-    // Follow the OS, but only while the preference is `auto`.
     useEffect(() => {
-        const media = darkMediaQuery();
-        const onChange = () => {
-            if (preferenceRef.current === 'auto') apply('auto');
-        };
-        media.addEventListener('change', onChange);
-        return () => {
-            media.removeEventListener('change', onChange);
-        };
-    }, [apply]);
+        writeStoredPreference(preference);
+    }, [preference]);
 
     const setPreference = useCallback(
         (next: ThemePreference) => {
             setPreferenceState(next);
-            apply(next);
-            writeStoredPreference(next);
             if (user) {
                 // PUT is replace-semantics — resend the other prefs so they survive.
-                savePreferences.mutate({
+                savePreferences({
                     language: user.language,
                     dateFormat: user.dateFormat,
                     numberFormat: user.numberFormat,
@@ -94,37 +71,19 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
                 });
             }
         },
-        [apply, savePreferences, user],
+        [savePreferences, user],
     );
 
-    const toggle = useCallback(() => {
-        setPreference(resolved === 'dark' ? 'light' : 'dark');
-    }, [resolved, setPreference]);
-
-    // Reconcile from the server once per signed-in user: the stored value may
-    // be stale relative to a change made on another device, so the server wins
-    // on load. We reconcile a given user only once so a later local change
-    // isn't reverted by the stale echo before the save round-trips.
-    const reconciledUserRef = useRef<string | null>(null);
-    useEffect(() => {
-        if (!user) {
-            reconciledUserRef.current = null;
-            return;
-        }
-        if (reconciledUserRef.current === user.id) return;
-        reconciledUserRef.current = user.id;
-
-        const serverPreference = isThemePreference(user.theme) ? user.theme : null;
-        if (serverPreference && serverPreference !== preferenceRef.current) {
-            setPreferenceState(serverPreference);
-            apply(serverPreference);
-            writeStoredPreference(serverPreference);
-        }
-    }, [user, apply]);
-
     const value = useMemo<ThemeContextValue>(
-        () => ({ preference, resolved, setPreference, toggle }),
-        [preference, resolved, setPreference, toggle],
+        () => ({
+            preference,
+            resolved,
+            setPreference,
+            toggle: () => {
+                setPreference(resolved === 'dark' ? 'light' : 'dark');
+            },
+        }),
+        [preference, resolved, setPreference],
     );
 
     return <ThemeContext value={value}>{children}</ThemeContext>;

@@ -27,19 +27,11 @@ export function isThemePreference(value: unknown): value is ThemePreference {
     return value === 'auto' || value === 'light' || value === 'dark';
 }
 
-const DARK_QUERY = '(prefers-color-scheme: dark)';
+export const PREFERS_DARK_QUERY = '(prefers-color-scheme: dark)';
 
-export function prefersDark(): boolean {
-    return typeof window !== 'undefined' && window.matchMedia(DARK_QUERY).matches;
-}
-
-export function resolveTheme(preference: ThemePreference): ResolvedTheme {
-    if (preference === 'auto') return prefersDark() ? 'dark' : 'light';
+export function resolveTheme(preference: ThemePreference, prefersDark: boolean): ResolvedTheme {
+    if (preference === 'auto') return prefersDark ? 'dark' : 'light';
     return preference;
-}
-
-export function darkMediaQuery(): MediaQueryList {
-    return window.matchMedia(DARK_QUERY);
 }
 
 export function readStoredPreference(): ThemePreference {
