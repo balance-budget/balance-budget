@@ -458,7 +458,7 @@ msgstr "Koppel de geselecteerde rijen aan de journaalpost waar elke rij bij past
 msgid "Attach to {hintPath}"
 msgstr "Koppelen aan {hintPath}"
 
-#. placeholder {0}: hint.date
+#. placeholder {0}: formatTableDate(hint.date)
 #. placeholder {1}: hint.otherAccountName
 msgid "Attach to journal entry on {0} · {1}"
 msgstr "Koppelen aan journaalpost op {0} · {1}"
@@ -468,7 +468,7 @@ msgstr "Koppelen aan journaalpost op {0} · {1}"
 #~ msgid "Attach to journal entry on {0} ({1})"
 #~ msgstr "Koppelen aan journaalpost op {0} ({1})"
 
-#. placeholder {0}: hint.date
+#. placeholder {0}: formatTableDate(hint.date)
 msgid "Attach to journal entry on {0} ({hintPath})"
 msgstr "Koppelen aan journaalpost op {0} ({hintPath})"
 
@@ -485,7 +485,7 @@ msgstr "Gekoppeld."
 msgid "Auto (match system)"
 msgstr "Automatisch (systeem volgen)"
 
-#. placeholder {0}: hint.date
+#. placeholder {0}: formatTableDate(hint.date)
 msgid "Auto-matched to journal entry on {0}"
 msgstr "Automatisch gekoppeld aan journaalpost op {0}"
 

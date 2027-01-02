@@ -36,7 +36,7 @@ import { SearchField } from '../components/ui/SearchField';
 import { TextField } from '../components/ui/TextField';
 import { useToast } from '../components/ui/Toast';
 import { accountPathText } from '../lib/accountTree';
-import { todayIso } from '../lib/dates';
+import { formatTableDate, todayIso } from '../lib/dates';
 import {
     type AccountId,
     type BankAccountId,
@@ -753,7 +753,8 @@ function AttachOptionsPanel({
                     >
                         <Icon name="link" size={13} strokeWidth={2} />
                         <Trans>
-                            Attach to journal entry on {hint.date} · {hint.otherAccountName}
+                            Attach to journal entry on {formatTableDate(hint.date)} ·{' '}
+                            {hint.otherAccountName}
                         </Trans>
                     </Button>
                 )}
@@ -876,7 +877,7 @@ function JePickerModal({
                 >
                     {candidate => (
                         <ListBoxItem
-                            textValue={candidate.description ?? candidate.date}
+                            textValue={candidate.description ?? formatTableDate(candidate.date)}
                             className="px-3 py-2 rounded-lg border border-border-soft cursor-pointer outline-none flex items-baseline justify-between gap-2 data-[hovered]:bg-surface-2 data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary"
                         >
                             <span className="flex flex-col leading-tight min-w-0">
@@ -884,7 +885,9 @@ function JePickerModal({
                                     {candidate.description ?? t`(no description)`}
                                 </span>
                                 <span className="text-xs text-fg-3 flex items-center gap-1 min-w-0">
-                                    <span className="shrink-0">{candidate.date} ·</span>
+                                    <span className="shrink-0">
+                                        {formatTableDate(candidate.date)} ·
+                                    </span>
                                     <AccountLabel
                                         accountId={candidate.otherAccountId}
                                         fallbackName={candidate.otherAccountName}

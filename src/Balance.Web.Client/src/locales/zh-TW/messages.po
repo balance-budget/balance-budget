@@ -458,7 +458,7 @@ msgstr "將選取的橫列項目分別附加到與其相符的日記帳分錄。
 msgid "Attach to {hintPath}"
 msgstr "附加至 {hintPath}"
 
-#. placeholder {0}: hint.date
+#. placeholder {0}: formatTableDate(hint.date)
 #. placeholder {1}: hint.otherAccountName
 msgid "Attach to journal entry on {0} · {1}"
 msgstr "附加至 {0} 的日記帳分錄 · {1}"
@@ -468,7 +468,7 @@ msgstr "附加至 {0} 的日記帳分錄 · {1}"
 #~ msgid "Attach to journal entry on {0} ({1})"
 #~ msgstr "附加至 {0} 的日記帳分錄（{1}）"
 
-#. placeholder {0}: hint.date
+#. placeholder {0}: formatTableDate(hint.date)
 msgid "Attach to journal entry on {0} ({hintPath})"
 msgstr "附加至 {0} 的日記帳分錄（{hintPath}）"
 
@@ -485,7 +485,7 @@ msgstr "已附加。"
 msgid "Auto (match system)"
 msgstr "自動（跟隨系統）"
 
-#. placeholder {0}: hint.date
+#. placeholder {0}: formatTableDate(hint.date)
 msgid "Auto-matched to journal entry on {0}"
 msgstr "已自動比對至 {0} 的日記帳分錄"
 
