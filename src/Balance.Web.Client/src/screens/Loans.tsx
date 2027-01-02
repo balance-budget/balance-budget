@@ -11,6 +11,7 @@ import { Skeleton } from '../components/Skeleton';
 import { Cell, Column, Row, Table, TableBody, TableHeader } from '../components/ui/Table';
 import { LoanFormModal } from './LoanForm';
 import { Button } from '../components/ui/Button';
+import { formatPercent } from '../i18n/format';
 
 /**
  * The Loans section: the debt position at a glance — outstanding balance,
@@ -151,7 +152,7 @@ function LoanRow({ loan }: { loan: Loan }) {
                 <span className="text-sm font-medium tabular-nums">
                     {loan.weightedAnnualRatePercent === null
                         ? '—'
-                        : `${loan.weightedAnnualRatePercent.toFixed(2)}%`}
+                        : formatPercent(loan.weightedAnnualRatePercent)}
                 </span>
             </Cell>
         </Row>

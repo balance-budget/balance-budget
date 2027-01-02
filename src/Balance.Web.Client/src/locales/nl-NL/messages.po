@@ -435,9 +435,13 @@ msgstr "Activa"
 msgid "Assumed rate after fixation (%)"
 msgstr "Aangenomen rente na rentevaste periode (%)"
 
+#. placeholder {0}: formatPercent(loan.constructionDeposit.annualRatePercent)
+msgid "at {0}, interest offsets the payment until it drains."
+msgstr "tegen {0}, rente compenseert de betaling tot het depot leeg is."
+
 #. placeholder {0}: loan.constructionDeposit.annualRatePercent.toFixed(2)
-msgid "at {0}%, interest offsets the payment until it drains."
-msgstr "tegen {0}%, rente compenseert de betaling tot het depot leeg is."
+#~ msgid "at {0}%, interest offsets the payment until it drains."
+#~ msgstr "tegen {0}%, rente compenseert de betaling tot het depot leeg is."
 
 msgid "At least two lines are required."
 msgstr "Er zijn minstens twee regels vereist."
@@ -2425,11 +2429,17 @@ msgstr "Symbool (optioneel)"
 msgid "Target"
 msgstr "Doel"
 
+#. placeholder {0}: formatPercent(deletingRate.rate.annualRatePercent)
+#. placeholder {1}: formatTableDate(deletingRate.rate.effectiveDate)
+#. placeholder {2}: deletingRate.part.label
+msgid "The {0} rate effective {1} is removed from {2}. Projections recompute; posted entries are untouched."
+msgstr "De rente van {0}, ingaand {1}, wordt verwijderd uit {2}. Prognoses worden herberekend; geboekte posten blijven ongewijzigd."
+
 #. placeholder {0}: deletingRate.rate.annualRatePercent.toFixed(2)
 #. placeholder {1}: formatTableDate(deletingRate.rate.effectiveDate)
 #. placeholder {2}: deletingRate.part.label
-msgid "The {0}% rate effective {1} is removed from {2}. Projections recompute; posted entries are untouched."
-msgstr "De rente van {0}%, ingaand {1}, wordt verwijderd uit {2}. Prognoses worden herberekend; geboekte posten blijven ongewijzigd."
+#~ msgid "The {0}% rate effective {1} is removed from {2}. Projections recompute; posted entries are untouched."
+#~ msgstr "De rente van {0}%, ingaand {1}, wordt verwijderd uit {2}. Prognoses worden herberekend; geboekte posten blijven ongewijzigd."
 
 msgid "The account this card is paid off from."
 msgstr "De rekening waarvan deze kaart wordt afgelost."

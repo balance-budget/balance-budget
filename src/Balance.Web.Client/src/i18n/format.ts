@@ -193,6 +193,11 @@ export function formatNumber(value: number, options: Intl.NumberFormatOptions = 
     return numberToString(activeLanguage, activeRegion.numberFormat, value, options);
 }
 
+/** An interest rate held as a percentage (3.8 for 3.8%), with two decimals. */
+export function formatPercent(percent: number): string {
+    return `${formatNumber(percent, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+}
+
 /** Group an integer per the active number preference (no fractional digits). */
 export function groupInteger(value: number): string {
     return numberToString(activeLanguage, activeRegion.numberFormat, value, {

@@ -39,6 +39,7 @@ import { buildScenario, initialSimulator, type SimulatorState } from './loanDeta
 import { scaleOf } from '../lib/money';
 import { EntityActions } from '../components/EntityActions';
 import { REPAYMENT_TYPE_LABELS } from '../i18n/labels';
+import { formatPercent } from '../i18n/format';
 
 export function LoanDetail({ id }: { id: LoanId }) {
     const { t } = useLingui();
@@ -146,7 +147,7 @@ function LoanDetailLoaded({ loan }: { loan: LoanDetailModel }) {
                         <span className="text-xl font-medium tabular-nums">
                             {loan.weightedAnnualRatePercent === null
                                 ? '—'
-                                : `${loan.weightedAnnualRatePercent.toFixed(2)}%`}
+                                : formatPercent(loan.weightedAnnualRatePercent)}
                         </span>
                     </Kpi>
                     <Kpi label={t`Status`}>
@@ -174,7 +175,7 @@ function LoanDetailLoaded({ loan }: { loan: LoanDetailModel }) {
                                 size="inline"
                             />{' '}
                             <Trans>
-                                at {loan.constructionDeposit.annualRatePercent.toFixed(2)}%,
+                                at {formatPercent(loan.constructionDeposit.annualRatePercent)},
                                 interest offsets the payment until it drains.
                             </Trans>
                         </span>
@@ -333,7 +334,7 @@ function LoanDetailLoaded({ loan }: { loan: LoanDetailModel }) {
                 <ConfirmDialog
                     open
                     title={t`Delete this rate period?`}
-                    message={t`The ${deletingRate.rate.annualRatePercent.toFixed(2)}% rate effective ${formatTableDate(deletingRate.rate.effectiveDate)} is removed from ${deletingRate.part.label}. Projections recompute; posted entries are untouched.`}
+                    message={t`The ${formatPercent(deletingRate.rate.annualRatePercent)} rate effective ${formatTableDate(deletingRate.rate.effectiveDate)} is removed from ${deletingRate.part.label}. Projections recompute; posted entries are untouched.`}
                     confirmLabel={t`Delete rate`}
                     variant="destructive"
                     busy={deleteRate.isPending}
@@ -545,7 +546,7 @@ function RateTimeline({
                     >
                         <div className="flex items-center gap-2 min-w-0">
                             <span className="tabular-nums font-medium">
-                                {rate.annualRatePercent.toFixed(2)}%
+                                {formatPercent(rate.annualRatePercent)}
                             </span>
                             <span className="text-fg-3 truncate">
                                 <Trans>from {formatTableDate(rate.effectiveDate)}</Trans>
@@ -609,7 +610,7 @@ function RateTimeline({
 function PartRate({ part }: { part: LoanPart }) {
     const { t } = useLingui();
     if (part.currentAnnualRatePercent === null) return '—';
-    const rate = `${part.currentAnnualRatePercent.toFixed(2)}%`;
+    const rate = formatPercent(part.currentAnnualRatePercent);
     const fixedUntil = [...part.ratePeriods]
         .filter(r => r.effectiveDate <= todayIso())
         .sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate))[0]?.fixedUntil;
