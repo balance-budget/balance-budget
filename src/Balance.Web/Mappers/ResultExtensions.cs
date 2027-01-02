@@ -119,7 +119,6 @@ internal static class ResultExtensions
                 Problem(StatusCodes.Status422UnprocessableEntity, i.Code, i.Message)
             ),
             ValidationError v => TypedResults.ValidationProblem(v.Errors),
-            _ => throw new UnreachableException(),
         };
 
     private static ProblemDetails Problem(

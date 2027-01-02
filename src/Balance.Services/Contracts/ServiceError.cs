@@ -5,7 +5,7 @@ namespace Balance.Services.Contracts;
 /// Each variant carries a stable <see cref="Code"/> string used as the <c>code</c> extension on
 /// the wire <c>ProblemDetails</c>; see <see cref="ErrorCodes"/> for the common codes.
 /// </summary>
-public abstract record ServiceError(string Code);
+public closed record ServiceError(string Code);
 
 public sealed record NotFoundError(string Entity, string Id) : ServiceError(ErrorCodes.NotFound);
 
