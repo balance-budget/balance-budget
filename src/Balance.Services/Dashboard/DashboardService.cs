@@ -279,7 +279,7 @@ internal sealed class DashboardService : IDashboardService
         return new NetWorthTrendOutput(points, range, currencyCode);
     }
 
-    public async Task<SpendingByCategoryOutput> GetSpendingByCategoryAsync(
+    public async Task<TopExpensesOutput> GetTopExpensesAsync(
         CurrencyCode currencyCode,
         int topN,
         CancellationToken cancellationToken
@@ -289,7 +289,7 @@ internal sealed class DashboardService : IDashboardService
         var periodStart = today.GetMonthStart();
 
         // Per leaf (postable) Expense account, this month's net spend. Expense is debit-normal, so
-        // the raw line sum is already the positive spend magnitude; a net-refunded category is
+        // the raw line sum is already the positive spend magnitude; a net-refunded account is
         // negative and dropped below.
         var rows = await _dbContext
             .JournalLines.AsNoTracking()
@@ -330,12 +330,12 @@ internal sealed class DashboardService : IDashboardService
 
         var slices = spent
             .Take(topN)
-            .Select(r => new SpendingCategorySlice(r.Id, r.Name, r.Amount))
+            .Select(r => new TopExpenseOutput(r.Id, r.Name, r.Amount))
             .ToList();
         var other = spent.Skip(topN).Sum(r => r.Amount);
         var total = spent.Sum(r => r.Amount);
 
-        return new SpendingByCategoryOutput(slices, other, total, periodStart, today, currencyCode);
+        return new TopExpensesOutput(slices, other, total, periodStart, today, currencyCode);
     }
 
     // Net Worth = sum(Asset balances) - sum(Liability balances), restricted to the

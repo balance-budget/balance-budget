@@ -9,7 +9,7 @@ type WireTrend = components['schemas']['AccountBalanceTrendOutput'];
 type WireTrendSeries = components['schemas']['AccountTrendSeries'];
 type WireTrendDelta = components['schemas']['TrendDelta'];
 type WireNetWorthTrend = components['schemas']['NetWorthTrendOutput'];
-type WireSpending = components['schemas']['SpendingByCategoryOutput'];
+type WireTopExpenses = components['schemas']['TopExpensesOutput'];
 
 export type DashboardSummary = {
     netWorth: Money;
@@ -69,11 +69,11 @@ export type NetWorthTrend = {
     currencyCode: string;
 };
 
-/** This-month spend for one leaf Expense category; amount is a positive magnitude in minor units. */
-export type SpendingCategory = { accountId: AccountId; name: string; amountMinor: number };
+/** This-month spend for one leaf Expense account; amount is a positive magnitude in minor units. */
+export type TopExpense = { accountId: AccountId; name: string; amountMinor: number };
 
-export type SpendingByCategory = {
-    slices: SpendingCategory[];
+export type TopExpenses = {
+    slices: TopExpense[];
     otherMinor: number;
     totalMinor: number;
     periodStart: string;
@@ -88,7 +88,7 @@ export const dashboardKeys = {
         [...dashboardKeys.all, 'account-balance-trend', range] as const,
     netWorthTrend: (range: NetWorthRange) =>
         [...dashboardKeys.all, 'net-worth-trend', range] as const,
-    spendingByCategory: () => [...dashboardKeys.all, 'spending-by-category'] as const,
+    topExpenses: () => [...dashboardKeys.all, 'top-expenses'] as const,
 };
 
 function fetchSummary(signal: AbortSignal): Promise<WireSummary> {
@@ -216,7 +216,7 @@ export function useNetWorthTrend(range: NetWorthRange) {
     });
 }
 
-function toSpendingByCategory(wire: WireSpending): SpendingByCategory {
+function toTopExpenses(wire: WireTopExpenses): TopExpenses {
     return {
         slices: wire.slices.map(s => ({
             accountId: asAccountId(s.accountId),
@@ -231,15 +231,15 @@ function toSpendingByCategory(wire: WireSpending): SpendingByCategory {
     };
 }
 
-export function useSpendingByCategory() {
+export function useTopExpenses() {
     return useQuery({
-        queryKey: dashboardKeys.spendingByCategory(),
+        queryKey: dashboardKeys.topExpenses(),
         queryFn: async ({ signal }) =>
-            toSpendingByCategory(
-                await getJson<WireSpending>(
-                    '/api/dashboard/spending-by-category',
+            toTopExpenses(
+                await getJson<WireTopExpenses>(
+                    '/api/dashboard/top-expenses',
                     signal,
-                    'load spending by category',
+                    'load top expenses',
                 ),
             ),
     });

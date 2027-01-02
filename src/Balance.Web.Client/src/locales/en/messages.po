@@ -540,8 +540,11 @@ msgstr "Bulk account"
 msgid "Bulk counterparty"
 msgstr "Bulk counterparty"
 
-msgid "By category · This month"
-msgstr "By category · This month"
+msgid "By account · This month"
+msgstr "By account · This month"
+
+#~ msgid "By category · This month"
+#~ msgstr "By category · This month"
 
 msgid "Cadence"
 msgstr "Cadence"
