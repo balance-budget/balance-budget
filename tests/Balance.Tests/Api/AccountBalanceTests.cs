@@ -4,22 +4,10 @@ using Balance.Tests.Api.Helpers;
 
 namespace Balance.Tests.Api;
 
-internal sealed class AccountBalanceEndpointTests : EndpointsTestsBase
+internal sealed class AccountBalanceTests : EndpointsTestsBase
 {
     [Test]
-    public async Task GetBalance_for_unknown_account_returns_404()
-    {
-        using var client = Factory.CreateClient();
-
-        using var response = await client.GetAsync(
-            new Uri($"/api/accounts/{Guid.NewGuid()}/balance", UriKind.Relative)
-        );
-
-        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
-    }
-
-    [Test]
-    public async Task GetBalance_for_account_with_no_lines_is_zero_in_account_currency()
+    public async Task Balance_for_account_with_no_lines_is_zero_in_account_currency()
     {
         using var client = Factory.CreateClient();
         var account = await CreateAccountAsync(client, $"Empty-{Guid.NewGuid():N}", "Asset", "EUR");
@@ -31,7 +19,7 @@ internal sealed class AccountBalanceEndpointTests : EndpointsTestsBase
     }
 
     [Test]
-    public async Task GetBalance_balanced_expense_moves_bank_down_and_expense_up()
+    public async Task Balance_balanced_expense_moves_bank_down_and_expense_up()
     {
         using var client = Factory.CreateClient();
         var groceries = await CreateAccountAsync(
@@ -65,7 +53,7 @@ internal sealed class AccountBalanceEndpointTests : EndpointsTestsBase
     }
 
     [Test]
-    public async Task GetBalance_credit_normal_account_returns_negated_sum()
+    public async Task Balance_credit_normal_account_returns_negated_sum()
     {
         using var client = Factory.CreateClient();
         var salary = await CreateAccountAsync(client, $"Salary-{Guid.NewGuid():N}", "Income");
@@ -95,7 +83,7 @@ internal sealed class AccountBalanceEndpointTests : EndpointsTestsBase
     }
 
     [Test]
-    public async Task GetBalance_credit_normal_liability_returns_negated_sum()
+    public async Task Balance_credit_normal_liability_returns_negated_sum()
     {
         using var client = Factory.CreateClient();
         var creditCard = await CreateAccountAsync(
@@ -126,7 +114,7 @@ internal sealed class AccountBalanceEndpointTests : EndpointsTestsBase
     }
 
     [Test]
-    public async Task GetBalance_sums_across_multiple_entries()
+    public async Task Balance_sums_across_multiple_entries()
     {
         using var client = Factory.CreateClient();
         var checking = await CreateAccountAsync(
@@ -167,11 +155,11 @@ internal sealed class AccountBalanceEndpointTests : EndpointsTestsBase
     private static async Task<MoneyDto> GetBalanceAsync(HttpClient client, Guid accountId)
     {
         using var response = await client.GetAsync(
-            new Uri($"/api/accounts/{accountId}/balance", UriKind.Relative)
+            new Uri($"/api/accounts/{accountId}", UriKind.Relative)
         );
         response.EnsureSuccessStatusCode();
-        var dto = await response.Content.ReadFromJsonAsync<MoneyDto>();
-        return dto!;
+        var account = await response.Content.ReadFromJsonAsync<AccountDto>();
+        return account!.Balance!;
     }
 
     private static async Task<AccountDto> CreateAccountAsync(

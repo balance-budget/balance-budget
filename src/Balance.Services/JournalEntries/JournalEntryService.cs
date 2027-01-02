@@ -44,10 +44,7 @@ internal sealed class JournalEntryService : IJournalEntryService
             // An entry matches when at least one of its lines is posted to the account or any
             // of its descendants — a non-postable account means "its subtree" (ADR-0019). The
             // Activity row is symmetric (no focal account), so one filter covers both sides.
-            var nodes = await _dbContext
-                .Accounts.AsNoTracking()
-                .Select(a => new AccountNode(a.Id, a.ParentAccountId))
-                .ToListAsync(cancellationToken);
+            var nodes = await AccountTree.LoadNodesAsync(_dbContext, cancellationToken);
             var subtreeIds = AccountTree.DescendantsAndSelf(nodes, account).ToList();
             filtered = filtered.Where(e => e.Lines.Any(l => subtreeIds.Contains(l.AccountId)));
         }

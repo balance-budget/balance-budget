@@ -41,10 +41,7 @@ internal sealed class RegisterService : IRegisterService
         // The focal set is this account plus every descendant (ADR-0019): a leaf register shows its
         // own lines; a non-postable account's register aggregates all descendant leaves' lines,
         // merged newest-first with no intra-subtree elimination.
-        var nodes = await _dbContext
-            .Accounts.AsNoTracking()
-            .Select(a => new AccountNode(a.Id, a.ParentAccountId))
-            .ToListAsync(cancellationToken);
+        var nodes = await AccountTree.LoadNodesAsync(_dbContext, cancellationToken);
         var focalIds = AccountTree.DescendantsAndSelf(nodes, accountId).ToList();
 
         // The posted-account filter narrows the focal set to one descendant's subtree —

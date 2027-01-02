@@ -86,12 +86,12 @@ internal sealed class NestedAccountEndpointTests : EndpointsTestsBase
             ]
         );
 
-        using var balanceResponse = await client.GetAsync(
-            new Uri($"/api/accounts/{food.Id}/balance", UriKind.Relative)
+        using var accountResponse = await client.GetAsync(
+            new Uri($"/api/accounts/{food.Id}", UriKind.Relative)
         );
-        await Assert.That(balanceResponse.StatusCode).IsEqualTo(HttpStatusCode.OK);
-        var balance = await balanceResponse.Content.ReadFromJsonAsync<MoneyDto>();
-        await Assert.That(balance!.Amount).IsEqualTo(35_000L);
+        await Assert.That(accountResponse.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        var account = await accountResponse.Content.ReadFromJsonAsync<AccountDto>();
+        await Assert.That(account!.Balance!.Amount).IsEqualTo(35_000L);
 
         // The list endpoint must roll up identically.
         using var listResponse = await client.GetAsync(AccountsUri);

@@ -45,17 +45,18 @@ internal sealed class ReportsService : IReportsService
         var accounts = await _dbContext
             .Accounts.AsNoTracking()
             .Where(a => a.AccountType == accountType && a.CurrencyCode == currencyCode)
-            .Select(a => new AccountNode(a.Id, a.Name, a.Code, a.AccountType, a.ParentAccountId))
+            .Select(a => new ReportAccount(a.Id, a.Name, a.Code, a.AccountType, a.ParentAccountId))
             .ToListAsync(cancellationToken);
 
         var byId = accounts.ToDictionary(a => a.Id);
-        var childrenByParent = BuildChildrenMap(accounts);
+        var nodes = accounts.Select(a => new AccountNode(a.Id, a.ParentAccountId)).ToList();
+        var childrenByParent = AccountTree.BuildChildrenMap(nodes);
 
         if (parentAccountId is { } parentId && !byId.ContainsKey(parentId))
             return new NotFoundError(nameof(Account), parentId.Value.ToString());
 
         var ownRaw = await ComputeRawSumsAsync(byId.Keys, fromDate, toDate, cancellationToken);
-        var subtreeRaw = RollUp(byId, ownRaw);
+        var subtreeRaw = AccountTree.SubtreeSums(nodes, ownRaw);
 
         var levelIds = parentAccountId is { } pid
             ? childrenByParent.GetValueOrDefault(pid, [])
@@ -106,14 +107,15 @@ internal sealed class ReportsService : IReportsService
         var accounts = await _dbContext
             .Accounts.AsNoTracking()
             .Where(a => a.CurrencyCode == currencyCode)
-            .Select(a => new AccountNode(a.Id, a.Name, a.Code, a.AccountType, a.ParentAccountId))
+            .Select(a => new ReportAccount(a.Id, a.Name, a.Code, a.AccountType, a.ParentAccountId))
             .ToListAsync(cancellationToken);
 
         var byId = accounts.ToDictionary(a => a.Id);
-        var childrenByParent = BuildChildrenMap(accounts);
+        var nodes = accounts.Select(a => new AccountNode(a.Id, a.ParentAccountId)).ToList();
+        var childrenByParent = AccountTree.BuildChildrenMap(nodes);
 
         var ownRaw = await ComputeRawSumsAsync(byId.Keys, fromDate, toDate, cancellationToken);
-        var subtreeRaw = RollUp(byId, ownRaw);
+        var subtreeRaw = AccountTree.SubtreeSums(nodes, ownRaw);
 
         // Drive everything off the raw signed line sum. Within one currency the signed sums net to
         // zero across all accounts (double-entry), so sources and exits balance for free:
@@ -153,8 +155,8 @@ internal sealed class ReportsService : IReportsService
             builder.Link(HubId, root.Id, subtreeRaw.GetValueOrDefault(root.Id));
         }
 
-        var (nodes, links) = builder.Build();
-        return new MoneyFlowOutput(fromDate, toDate, currencyCode, nodes, links);
+        var (flowNodes, links) = builder.Build();
+        return new MoneyFlowOutput(fromDate, toDate, currencyCode, flowNodes, links);
     }
 
     // Per-account raw SUM(Amount) over the period, restricted to the supplied account set (already
@@ -193,43 +195,6 @@ internal sealed class ReportsService : IReportsService
         return rows.ToDictionary(r => r.AccountId, r => r.Sum);
     }
 
-    private static Dictionary<AccountId, List<AccountId>> BuildChildrenMap(
-        IReadOnlyList<AccountNode> accounts
-    )
-    {
-        var map = new Dictionary<AccountId, List<AccountId>>();
-        foreach (var a in accounts)
-        {
-            if (a.ParentAccountId is { } parent)
-            {
-                if (!map.TryGetValue(parent, out var children))
-                    map[parent] = children = [];
-                children.Add(a.Id);
-            }
-        }
-        return map;
-    }
-
-    // Subtree raw sum per account = own + all descendants. Each account's own sum is added to itself
-    // and every ancestor by walking up the parent chain — cheap for a small chart of accounts.
-    private static Dictionary<AccountId, long> RollUp(
-        IReadOnlyDictionary<AccountId, AccountNode> byId,
-        IReadOnlyDictionary<AccountId, long> ownRaw
-    )
-    {
-        var subtree = new Dictionary<AccountId, long>();
-        foreach (var (id, raw) in ownRaw)
-        {
-            AccountId? cursor = id;
-            while (cursor is { } c && byId.TryGetValue(c, out var node))
-            {
-                subtree[c] = subtree.GetValueOrDefault(c) + raw;
-                cursor = node.ParentAccountId;
-            }
-        }
-        return subtree;
-    }
-
     private static bool IsIncomeOrExpense(AccountType type) =>
         type is AccountType.Income or AccountType.Expense;
 
@@ -239,7 +204,7 @@ internal sealed class ReportsService : IReportsService
     private static ValidationError InvalidRange() =>
         new(new Dictionary<string, string[]> { ["to"] = ["'to' must be on or after 'from'."] });
 
-    private sealed record AccountNode(
+    private sealed record ReportAccount(
         AccountId Id,
         string Name,
         string Code,
@@ -257,7 +222,7 @@ internal sealed class ReportsService : IReportsService
     /// </summary>
     private sealed class FlowBuilder
     {
-        private readonly IReadOnlyDictionary<AccountId, AccountNode> _byId;
+        private readonly IReadOnlyDictionary<AccountId, ReportAccount> _byId;
         private readonly IReadOnlyDictionary<AccountId, List<AccountId>> _childrenByParent;
         private readonly IReadOnlyDictionary<AccountId, long> _ownRaw;
         private readonly IReadOnlyDictionary<AccountId, long> _subtreeRaw;
@@ -266,7 +231,7 @@ internal sealed class ReportsService : IReportsService
         private readonly List<MoneyFlowLink> _links = [];
 
         public FlowBuilder(
-            IReadOnlyDictionary<AccountId, AccountNode> byId,
+            IReadOnlyDictionary<AccountId, ReportAccount> byId,
             IReadOnlyDictionary<AccountId, List<AccountId>> childrenByParent,
             IReadOnlyDictionary<AccountId, long> ownRaw,
             IReadOnlyDictionary<AccountId, long> subtreeRaw,
