@@ -250,7 +250,7 @@ internal sealed class JournalEntryTemplateService : IJournalEntryTemplateService
             .Counterparties.AsNoTracking()
             .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
 
-    private DateOnly Today() => DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+    private DateOnly Today() => _timeProvider.GetUtcToday();
 
     internal sealed record AccountInfo(
         AccountId Id,

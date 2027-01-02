@@ -2,6 +2,7 @@ using Balance.Data;
 using Balance.Data.Entities;
 using Balance.Data.Entities.Ids;
 using Balance.Services.Contracts;
+using Balance.Services.Helpers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Balance.Services.Loans;
@@ -110,7 +111,7 @@ internal sealed class LoanReader
             .Where(c => counterpartyIds.Contains(c.Id))
             .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
 
-        var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+        var today = _timeProvider.GetUtcToday();
         var graphs = new List<LoanGraph>(loans.Count);
         foreach (var loan in loans)
         {

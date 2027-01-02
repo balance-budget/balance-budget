@@ -26,7 +26,7 @@ internal sealed class DashboardService : IDashboardService
         CancellationToken cancellationToken
     )
     {
-        var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+        var today = _timeProvider.GetUtcToday();
         var periodStart = today.GetMonthStart();
         var periodEnd = today.GetMonthEnd();
 
@@ -72,7 +72,7 @@ internal sealed class DashboardService : IDashboardService
         CancellationToken cancellationToken
     )
     {
-        var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+        var today = _timeProvider.GetUtcToday();
         var periodStart = range switch
         {
             TrendRange.OneMonth => today.AddMonths(-1),
@@ -187,7 +187,7 @@ internal sealed class DashboardService : IDashboardService
         CancellationToken cancellationToken
     )
     {
-        var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+        var today = _timeProvider.GetUtcToday();
         var currentMonthStart = today.GetMonthStart();
 
         // Asset + liability lines in this currency, dated via their entry. Net worth is the
@@ -285,7 +285,7 @@ internal sealed class DashboardService : IDashboardService
         CancellationToken cancellationToken
     )
     {
-        var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+        var today = _timeProvider.GetUtcToday();
         var periodStart = today.GetMonthStart();
 
         // Per leaf (postable) Expense account, this month's net spend. Expense is debit-normal, so

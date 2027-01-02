@@ -1,4 +1,5 @@
 using Balance.Data.Entities.Enums;
+using Balance.Services.Helpers;
 
 namespace Balance.Services.Outlook;
 
@@ -34,7 +35,7 @@ internal static class OutlookProjectionEngine
     {
         ArgumentNullException.ThrowIfNull(templates);
 
-        var start = FirstOfMonth(fromDate);
+        var start = fromDate.GetMonthStart();
         var rows = new List<OutlookMonthRow>(horizonMonths);
 
         // The center balance carries templates plus cumulative median everyday spend; the cone
@@ -45,7 +46,7 @@ internal static class OutlookProjectionEngine
         for (var i = 0; i < horizonMonths; i++)
         {
             var month = start.AddMonths(i);
-            var monthEnd = LastOfMonth(month);
+            var monthEnd = month.GetMonthEnd();
             var isCurrent = i == 0;
 
             var expectedIn = 0L;
@@ -129,8 +130,8 @@ internal static class OutlookProjectionEngine
         DateOnly fromDate
     )
     {
-        var month = FirstOfMonth(fromDate);
-        var monthEnd = LastOfMonth(month);
+        var month = fromDate.GetMonthStart();
+        var monthEnd = month.GetMonthEnd();
         return [.. OccurrenceDates(template, month, monthEnd).Where(d => d >= fromDate)];
     }
 
@@ -145,10 +146,10 @@ internal static class OutlookProjectionEngine
         DateOnly monthEnd
     )
     {
-        var anchorMonth = FirstOfMonth(template.AnchorDate);
+        var anchorMonth = template.AnchorDate.GetMonthStart();
         if (month < anchorMonth)
             yield break;
-        if (template.EndDate is { } end && month > FirstOfMonth(end))
+        if (template.EndDate is { } end && month > end.GetMonthStart())
             yield break;
 
         switch (template.Cadence)
@@ -224,11 +225,6 @@ internal static class OutlookProjectionEngine
 
     private static int MonthsBetween(DateOnly from, DateOnly to) =>
         ((to.Year - from.Year) * 12) + (to.Month - from.Month);
-
-    private static DateOnly FirstOfMonth(DateOnly date) => new(date.Year, date.Month, 1);
-
-    private static DateOnly LastOfMonth(DateOnly date) =>
-        new(date.Year, date.Month, DateTime.DaysInMonth(date.Year, date.Month));
 }
 
 /// <summary>
