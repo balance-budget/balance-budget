@@ -195,8 +195,8 @@ msgstr "{suggestedCount, plural, one {# row filled in from your history} other {
 msgid "/mo"
 msgstr "/mo"
 
-msgid "← Activity"
-msgstr "← Activity"
+#~ msgid "← Activity"
+#~ msgstr "← Activity"
 
 #. placeholder {0}: moreCount.toString()
 #. placeholder {1}: title.toLowerCase()
@@ -489,8 +489,8 @@ msgstr "Auto (match system)"
 msgid "Auto-matched to journal entry on {0}"
 msgstr "Auto-matched to journal entry on {0}"
 
-msgid "Back to inbox"
-msgstr "Back to inbox"
+#~ msgid "Back to inbox"
+#~ msgstr "Back to inbox"
 
 msgid "Balance"
 msgstr "Balance"

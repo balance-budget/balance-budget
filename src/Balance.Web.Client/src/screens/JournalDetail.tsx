@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useAccounts, type Account } from '../api/accounts';
 import {
     useDeleteJournalEntry,
@@ -25,6 +25,7 @@ import { ErrorState } from '../components/ErrorState';
 import { FieldError } from '../components/FieldError';
 import { FormErrorBanner } from '../components/FormErrorBanner';
 import { Icon } from '../components/Icon';
+import { usePageHeader } from '../components/PageHeader';
 import { Panel, SectionHead } from '../components/Panel';
 import { ProjectionAmount } from '../components/ProjectionAmount';
 import { Skeleton } from '../components/Skeleton';
@@ -61,6 +62,15 @@ export function JournalDetail({ id }: { id: JournalEntryId }) {
     const catalog = useCurrencyCatalog();
     const [editing, setEditing] = useState(false);
     const [deleting, setDeleting] = useState(false);
+
+    // TopBar owns the title (who the entry was with, or what it was for) under an
+    // "Activity" breadcrumb; the entity actions ride on the first panel below.
+    usePageHeader({
+        title: query.data
+            ? (query.data.counterpartyName ?? query.data.description ?? t`Journal entry`)
+            : undefined,
+        breadcrumb: [{ label: t`Activity`, href: { to: '/activity' } }],
+    });
 
     const accountById = useMemo(
         () => new Map<AccountId, Account>((accounts.data ?? []).map(a => [a.id, a])),
@@ -199,29 +209,14 @@ function DetailHeader({
     return (
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div className="flex flex-col gap-[2px] min-w-0">
-                <Link
-                    to="/activity"
-                    search={{ page: 1, q: '', account: '', from: '', to: '' }}
-                    className="text-xs text-fg-3 hover:text-fg-1 inline-flex items-center gap-1"
-                >
-                    <Trans>← Activity</Trans>
-                </Link>
-                <div className="flex items-center gap-2 mt-1">
-                    <h1 className="text-xl font-medium text-fg-1 truncate">
-                        {entry.counterpartyName ?? entry.description ?? '—'}
-                    </h1>
-                    {entry.bankTransactions.length > 0 ? (
-                        <span
-                            title={t`From bank import`}
-                            className="inline-flex items-center text-fg-3"
-                        >
-                            <Icon name="download" size={14} strokeWidth={2} />
-                        </span>
-                    ) : null}
-                </div>
-                <span className="text-xs text-fg-3 tabular-nums">
+                <span className="flex items-center gap-1 text-sm text-fg-3 tabular-nums">
                     {formatTableDate(entry.date)}
                     {entry.counterpartyName && entry.description ? ` · ${entry.description}` : ''}
+                    {entry.bankTransactions.length > 0 ? (
+                        <span title={t`From bank import`} className="inline-flex items-center">
+                            <Icon name="download" size={12} strokeWidth={2} />
+                        </span>
+                    ) : null}
                 </span>
                 <FromToSummary projection={projection} lineCount={entry.lines.length} />
             </div>
