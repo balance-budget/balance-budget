@@ -46,6 +46,20 @@ function cssEscape(value: string): string {
 const globalWithCss = globalThis as { CSS?: { escape: (value: string) => string } };
 globalWithCss.CSS ??= { escape: cssEscape };
 
+// jsdom has no matchMedia. Report every query as unmatched, so components render
+// their narrow-viewport variant.
+if (typeof window !== 'undefined') {
+    Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        value: (query: string): Partial<MediaQueryList> => ({
+            matches: false,
+            media: query,
+            addEventListener: () => undefined,
+            removeEventListener: () => undefined,
+        }),
+    });
+}
+
 // Vitest runs without injected globals, so React Testing Library can't hook
 // its own afterEach — unmount rendered trees between tests explicitly.
 afterEach(async () => {

@@ -1669,6 +1669,9 @@ msgstr "Journaalposten met meerdere bronnen en bestemmingen kunnen alleen in Gea
 msgid "Name"
 msgstr "Naam"
 
+msgid "Navigation"
+msgstr "Navigatie"
+
 msgid "Net"
 msgstr "Netto"
 

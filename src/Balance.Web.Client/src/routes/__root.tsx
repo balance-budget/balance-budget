@@ -34,23 +34,10 @@ export const Route = createRootRoute({
             }
         }, [currentUserQuery.isLoading, currentUserQuery.data, isAuthRoute, navigate, pathname]);
 
-        const [drawerOpen, setDrawerOpen] = useState(false);
+        // The drawer belongs to the page it was opened on, so navigating closes it.
+        const [drawerPath, setDrawerPath] = useState<string | null>(null);
+        const drawerOpen = drawerPath === pathname;
         const [launcherOpen, setLauncherOpen] = useState(false);
-
-        useEffect(() => {
-            setDrawerOpen(false);
-        }, [pathname]);
-
-        useEffect(() => {
-            if (!drawerOpen) return;
-            function onKeyDown(e: KeyboardEvent) {
-                if (e.key === 'Escape') setDrawerOpen(false);
-            }
-            window.addEventListener('keydown', onKeyDown);
-            return () => {
-                window.removeEventListener('keydown', onKeyDown);
-            };
-        }, [drawerOpen]);
 
         // Cmd-K / Ctrl-K opens the launcher modal. Bound globally so it works
         // regardless of which screen the user is on.
@@ -89,13 +76,13 @@ export const Route = createRootRoute({
                     <Sidebar
                         open={drawerOpen}
                         onClose={() => {
-                            setDrawerOpen(false);
+                            setDrawerPath(null);
                         }}
                     />
                     <AppShell
                         fallbackTitle={title}
                         onMenuClick={() => {
-                            setDrawerOpen(true);
+                            setDrawerPath(pathname);
                         }}
                         onSearchClick={() => {
                             setLauncherOpen(true);
