@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { components } from '../lib/api-types.gen';
 import { asAccountId, type AccountId } from '../lib/domain';
-import { getJson } from '../lib/http';
+import { getJson, withQuery } from '../lib/http';
 import type { ReportPeriod } from '../lib/reportPeriod';
 import { toMoney, type Money } from '../lib/money';
 import { queryRoots } from './queryKeys';
@@ -133,15 +133,14 @@ export function useDistribution(
     return useQuery({
         queryKey: reportKeys.distribution(type, period, currency, parentId),
         queryFn: async ({ signal }) => {
-            const params = new URLSearchParams({
-                type: WIRE_TYPE[type],
-                from: period.from,
-                to: period.to,
-                currency,
-            });
-            if (parentId !== null) params.set('parentId', parentId);
             const wire = await getJson<WireDistribution>(
-                `/api/reports/distribution?${params}`,
+                withQuery('/api/reports/distribution', {
+                    type: WIRE_TYPE[type],
+                    from: period.from,
+                    to: period.to,
+                    currency,
+                    parentId,
+                }),
                 signal,
                 'load distribution',
             );
@@ -154,16 +153,15 @@ export function useMoneyFlow(period: ReportPeriod, currency: string, expanded: r
     return useQuery({
         queryKey: reportKeys.flow(period, currency, expanded),
         queryFn: async ({ signal }) => {
-            const params = new URLSearchParams({
-                from: period.from,
-                to: period.to,
-                currency,
-            });
-            // Each expanded account id opts that node into showing its children; an empty set draws
-            // roots only.
-            for (const id of expanded) params.append('expanded', id);
             const wire = await getJson<WireFlow>(
-                `/api/reports/flow?${params}`,
+                withQuery('/api/reports/flow', {
+                    from: period.from,
+                    to: period.to,
+                    currency,
+                    // Each expanded account id opts that node into showing its children; an
+                    // empty set draws roots only.
+                    expanded: [...expanded],
+                }),
                 signal,
                 'load money flow',
             );

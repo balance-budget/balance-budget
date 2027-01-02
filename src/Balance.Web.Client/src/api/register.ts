@@ -10,7 +10,7 @@ import {
     asJournalEntryId,
     asJournalLineId,
 } from '../lib/domain';
-import { getJson } from '../lib/http';
+import { getJson, withQuery } from '../lib/http';
 import { toMoney, type Money } from '../lib/money';
 import type { Page } from '../lib/paging';
 import type { RegisterSummaryBucketSize, RegisterSummaryRange } from '../lib/registerSummary';
@@ -78,27 +78,17 @@ function fetchRegister(
     filters: RegisterFilters,
     signal: AbortSignal,
 ): Promise<WirePagedRegisterRows> {
-    const params = new URLSearchParams({ skip: String(skip), take: String(take) });
-    if (filters.q !== '') {
-        params.set('q', filters.q);
-    }
-    if (filters.posted !== null) {
-        params.set('postedAccountId', filters.posted);
-    }
-    if (filters.counter !== null) {
-        params.set('counterAccountId', filters.counter);
-    }
-    if (filters.from !== '') {
-        params.set('from', filters.from);
-    }
-    if (filters.to !== '') {
-        params.set('to', filters.to);
-    }
-    if (filters.status !== '') {
-        params.set('status', filters.status);
-    }
     return getJson<WirePagedRegisterRows>(
-        `/api/accounts/${accountId}/register?${params.toString()}`,
+        withQuery(`/api/accounts/${accountId}/register`, {
+            skip,
+            take,
+            q: filters.q,
+            postedAccountId: filters.posted,
+            counterAccountId: filters.counter,
+            from: filters.from,
+            to: filters.to,
+            status: filters.status,
+        }),
         signal,
         'load register',
     );
@@ -199,13 +189,12 @@ export function useRegisterSummary(
     return useQuery({
         queryKey: registerKeys.summary(accountId, range, bucket),
         queryFn: async ({ signal }): Promise<RegisterSummary> => {
-            const params = new URLSearchParams({
-                from: range.from,
-                to: range.to,
-                bucket,
-            });
             const wire = await getJson<WireRegisterSummary>(
-                `/api/accounts/${accountId}/register/summary?${params.toString()}`,
+                withQuery(`/api/accounts/${accountId}/register/summary`, {
+                    from: range.from,
+                    to: range.to,
+                    bucket,
+                }),
                 signal,
                 'load register summary',
             );

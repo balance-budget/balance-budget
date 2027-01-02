@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { components } from '../lib/api-types.gen';
 import { asAccountId, type AccountId, type AccountTrend, type TrendPoint } from '../lib/domain';
-import { getJson } from '../lib/http';
+import { getJson, withQuery } from '../lib/http';
 import { toMoney, type Money } from '../lib/money';
 import { queryRoots } from './queryKeys';
 
@@ -98,7 +98,7 @@ function fetchSummary(signal: AbortSignal): Promise<WireSummary> {
 
 function fetchTrend(range: TrendRange, signal: AbortSignal): Promise<WireTrend> {
     return getJson<WireTrend>(
-        `/api/dashboard/account-balance-trend?range=${WIRE_BY_TOKEN[range]}`,
+        withQuery('/api/dashboard/account-balance-trend', { range: WIRE_BY_TOKEN[range] }),
         signal,
         'load account balance trend',
     );
@@ -209,7 +209,9 @@ export function useNetWorthTrend(range: NetWorthRange) {
         queryFn: async ({ signal }) =>
             toNetWorthTrend(
                 await getJson<WireNetWorthTrend>(
-                    `/api/dashboard/net-worth-trend?range=${NET_WORTH_WIRE_BY_TOKEN[range]}`,
+                    withQuery('/api/dashboard/net-worth-trend', {
+                        range: NET_WORTH_WIRE_BY_TOKEN[range],
+                    }),
                     signal,
                     'load net worth trend',
                 ),

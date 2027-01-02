@@ -11,7 +11,7 @@ import {
     asJournalEntryId,
     asJournalLineId,
 } from '../lib/domain';
-import { deleteJson, getJson, postJson, putJson } from '../lib/http';
+import { deleteJson, getJson, postJson, putJson, withQuery } from '../lib/http';
 import { toNumber } from '../lib/money';
 import type { Page } from '../lib/paging';
 import { queryRoots } from './queryKeys';
@@ -123,24 +123,16 @@ export function useJournalEntries(
     return useQuery({
         queryKey: journalEntriesKeys.list(skip, take, q, filters),
         queryFn: async ({ signal }): Promise<Page<JournalEntry>> => {
-            const params = new URLSearchParams({ skip: String(skip), take: String(take) });
-            if (q !== '') {
-                params.set('q', q);
-            }
-            if (filters.counterpartyId != null) {
-                params.set('counterpartyId', filters.counterpartyId);
-            }
-            if (filters.accountId != null) {
-                params.set('accountId', filters.accountId);
-            }
-            if (filters.from != null && filters.from !== '') {
-                params.set('from', filters.from);
-            }
-            if (filters.to != null && filters.to !== '') {
-                params.set('to', filters.to);
-            }
             const wire = await getJson<WirePagedEntries>(
-                `/api/journal-entries?${params.toString()}`,
+                withQuery('/api/journal-entries', {
+                    skip,
+                    take,
+                    q,
+                    counterpartyId: filters.counterpartyId,
+                    accountId: filters.accountId,
+                    from: filters.from,
+                    to: filters.to,
+                }),
                 signal,
                 'load journal entries',
             );
