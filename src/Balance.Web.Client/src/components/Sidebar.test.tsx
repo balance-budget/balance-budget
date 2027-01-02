@@ -44,7 +44,7 @@ function account(id: string, name: string): Account {
 function renderSidebar() {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     queryClient.setQueryData(accountsKeys.list(), [account('1', 'Checking')]);
-    queryClient.setQueryData(authKeys.me, null);
+    queryClient.setQueryData(authKeys.me(), null);
 
     const router = createRouter({
         routeTree: createRootRoute({

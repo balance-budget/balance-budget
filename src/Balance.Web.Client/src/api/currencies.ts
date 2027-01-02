@@ -3,6 +3,7 @@ import type { components } from '../lib/api-types.gen';
 import { getJson } from '../lib/http';
 import { toNumber } from '../lib/money';
 import { createResourceCrud } from '../lib/resourceApi';
+import { queryRoots } from './queryKeys';
 
 type WireCurrency = components['schemas']['CurrencyOutput'];
 type WireCreateCurrency = components['schemas']['CreateCurrencyRequest'];
@@ -25,7 +26,7 @@ export type CurrencyCatalog = ReadonlyMap<string, Currency>;
 const EMPTY_CATALOG: CurrencyCatalog = new Map();
 
 export const currenciesKeys = {
-    all: ['currencies'] as const,
+    all: queryRoots.currencies,
     list: () => [...currenciesKeys.all, 'list'] as const,
 };
 

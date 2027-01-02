@@ -11,7 +11,7 @@ import {
 } from '../lib/domain';
 import { deleteRequest, getJson, postJson, putJson } from '../lib/http';
 import { toNumber } from '../lib/money';
-import { accountsKeys } from './accounts';
+import { queryRoots } from './queryKeys';
 
 type WireTemplate = components['schemas']['JournalEntryTemplateOutput'];
 type WireCandidate = components['schemas']['TemplateCandidateOutput'];
@@ -127,7 +127,7 @@ export type OutlookProjection = {
 };
 
 export const outlookKeys = {
-    all: ['outlook'] as const,
+    all: queryRoots.outlook,
     templates: () => [...outlookKeys.all, 'templates'] as const,
     candidates: () => [...outlookKeys.all, 'candidates'] as const,
     projection: (currency: string, horizon: number, scenario: WireScenarioRequest | null) =>
@@ -349,7 +349,7 @@ export function useDeleteTemplate() {
         },
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: outlookKeys.all });
-            await queryClient.invalidateQueries({ queryKey: accountsKeys.all });
+            await queryClient.invalidateQueries({ queryKey: queryRoots.accounts });
         },
     });
 }

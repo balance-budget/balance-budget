@@ -4,6 +4,7 @@ import { asCounterpartyId, type CounterpartyId } from '../lib/domain';
 import { getJson } from '../lib/http';
 import type { Page } from '../lib/paging';
 import { createResourceCrud } from '../lib/resourceApi';
+import { queryRoots } from './queryKeys';
 
 type WireCounterparty = components['schemas']['CounterpartyOutput'];
 type WirePagedCounterparties = components['schemas']['PagedOutputOfCounterpartyOutput'];
@@ -16,7 +17,7 @@ export type Counterparty = {
 };
 
 export const counterpartiesKeys = {
-    all: ['counterparties'] as const,
+    all: queryRoots.counterparties,
     list: () => [...counterpartiesKeys.all, 'list'] as const,
     page: (skip: number, take: number, q: string) =>
         [...counterpartiesKeys.all, 'page', { skip, take, q }] as const,

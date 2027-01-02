@@ -1,12 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { accountsKeys } from './accounts';
-import { bankAccountsKeys } from './bankAccounts';
-import {
-    bankTransactionsKeys,
-    toBankTransactionDetail,
-    type BankTransactionDetail,
-} from './bankTransactions';
-import { counterpartiesKeys } from './counterparties';
+import { toBankTransactionDetail, type BankTransactionDetail } from './bankTransactions';
 import type { components } from '../lib/api-types.gen';
 import {
     type AccountId,
@@ -21,6 +14,7 @@ import {
 import { deleteRequest, getJson, postJson, putJson } from '../lib/http';
 import { toNumber } from '../lib/money';
 import type { Page } from '../lib/paging';
+import { queryRoots } from './queryKeys';
 
 type WireCreateRequest = components['schemas']['CreateJournalEntryRequest'];
 type WireReplaceRequest = components['schemas']['ReplaceJournalEntryRequest'];
@@ -64,7 +58,7 @@ export type JournalEntriesFilters = {
 };
 
 export const journalEntriesKeys = {
-    all: ['journalEntries'] as const,
+    all: queryRoots.journalEntries,
     list: (skip: number, take: number, q: string, filters: JournalEntriesFilters) =>
         [
             ...journalEntriesKeys.all,
@@ -189,9 +183,9 @@ export function useCreateJournalEntry() {
         // set of useCategorizeBankTransaction, which also creates a journal entry.
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: journalEntriesKeys.all });
-            await queryClient.invalidateQueries({ queryKey: accountsKeys.all });
-            await queryClient.invalidateQueries({ queryKey: counterpartiesKeys.all });
-            await queryClient.invalidateQueries({ queryKey: bankAccountsKeys.all });
+            await queryClient.invalidateQueries({ queryKey: queryRoots.accounts });
+            await queryClient.invalidateQueries({ queryKey: queryRoots.counterparties });
+            await queryClient.invalidateQueries({ queryKey: queryRoots.bankAccounts });
         },
     });
 }
@@ -212,9 +206,9 @@ export function useReplaceJournalEntry() {
             await queryClient.invalidateQueries({
                 queryKey: journalEntriesKeys.detail(vars.id),
             });
-            await queryClient.invalidateQueries({ queryKey: accountsKeys.all });
-            await queryClient.invalidateQueries({ queryKey: counterpartiesKeys.all });
-            await queryClient.invalidateQueries({ queryKey: bankAccountsKeys.all });
+            await queryClient.invalidateQueries({ queryKey: queryRoots.accounts });
+            await queryClient.invalidateQueries({ queryKey: queryRoots.counterparties });
+            await queryClient.invalidateQueries({ queryKey: queryRoots.bankAccounts });
         },
     });
 }
@@ -229,10 +223,10 @@ export function useDeleteJournalEntry() {
         // invalidate bank transactions on top of the balance-affecting keys.
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: journalEntriesKeys.all });
-            await queryClient.invalidateQueries({ queryKey: accountsKeys.all });
-            await queryClient.invalidateQueries({ queryKey: counterpartiesKeys.all });
-            await queryClient.invalidateQueries({ queryKey: bankAccountsKeys.all });
-            await queryClient.invalidateQueries({ queryKey: bankTransactionsKeys.all });
+            await queryClient.invalidateQueries({ queryKey: queryRoots.accounts });
+            await queryClient.invalidateQueries({ queryKey: queryRoots.counterparties });
+            await queryClient.invalidateQueries({ queryKey: queryRoots.bankAccounts });
+            await queryClient.invalidateQueries({ queryKey: queryRoots.bankTransactions });
         },
     });
 }
