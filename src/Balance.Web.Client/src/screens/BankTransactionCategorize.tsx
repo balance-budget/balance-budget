@@ -58,6 +58,7 @@ import {
 import { Button, ButtonLink, IconButton } from '../components/ui/Button';
 import { MoneyField } from '../components/MoneyField';
 import { CounterpartySelect } from '../components/CounterpartySelect';
+import { EmptyState } from '../components/EmptyState';
 
 type Props = { id: BankTransactionId; loanId: LoanId | null };
 
@@ -146,9 +147,7 @@ function NotCategorizableState({ bt }: { bt: BankTransaction }) {
         : t`This row is dismissed. Undismiss it first to categorize.`;
     return (
         <Panel>
-            <div className="py-6 flex flex-col items-center gap-2 text-center">
-                <span className="text-sm text-fg-2">{reason}</span>
-            </div>
+            <EmptyState title={reason} />
         </Panel>
     );
 }

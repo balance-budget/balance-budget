@@ -18,6 +18,7 @@ import { useToast } from '../components/ui/Toast';
 import { handleActionError } from '../lib/formErrors';
 import { CurrencyFormModal } from './CurrencyForm';
 import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/EmptyState';
 
 export function Currencies() {
     const { t } = useLingui();
@@ -75,13 +76,15 @@ export function Currencies() {
                         onRetry={() => void query.refetch()}
                     />
                 ) : filtered.length === 0 ? (
-                    <div className="py-8 text-center text-sm text-fg-2">
-                        {q.trim() === '' ? (
-                            <Trans>No currencies yet.</Trans>
-                        ) : (
-                            <Trans>No matches for “{q}”.</Trans>
-                        )}
-                    </div>
+                    <EmptyState
+                        title={
+                            q.trim() === '' ? (
+                                <Trans>No currencies yet.</Trans>
+                            ) : (
+                                <Trans>No matches for “{q}”.</Trans>
+                            )
+                        }
+                    />
                 ) : (
                     <CurrencyTable
                         currencies={filtered}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Plural, Trans, useLingui } from '@lingui/react/macro';
 import { useLoans, type Loan } from '../api/loans';
 import { Amount } from '../components/Amount';
-import { Empty } from '../components/Empty';
+import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { Icon } from '../components/Icon';
 import { Panel, SectionHead } from '../components/Panel';
@@ -65,8 +65,8 @@ function LoanList({ loans }: { loans: ReturnType<typeof useLoans> }) {
     const items = loans.data;
     if (items.length === 0) {
         return (
-            <Empty
-                title={t`No loans yet`}
+            <EmptyState
+                title={t`No loans yet.`}
                 hint={t`Define your mortgage or another loan to split monthly payments into interest and principal, and to see where the debt is heading.`}
             />
         );

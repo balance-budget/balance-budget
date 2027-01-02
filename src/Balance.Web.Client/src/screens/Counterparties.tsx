@@ -21,6 +21,7 @@ import { handleActionError } from '../lib/formErrors';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { CounterpartyFormModal } from './CounterpartyForm';
 import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/EmptyState';
 
 const PAGE_SIZE = 50;
 
@@ -152,14 +153,10 @@ function CounterpartyList({
 
     if (query.data.items.length === 0 && page === 1) {
         return (
-            <div className="py-8 flex flex-col items-center gap-2 text-center">
-                <span className="text-sm text-fg-2">
-                    <Trans>No counterparties yet.</Trans>
-                </span>
-                <span className="text-xs text-fg-3">
-                    <Trans>Add the parties you receive money from or pay to.</Trans>
-                </span>
-            </div>
+            <EmptyState
+                title={<Trans>No counterparties yet.</Trans>}
+                hint={<Trans>Add the parties you receive money from or pay to.</Trans>}
+            />
         );
     }
 

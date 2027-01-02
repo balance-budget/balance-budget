@@ -15,7 +15,7 @@ import { useAccountIndex } from '../api/accounts';
 import { useCurrencyCatalog } from '../api/currencies';
 import { AccountLabel } from '../components/AccountLabel';
 import { Amount } from '../components/Amount';
-import { Empty } from '../components/Empty';
+import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { Icon } from '../components/Icon';
 import { Panel, SectionHead } from '../components/Panel';
@@ -208,8 +208,8 @@ function ProjectionPanel({
                     onRetry={() => void projection.refetch()}
                 />
             ) : accounts.length === 0 ? (
-                <Empty
-                    title={t`Nothing to project yet`}
+                <EmptyState
+                    title={t`Nothing to project yet.`}
                     hint={t`Add a liquid account and a few recurring items to see where your balance is heading.`}
                 />
             ) : (
@@ -525,8 +525,8 @@ function RecurringPanel({
                     onRetry={() => void templates.refetch()}
                 />
             ) : visible.length === 0 ? (
-                <Empty
-                    title={t`No recurring items yet`}
+                <EmptyState
+                    title={t`No recurring items yet.`}
                     hint={t`Add your rent, salary, and subscriptions, or accept a detected one.`}
                 />
             ) : (
@@ -649,8 +649,8 @@ function CandidatesPanel({
                     onRetry={() => void candidates.refetch()}
                 />
             ) : visible.length === 0 ? (
-                <Empty
-                    title={t`Nothing detected`}
+                <EmptyState
+                    title={t`Nothing detected.`}
                     hint={t`We'll suggest recurring items as your history grows.`}
                 />
             ) : (

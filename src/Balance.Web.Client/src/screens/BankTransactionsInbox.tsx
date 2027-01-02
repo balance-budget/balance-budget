@@ -61,6 +61,7 @@ import {
 import { useInboxEditor, type ActionBarProps } from './bankTransactionsInbox.hooks';
 import { bankAccountTypeIcon } from '../lib/visualHints';
 import { ToggleButton, ToggleButtonGroup } from '../components/ui/ToggleButtonGroup';
+import { EmptyState } from '../components/EmptyState';
 
 const PAGE_SIZE = 50;
 
@@ -242,12 +243,7 @@ function Body({
     }
 
     if (query.data.items.length === 0 && page === 1) {
-        return (
-            <div className="py-8 flex flex-col items-center gap-2 text-center">
-                <span className="text-sm text-fg-2">{emptyTitleFor(filter)}</span>
-                <span className="text-xs text-fg-3">{emptyHintFor(filter)}</span>
-            </div>
-        );
+        return <EmptyState title={emptyTitleFor(filter)} hint={emptyHintFor(filter)} />;
     }
 
     if (filter === 'Inbox') {
