@@ -33,10 +33,10 @@ export function Breadcrumb(props: BreadcrumbProps & Omit<LinkProps, 'className' 
             <Link
                 {...props}
                 className={
-                    'outline-none rounded-sm data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary ' +
-                    'data-[current]:text-fg-1 data-[current]:font-medium ' +
-                    '[&:not([data-current])]:text-fg-3 [&:not([data-current])]:cursor-pointer ' +
-                    '[&:not([data-current])]:data-[hovered]:text-fg-1'
+                    'outline-none rounded-sm focus-visible:ring-1 focus-visible:ring-brand-primary ' +
+                    'current:text-fg-1 current:font-medium ' +
+                    'not-current:text-fg-3 not-current:cursor-pointer ' +
+                    'not-current:hover:text-fg-1'
                 }
             />
         </AriaBreadcrumb>

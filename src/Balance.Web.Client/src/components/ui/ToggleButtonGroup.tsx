@@ -27,10 +27,10 @@ export function ToggleButton(props: ToggleButtonProps) {
             className={composeTailwindRenderProps(
                 props.className,
                 'px-[10px] py-[5px] rounded-full text-xs font-medium select-none cursor-pointer outline-none ' +
-                    'text-fg-3 data-[hovered]:text-fg-1 ' +
-                    'data-[selected]:bg-brand-primary-soft data-[selected]:text-brand-primary ' +
-                    'data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary ' +
-                    'data-[disabled]:opacity-60',
+                    'text-fg-3 hover:text-fg-1 ' +
+                    'selected:bg-brand-primary-soft selected:text-brand-primary ' +
+                    'focus-visible:ring-1 focus-visible:ring-brand-primary ' +
+                    'disabled:opacity-60',
             )}
         />
     );

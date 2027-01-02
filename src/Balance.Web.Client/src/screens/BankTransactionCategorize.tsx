@@ -551,7 +551,7 @@ function LineRow({
                 }}
                 isDisabled={!canRemove}
                 aria-label={t`Remove this line`}
-                className="self-end lg:self-start mt-[6px] data-[hovered]:text-danger data-[hovered]:bg-transparent"
+                className="self-end lg:self-start mt-[6px] hover:text-danger hover:bg-transparent"
             >
                 <Icon name="trash" size={14} strokeWidth={2} />
             </IconButton>
@@ -843,7 +843,7 @@ function JePickerModal({
                     {candidate => (
                         <ListBoxItem
                             textValue={candidate.description ?? formatTableDate(candidate.date)}
-                            className="px-3 py-2 rounded-lg border border-border-soft cursor-pointer outline-none flex items-baseline justify-between gap-2 data-[hovered]:bg-surface-2 data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary"
+                            className="px-3 py-2 rounded-lg border border-border-soft cursor-pointer outline-none flex items-baseline justify-between gap-2 hover:bg-surface-2 focus-visible:ring-1 focus-visible:ring-brand-primary"
                         >
                             <span className="flex flex-col leading-tight min-w-0">
                                 <span className="text-sm text-fg-1 truncate">

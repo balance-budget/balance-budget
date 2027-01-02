@@ -162,7 +162,7 @@ function AccountRow({
     const isNegative = account.balance.amount < 0;
     return (
         <div
-            className="flex items-center gap-3 py-3 pr-1 border-b border-border-soft cursor-pointer rounded-lg group-data-[hovered]:bg-surface-2 group-data-[focus-visible]:bg-surface-2 transition-colors"
+            className="flex items-center gap-3 py-3 pr-1 border-b border-border-soft cursor-pointer rounded-lg group-hover:bg-surface-2 group-focus-visible:bg-surface-2 transition-colors"
             style={{ paddingLeft: `${String((ctx.level - 1) * 1.25)}rem` }}
         >
             {ctx.hasChildren ? (

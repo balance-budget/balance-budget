@@ -187,12 +187,12 @@ export function ComboBox<T>({
         >
             <MenuStateBridge menuRef={menuRef} />
             {label !== undefined && <Label>{label}</Label>}
-            <div className={cx(groupStyles, 'group-data-[invalid]:border-danger')}>
+            <div className={cx(groupStyles, 'group-invalid:border-danger')}>
                 <Input
                     placeholder={placeholder}
                     className="h-full flex-1 min-w-0 px-3 bg-transparent outline-none disabled:opacity-60"
                 />
-                <Button className="px-2 self-stretch text-fg-3 outline-none cursor-pointer data-[hovered]:text-fg-1 data-[focus-visible]:text-fg-1 disabled:opacity-60">
+                <Button className="px-2 self-stretch text-fg-3 outline-none cursor-pointer hover:text-fg-1 focus-visible:text-fg-1 disabled:opacity-60">
                     <ChevronDown size={14} aria-hidden="true" />
                 </Button>
             </div>

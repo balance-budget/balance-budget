@@ -23,7 +23,7 @@ export function EntityActions({
                 <Icon name="pencil" size={14} strokeWidth={2} />
                 <Trans>Edit</Trans>
             </Button>
-            <Button variant="ghost" onPress={onDelete} className="data-[hovered]:text-danger">
+            <Button variant="ghost" onPress={onDelete} className="hover:text-danger">
                 <Icon name="trash" size={14} strokeWidth={2} />
                 <Trans>Delete</Trans>
             </Button>

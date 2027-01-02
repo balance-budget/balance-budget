@@ -35,9 +35,9 @@ export function StyledDateInput(props: Omit<DateInputProps, 'children'>) {
                     segment={segment}
                     className={
                         'px-[2px] rounded-sm tabular-nums text-inherit outline-none caret-transparent ' +
-                        'data-[placeholder]:text-fg-3 data-[disabled]:opacity-60 ' +
-                        'data-[focused]:bg-brand-primary-soft data-[focused]:text-brand-primary ' +
-                        'data-[invalid]:text-danger data-[invalid]:data-[focused]:text-brand-primary'
+                        'placeholder-shown:text-fg-3 disabled:opacity-60 ' +
+                        'focus:bg-brand-primary-soft focus:text-brand-primary ' +
+                        'invalid:text-danger invalid:focus:text-brand-primary'
                     }
                 />
             )}
@@ -48,7 +48,7 @@ export function StyledDateInput(props: Omit<DateInputProps, 'children'>) {
 function headerSelect({ items, ...props }: CalendarMonthPickerAria | CalendarYearPickerAria) {
     return (
         <Select {...props} className="flex">
-            <Button className="flex items-center gap-1 px-2 py-1 rounded-sm text-sm font-medium text-fg-1 outline-none cursor-pointer data-[hovered]:bg-surface-2 data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary">
+            <Button className="flex items-center gap-1 px-2 py-1 rounded-sm text-sm font-medium text-fg-1 outline-none cursor-pointer hover:bg-surface-2 focus-visible:ring-1 focus-visible:ring-brand-primary">
                 <SelectValue className="truncate" />
                 <ChevronDown size={12} aria-hidden="true" className="text-fg-3" />
             </Button>
@@ -71,7 +71,7 @@ export function CalendarPickerHeader() {
             <Button
                 slot="previous"
                 aria-label={t`Previous month`}
-                className="flex items-center justify-center size-7 rounded-sm text-fg-3 outline-none cursor-pointer data-[hovered]:text-fg-1 data-[hovered]:bg-surface-2 data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary data-[disabled]:opacity-40"
+                className="flex items-center justify-center size-7 rounded-sm text-fg-3 outline-none cursor-pointer hover:text-fg-1 hover:bg-surface-2 focus-visible:ring-1 focus-visible:ring-brand-primary disabled:opacity-40"
             >
                 <ChevronLeft size={15} aria-hidden="true" />
             </Button>
@@ -82,7 +82,7 @@ export function CalendarPickerHeader() {
             <Button
                 slot="next"
                 aria-label={t`Next month`}
-                className="flex items-center justify-center size-7 rounded-sm text-fg-3 outline-none cursor-pointer data-[hovered]:text-fg-1 data-[hovered]:bg-surface-2 data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary data-[disabled]:opacity-40"
+                className="flex items-center justify-center size-7 rounded-sm text-fg-3 outline-none cursor-pointer hover:text-fg-1 hover:bg-surface-2 focus-visible:ring-1 focus-visible:ring-brand-primary disabled:opacity-40"
             >
                 <ChevronRight size={15} aria-hidden="true" />
             </Button>
@@ -107,7 +107,7 @@ function cellClassName(renderProps: CalendarCellRenderProps): string {
         // Range middles get the soft wash; edges (and single selections) go solid.
         isSelected && !isEdge && 'bg-brand-primary-soft text-brand-primary',
         isEdge && 'bg-brand-primary text-white rounded-sm',
-        !isSelected && !isDisabled && !isUnavailable && 'rounded-sm data-[hovered]:bg-surface-3',
+        !isSelected && !isDisabled && !isUnavailable && 'rounded-sm hover:bg-surface-3',
         renderProps.isFocusVisible && 'ring-1 ring-brand-primary',
     );
 }

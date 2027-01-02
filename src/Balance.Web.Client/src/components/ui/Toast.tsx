@@ -92,7 +92,7 @@ export function AppToastRegion() {
                     <Button
                         slot="close"
                         aria-label={t`Close`}
-                        className="shrink-0 p-[2px] rounded-sm outline-none opacity-70 data-[hovered]:opacity-100 data-[focus-visible]:ring-1 data-[focus-visible]:ring-current"
+                        className="shrink-0 p-[2px] rounded-sm outline-none opacity-70 hover:opacity-100 focus-visible:ring-1 focus-visible:ring-current"
                     >
                         <X size={13} strokeWidth={2} aria-hidden="true" />
                     </Button>

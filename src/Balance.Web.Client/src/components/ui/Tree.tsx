@@ -57,7 +57,7 @@ export function TreeExpandButton({
             slot="chevron"
             aria-label={ariaLabel}
             className={cx(
-                'shrink-0 p-1 rounded-lg text-fg-3 cursor-pointer outline-none data-[hovered]:text-fg-1 data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary',
+                'shrink-0 p-1 rounded-lg text-fg-3 cursor-pointer outline-none hover:text-fg-1 focus-visible:ring-1 focus-visible:ring-brand-primary',
                 className,
             )}
         >

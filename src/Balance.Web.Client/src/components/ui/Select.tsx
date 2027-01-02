@@ -39,10 +39,10 @@ export function Select<T extends object>({
                 className={
                     groupStyles +
                     ' justify-between gap-2 px-3 text-start outline-none cursor-pointer ' +
-                    'group-data-[invalid]:border-danger data-[focus-visible]:border-border-strong'
+                    'group-invalid:border-danger focus-visible:border-border-strong'
                 }
             >
-                <SelectValue className="flex-1 truncate data-[placeholder]:text-fg-3" />
+                <SelectValue className="flex-1 truncate placeholder-shown:text-fg-3" />
                 <ChevronDown size={14} aria-hidden="true" className="shrink-0 text-fg-3" />
             </Button>
             {description !== undefined && <Description>{description}</Description>}
