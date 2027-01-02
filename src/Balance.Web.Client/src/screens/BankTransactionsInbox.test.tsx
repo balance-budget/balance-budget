@@ -131,7 +131,6 @@ function renderInbox({
                     page={1}
                     filter="Inbox"
                     q=""
-                    hrefForPage={() => ({ to: '/' })}
                     onFilterChange={() => undefined}
                     onSearchChange={() => undefined}
                 />

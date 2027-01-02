@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CalendarDate } from '@internationalized/date';
-import { defaultPeriod, detectPreset, parseIsoDate, presetRange } from './reportPeriod';
+import { defaultPeriod, detectPreset, presetRange } from './reportPeriod';
 
 // A fixed "today" mid-month so month/year boundary math is unambiguous.
 const TODAY = new CalendarDate(2026, 5, 15);
@@ -45,17 +45,5 @@ describe('detectPreset', () => {
 
     it('falls back to custom for an arbitrary range', () => {
         expect(detectPreset({ from: '2026-05-03', to: '2026-05-19' }, TODAY)).toBe('custom');
-    });
-});
-
-describe('parseIsoDate', () => {
-    it('accepts a YYYY-MM-DD string', () => {
-        expect(parseIsoDate('2026-05-15')).toBe('2026-05-15');
-    });
-
-    it('rejects anything else', () => {
-        expect(parseIsoDate('15-05-2026')).toBeNull();
-        expect(parseIsoDate(42)).toBeNull();
-        expect(parseIsoDate(undefined)).toBeNull();
     });
 });

@@ -178,7 +178,7 @@ A control that navigates to a different resource renders an `<a href>` with the 
 
 `href` takes TanStack's `ToOptions` object rather than a URL string — `href={{ to: '/journal/$id', params: { id } }}` — so route, params, and search are type-checked. Write the target inline at the call site.
 
-A route's search params are optional: its `validateSearch` takes `SearchInput<T>` (the output with every key optional) and fills in defaults, and a `stripSearchParams` middleware drops values equal to those defaults, so links name only the params they set and URLs carry only what was chosen. Shared coercion (`parsePage`, `parseQ`, `parseDate`, `PAGE_Q_DEFAULTS`) lives in `lib/routeSearch.ts`.
+A route's search params are optional: its `validateSearch` takes `SearchInput<T>` (the output with every key optional) and fills in defaults, and a `stripSearchParams` middleware drops values equal to those defaults, so links name only the params they set and URLs carry only what was chosen. Shared coercion (`parsePage`, `parseString`, `parseDate`, `PAGE_Q_DEFAULTS`) lives in `lib/routeSearch.ts`.
 
 A navigating collection row carries `href` on the row **and** a `RowLink` around the row-header cell's content. React Aria renders rows as `role="row"` with a synthetic link, so without the `RowLink` there is no anchor for the browser to right-click. The `Table`, `GridList`, and `Tree` wrappers omit `onRowAction`/`onAction` so this can't be bypassed. `ListBox` and `Menu` items render real anchors from `href` on their own and keep `onAction` for commands.
 

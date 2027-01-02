@@ -10,17 +10,7 @@ export const Route = createFileRoute('/_app/counterparties/$id')({
     component: function CounterpartyDetailRoute() {
         const { id } = Route.useParams();
         const { page } = Route.useSearch();
-        return (
-            <CounterpartyDetail
-                id={asCounterpartyId(id)}
-                page={page}
-                hrefForPage={p => ({
-                    from: Route.fullPath,
-                    to: '.',
-                    search: (prev: Record<string, unknown>) => ({ ...prev, page: p }),
-                })}
-            />
-        );
+        return <CounterpartyDetail id={asCounterpartyId(id)} page={page} />;
     },
     staticData: { title: msg`Counterparty` },
     validateSearch: (raw: SearchInput<Search>): Search => ({ page: parsePage(raw.page) }),

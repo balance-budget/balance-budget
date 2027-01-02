@@ -1,5 +1,4 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import type { ToOptions } from '@tanstack/react-router';
 import { useAccountIndex, type Account } from '../api/accounts';
 import { useJournalEntriesPage, type JournalEntry } from '../api/journalEntries';
 import { AccountSelect } from '../components/AccountSelect';
@@ -34,14 +33,12 @@ export function Activity({
     page,
     q,
     filters,
-    hrefForPage,
     onSearchChange,
     onFiltersChange,
 }: {
     page: number;
     q: string;
     filters: ActivityFilterState;
-    hrefForPage: (page: number) => ToOptions;
     onSearchChange: (q: string) => void;
     onFiltersChange: (patch: Partial<ActivityFilterState>) => void;
 }) {
@@ -79,7 +76,6 @@ export function Activity({
                 page={page}
                 query={debouncedQ}
                 filtered={filters.account !== null || filters.from !== '' || filters.to !== ''}
-                hrefForPage={hrefForPage}
             />
         </Panel>
     );
@@ -128,13 +124,11 @@ function JournalBody({
     page,
     query,
     filtered,
-    hrefForPage,
 }: {
     entries: ReturnType<typeof useJournalEntriesPage>;
     page: number;
     query: string;
     filtered: boolean;
-    hrefForPage: (page: number) => ToOptions;
 }) {
     const { t } = useLingui();
     const accountById = useAccountIndex();
@@ -190,12 +184,7 @@ function JournalBody({
             <div className="overflow-x-auto">
                 <JournalTable entries={entries.data.items} accountById={accountById} />
             </div>
-            <Pagination
-                page={page}
-                pageSize={PAGE_SIZE}
-                totalCount={entries.data.totalCount}
-                hrefForPage={hrefForPage}
-            />
+            <Pagination page={page} pageSize={PAGE_SIZE} totalCount={entries.data.totalCount} />
         </div>
     );
 }

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { ToOptions } from '@tanstack/react-router';
 import { Trans, useLingui } from '@lingui/react/macro';
 import {
     useCounterpartiesPage,
@@ -28,12 +27,10 @@ const PAGE_SIZE = 50;
 export function Counterparties({
     page,
     q,
-    hrefForPage,
     onSearchChange,
 }: {
     page: number;
     q: string;
-    hrefForPage: (page: number) => ToOptions;
     onSearchChange: (q: string) => void;
 }) {
     const { t } = useLingui();
@@ -68,13 +65,7 @@ export function Counterparties({
                         placeholder={t`Search counterparties…`}
                     />
                 </div>
-                <CounterpartyList
-                    page={page}
-                    q={q}
-                    hrefForPage={hrefForPage}
-                    onEdit={setEditing}
-                    onDelete={setDeleting}
-                />
+                <CounterpartyList page={page} q={q} onEdit={setEditing} onDelete={setDeleting} />
             </Panel>
 
             {creating && (
@@ -109,13 +100,11 @@ export function Counterparties({
 function CounterpartyList({
     page,
     q,
-    hrefForPage,
     onEdit,
     onDelete,
 }: {
     page: number;
     q: string;
-    hrefForPage: (page: number) => ToOptions;
     onEdit: (c: Counterparty) => void;
     onDelete: (c: Counterparty) => void;
 }) {
@@ -163,12 +152,7 @@ function CounterpartyList({
     return (
         <div>
             <CounterpartyTable items={query.data.items} onEdit={onEdit} onDelete={onDelete} />
-            <Pagination
-                page={page}
-                pageSize={PAGE_SIZE}
-                totalCount={query.data.totalCount}
-                hrefForPage={hrefForPage}
-            />
+            <Pagination page={page} pageSize={PAGE_SIZE} totalCount={query.data.totalCount} />
         </div>
     );
 }
