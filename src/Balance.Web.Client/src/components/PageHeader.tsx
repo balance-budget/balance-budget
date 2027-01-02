@@ -18,11 +18,7 @@ const PageHeaderContext = createContext<PageHeaderContextValue | null>(null);
 
 export function PageHeaderProvider({ children }: { children: ReactNode }) {
     const [header, setHeader] = useState<PageHeader | null>(null);
-    return (
-        <PageHeaderContext.Provider value={{ header, setHeader }}>
-            {children}
-        </PageHeaderContext.Provider>
-    );
+    return <PageHeaderContext value={{ header, setHeader }}>{children}</PageHeaderContext>;
 }
 
 /** Read the active contextual header (used by the shell to render the TopBar). */
