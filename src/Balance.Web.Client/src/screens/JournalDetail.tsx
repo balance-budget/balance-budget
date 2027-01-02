@@ -43,7 +43,7 @@ import { formatTableDate } from '../lib/dates';
 import { type AccountId, type CounterpartyId, type JournalEntryId } from '../lib/domain';
 import { handleActionError, handleFormError } from '../lib/formErrors';
 import { projectEntry, type JournalProjection } from '../lib/journalProjection';
-import { formatMoney } from '../lib/money';
+import { formatMoney, scaleOf } from '../lib/money';
 import {
     buildReplaceRequest,
     computeTotals,
@@ -410,10 +410,7 @@ function EditJournalEntry({
         return 'EUR';
     }, [entry.lines, accountsById]);
 
-    const scale = useMemo(() => {
-        const currency = catalog.get(currencyCode);
-        return currency?.minorUnitScale ?? 2;
-    }, [catalog, currencyCode]);
+    const scale = scaleOf(currencyCode, catalog);
 
     const [date, setDate] = useState(entry.date);
     const [description, setDescription] = useState(entry.description ?? '');

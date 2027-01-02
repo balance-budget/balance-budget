@@ -37,6 +37,7 @@ import {
 import { ScheduleTable } from './LoanScheduleTable';
 import { Simulator } from './LoanSimulator';
 import { buildScenario, initialSimulator, type SimulatorState } from './loanDetail.state';
+import { scaleOf } from '../lib/money';
 
 export function LoanDetail({ id }: { id: LoanId }) {
     const { t } = useLingui();
@@ -91,7 +92,7 @@ function LoanDetailLoaded({ loan }: { loan: LoanDetailModel }) {
     const [deleting, setDeleting] = useState(false);
 
     const catalog = useCurrencyCatalog();
-    const scale = catalog.get(loan.currencyCode)?.minorUnitScale ?? 2;
+    const scale = scaleOf(loan.currencyCode, catalog);
 
     // The simulator is a server round-trip per (debounced) change — one engine
     // implementation only (ADR-0025).
