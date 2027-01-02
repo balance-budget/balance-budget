@@ -17,7 +17,6 @@ import { usePageHeader } from '../components/PageHeader';
 import { Skeleton } from '../components/Skeleton';
 import { Button, ButtonLink, IconButton } from '../components/ui/Button';
 import { DatePicker } from '../components/ui/DatePicker';
-import { NumberField } from '../components/ui/NumberField';
 import { TextField } from '../components/ui/TextField';
 import { selectedKey } from '../components/ui/selection';
 import { useToast } from '../components/ui/Toast';
@@ -42,13 +41,10 @@ import {
     type ScaleLookup,
     type SimpleLeg,
 } from './journalNew.state';
+import { MoneyField } from '../components/MoneyField';
 
 /** Currency-styled Intl options for amount fields; plain decimal until an
  *  account (and thus a currency) is known. */
-function currencyFormat(currencyCode: string | null | undefined): Intl.NumberFormatOptions {
-    return currencyCode ? { style: 'currency', currency: currencyCode } : {};
-}
-
 export function JournalNew({ prefillAccountId }: { prefillAccountId: AccountId | null }) {
     const { t } = useLingui();
     usePageHeader({ breadcrumb: [{ label: t`Activity`, href: { to: '/activity' } }] });
@@ -517,18 +513,14 @@ function SimpleLegColumn({
                                 }}
                             />
                         </div>
-                        <NumberField
+                        <MoneyField
                             aria-label={t`Amount`}
                             name={`simple.${side}[${i.toString()}].amount`}
-                            value={leg.amount === '' ? NaN : Number(leg.amount)}
-                            onChange={n => {
-                                onChange(side, i, { amount: Number.isNaN(n) ? '' : String(n) });
+                            value={leg.amount}
+                            onChange={amount => {
+                                onChange(side, i, { amount });
                             }}
-                            formatOptions={currencyFormat(
-                                legAccount?.currencyCode ?? anchorCurrency,
-                            )}
-                            placeholder="0.00"
-                            inputClassName="text-right font-mono"
+                            currencyCode={legAccount?.currencyCode ?? anchorCurrency ?? null}
                             className="w-[140px] shrink-0"
                         />
                         <IconButton
@@ -617,31 +609,23 @@ function AdvancedLines({
                                 updateLine(i, { accountId });
                             }}
                         />
-                        <NumberField
+                        <MoneyField
                             aria-label={t`Debit`}
                             name={`advanced[${i.toString()}].debit`}
-                            value={line.debit === '' ? NaN : Number(line.debit)}
-                            onChange={n => {
-                                updateLine(i, { debit: Number.isNaN(n) ? '' : String(n) });
+                            value={line.debit}
+                            onChange={debit => {
+                                updateLine(i, { debit });
                             }}
-                            formatOptions={currencyFormat(
-                                lineAccount?.currencyCode ?? anchorCurrency,
-                            )}
-                            placeholder="0.00"
-                            inputClassName="text-right font-mono"
+                            currencyCode={lineAccount?.currencyCode ?? anchorCurrency ?? null}
                         />
-                        <NumberField
+                        <MoneyField
                             aria-label={t`Credit`}
                             name={`advanced[${i.toString()}].credit`}
-                            value={line.credit === '' ? NaN : Number(line.credit)}
-                            onChange={n => {
-                                updateLine(i, { credit: Number.isNaN(n) ? '' : String(n) });
+                            value={line.credit}
+                            onChange={credit => {
+                                updateLine(i, { credit });
                             }}
-                            formatOptions={currencyFormat(
-                                lineAccount?.currencyCode ?? anchorCurrency,
-                            )}
-                            placeholder="0.00"
-                            inputClassName="text-right font-mono"
+                            currencyCode={lineAccount?.currencyCode ?? anchorCurrency ?? null}
                         />
                         <TextField
                             aria-label={t`Line description`}

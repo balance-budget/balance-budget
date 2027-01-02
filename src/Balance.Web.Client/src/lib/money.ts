@@ -145,6 +145,20 @@ export function formatMoney(
     return `${m.sign}${m.symbol}${m.integer}${sep}${m.fraction}`;
 }
 
+/**
+ * The inverse of `parseMoney`: a minor-units amount's magnitude as the plain
+ * major-unit string an amount input holds ("1234.50"), with no sign, grouping or
+ * symbol.
+ */
+export function formatMagnitude(minor: number, scale: number): string {
+    const absMinor = Math.abs(minor);
+    const divisor = 10 ** scale;
+    const major = Math.floor(absMinor / divisor);
+    const remainder = absMinor - major * divisor;
+    if (scale === 0) return major.toString();
+    return `${major.toString()}.${remainder.toString().padStart(scale, '0')}`;
+}
+
 export type ParseMoneyResult = { ok: true; minor: number } | { ok: false; error: string };
 
 /**

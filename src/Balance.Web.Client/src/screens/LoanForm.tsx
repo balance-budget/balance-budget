@@ -41,6 +41,7 @@ import {
     type PartDraft,
 } from './loanForm.state';
 import { DEFAULT_CURRENCY, scaleOf } from '../lib/money';
+import { MoneyField } from '../components/MoneyField';
 
 /** Optional Construction deposit (ADR-0026): a plain Asset account, an Income account, a rate. */
 function ConstructionDepositFields({
@@ -443,14 +444,14 @@ function PartFields({
                         maxLength={32}
                         inputClassName="tabular-nums"
                     />
-                    <TextField
-                        label={t`Opening balance (${currencyCode})`}
+                    <MoneyField
+                        label={t`Opening balance`}
                         value={part.openingBalance}
                         onChange={openingBalance => {
                             onChange({ openingBalance });
                         }}
-                        placeholder={t`Outstanding principal`}
-                        inputClassName="tabular-nums"
+                        currencyCode={currencyCode}
+                        minValue={0}
                     />
                 </div>
             )}

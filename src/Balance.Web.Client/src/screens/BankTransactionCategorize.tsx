@@ -59,6 +59,7 @@ import {
     type LineInput,
 } from './bankTransactionCategorize.state';
 import { Button, ButtonLink, IconButton } from '../components/ui/Button';
+import { MoneyField } from '../components/MoneyField';
 
 type Props = { id: BankTransactionId; loanId: LoanId | null };
 
@@ -559,16 +560,14 @@ function LineRow({
                 placeholder={t`Pick account…`}
                 aria-label={t`Account`}
             />
-            <NumberField
+            <MoneyField
                 aria-label={t`Amount`}
                 name={`lines[${index.toString()}].amount`}
-                value={line.amount === '' ? NaN : Number(line.amount)}
-                onChange={n => {
-                    onUpdate(index, { amount: Number.isNaN(n) ? '' : String(n) });
+                value={line.amount}
+                onChange={amount => {
+                    onUpdate(index, { amount });
                 }}
-                formatOptions={{ style: 'currency', currency: currencyCode }}
-                placeholder="0.00"
-                inputClassName="text-right font-mono"
+                currencyCode={currencyCode}
             />
             <TextField
                 aria-label={t`Line description`}

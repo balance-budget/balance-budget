@@ -12,7 +12,7 @@
 import { t } from '@lingui/core/macro';
 import type { components } from '../lib/api-types.gen';
 import type { AccountId, CounterpartyId, LoanPartId } from '../lib/domain';
-import { parseMoney } from '../lib/money';
+import { formatMagnitude, parseMoney } from '../lib/money';
 import type { Suggestion } from '../api/bankTransactions';
 import type { LoanProposal } from '../api/loans';
 
@@ -65,14 +65,7 @@ export function emptyLine(): LineInput {
  *  use in the magnitude input. Mirrors the form's input convention (positive
  *  magnitudes only — sign is derived at projection time from BT direction). */
 export function formatMagnitudeFor(scale: number): (minor: number) => string {
-    return (minor: number): string => {
-        const absMinor = Math.abs(minor);
-        const divisor = 10 ** scale;
-        const major = Math.floor(absMinor / divisor);
-        const remainder = absMinor - major * divisor;
-        if (scale === 0) return major.toString();
-        return `${major.toString()}.${remainder.toString().padStart(scale, '0')}`;
-    };
+    return (minor: number): string => formatMagnitude(minor, scale);
 }
 
 /** The opening form: the row's Counterparty (or new-Counterparty name) from its Suggestion, and

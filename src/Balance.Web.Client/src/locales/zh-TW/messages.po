@@ -1870,8 +1870,11 @@ msgstr "開啟日曆"
 msgid "Open navigation"
 msgstr "開啟導覽"
 
-msgid "Opening balance ({currencyCode})"
-msgstr "期初餘額（{currencyCode}）"
+msgid "Opening balance"
+msgstr "期初餘額"
+
+#~ msgid "Opening balance ({currencyCode})"
+#~ msgstr "期初餘額（{currencyCode}）"
 
 msgid "Optional"
 msgstr "選填"
@@ -1900,8 +1903,8 @@ msgstr "展望 →"
 msgid "Outstanding"
 msgstr "未償金額"
 
-msgid "Outstanding principal"
-msgstr "未償本金"
+#~ msgid "Outstanding principal"
+#~ msgstr "未償本金"
 
 msgid "Over by"
 msgstr "超出"

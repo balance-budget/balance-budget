@@ -17,14 +17,14 @@ import { Button } from '../components/ui/Button';
 import { Checkbox } from '../components/ui/Checkbox';
 import { DatePicker } from '../components/ui/DatePicker';
 import { Modal, ModalFooter } from '../components/ui/Modal';
-import { NumberField } from '../components/ui/NumberField';
 import { Select, SelectItem } from '../components/ui/Select';
 import { TextField } from '../components/ui/TextField';
 import { useToast } from '../components/ui/Toast';
 import { todayIso } from '../lib/dates';
 import { type AccountId, type AccountType, type CounterpartyId } from '../lib/domain';
 import { handleFormError } from '../lib/formErrors';
-import { scaleOf } from '../lib/money';
+import { formatMagnitude, parseMoney, scaleOf } from '../lib/money';
+import { MoneyField } from '../components/MoneyField';
 
 const CADENCES: Cadence[] = ['Once', 'Weekly', 'Monthly', 'Quarterly', 'Yearly'];
 const DEFAULT_CADENCE: Cadence = 'Monthly';
@@ -80,7 +80,7 @@ export function JournalEntryTemplateForm({
     const [hasEnd, setHasEnd] = useState(template?.endDate != null);
     const [endDate, setEndDate] = useState(template?.endDate ?? todayIso());
     const [direction, setDirection] = useState<Direction>('out');
-    const [magnitude, setMagnitude] = useState<number>(0);
+    const [magnitude, setMagnitude] = useState('');
 
     // Detection metadata threaded through from a candidate so the matching key survives.
     const counterpartyId: CounterpartyId | null = seed?.counterpartyId ?? null;
@@ -104,7 +104,7 @@ export function JournalEntryTemplateForm({
             selectedAccount.type,
         );
         setDirection(d);
-        setMagnitude(m / 10 ** scaleOf(selectedAccount.currencyCode, catalog));
+        setMagnitude(formatMagnitude(m, scaleOf(selectedAccount.currencyCode, catalog)));
         setAmountSeeded(true);
     }
 
@@ -116,7 +116,8 @@ export function JournalEntryTemplateForm({
             setTopError(t`Pick the account this lands on.`);
             return;
         }
-        const magnitudeMinor = Math.round(magnitude * 10 ** scale);
+        const parsed = parseMoney(magnitude, scale);
+        const magnitudeMinor = parsed.ok ? parsed.minor : 0;
         if (magnitudeMinor <= 0) {
             setTopError(t`Enter an expected amount.`);
             return;
@@ -208,15 +209,12 @@ export function JournalEntryTemplateForm({
                             <SelectItem id="out">{t`Money out`}</SelectItem>
                             <SelectItem id="in">{t`Money in`}</SelectItem>
                         </Select>
-                        <NumberField
+                        <MoneyField
                             label={t`Expected amount`}
                             value={magnitude}
                             onChange={setMagnitude}
+                            currencyCode={selectedAccount?.currencyCode ?? null}
                             minValue={0}
-                            formatOptions={{
-                                minimumFractionDigits: 0,
-                                maximumFractionDigits: scale,
-                            }}
                         />
                     </div>
 

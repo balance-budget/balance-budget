@@ -1870,8 +1870,11 @@ msgstr "Open calendar"
 msgid "Open navigation"
 msgstr "Open navigation"
 
-msgid "Opening balance ({currencyCode})"
-msgstr "Opening balance ({currencyCode})"
+msgid "Opening balance"
+msgstr "Opening balance"
+
+#~ msgid "Opening balance ({currencyCode})"
+#~ msgstr "Opening balance ({currencyCode})"
 
 msgid "Optional"
 msgstr "Optional"
@@ -1900,8 +1903,8 @@ msgstr "Outlook →"
 msgid "Outstanding"
 msgstr "Outstanding"
 
-msgid "Outstanding principal"
-msgstr "Outstanding principal"
+#~ msgid "Outstanding principal"
+#~ msgstr "Outstanding principal"
 
 msgid "Over by"
 msgstr "Over by"
