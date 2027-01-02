@@ -3,9 +3,9 @@ using Balance.Data.Entities.Ids;
 namespace Balance.Services.Contracts;
 
 /// <summary>
-/// Compact summary of the unique JournalEntry the Attach predicate matched for a BT.
+/// Compact summary of a JournalEntry the Attach predicate accepts for a BT (an Attach match).
 /// </summary>
-public sealed record AttachHintOutput(
+public sealed record AttachMatchOutput(
     JournalEntryId Id,
     DateOnly Date,
     string? Description,

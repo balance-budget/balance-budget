@@ -22,21 +22,21 @@ public interface IBankTransactionAttachService
     );
 
     /// <summary>
-    /// Server-computed hint shown on Inbox rows: the unique <c>JournalEntry</c> the
-    /// 7-condition Attach predicate (ADR 0012) accepts for the given BT, or null if zero
-    /// or multiple match. The summary is the minimum the SPA needs to render the badge
-    /// without a follow-up detail fetch.
+    /// The Attach hint: the unique <c>JournalEntry</c> the 7-condition Attach predicate
+    /// (ADR 0012) accepts for the given BT, or null if zero or several match.
     /// </summary>
-    Task<AttachHintOutput?> ComputeHintAsync(
+    Task<AttachMatchOutput?> ComputeHintAsync(
         BankTransactionId id,
         CancellationToken cancellationToken
     );
 
     /// <summary>
-    /// <see cref="ComputeHintAsync"/> for a page of Inbox rows, keyed by the rows that have a
-    /// hint. Lookups shared by the rows run once per page rather than once per row.
+    /// The Attach matches for a page of Inbox rows, nearest date first, keyed by the rows that
+    /// have at least one. Lookups shared by the rows run once per page rather than once per row.
     /// </summary>
-    Task<IReadOnlyDictionary<BankTransactionId, AttachHintOutput>> ComputeHintsAsync(
+    Task<
+        IReadOnlyDictionary<BankTransactionId, IReadOnlyList<AttachMatchOutput>>
+    > ComputeMatchesAsync(
         IReadOnlyCollection<BankTransactionId> ids,
         CancellationToken cancellationToken
     );

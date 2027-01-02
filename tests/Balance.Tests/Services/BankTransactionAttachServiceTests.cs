@@ -548,7 +548,7 @@ internal sealed class BankTransactionAttachServiceTests : HostedTestsBase
     }
 
     [Test]
-    public async Task ComputeHintAsync_returns_null_when_multiple_match(
+    public async Task ComputeHintAsync_returns_null_but_lists_every_match_when_several_match(
         CancellationToken cancellationToken
     )
     {
@@ -584,8 +584,23 @@ internal sealed class BankTransactionAttachServiceTests : HostedTestsBase
             fixture.SiblingBtId,
             cancellationToken
         );
+        var matches = await fixture.AttachService.ComputeMatchesAsync(
+            [fixture.SiblingBtId],
+            cancellationToken
+        );
 
         await Assert.That(hint).IsNull();
+        await Assert.That(matches[fixture.SiblingBtId].Count).IsEqualTo(2);
+        await Assert
+            .That(matches[fixture.SiblingBtId].Select(m => m.Id))
+            .Contains(secondJe.Value!.Id);
+
+        var detail = await fixture.BankTransactionService.GetAsync(
+            fixture.SiblingBtId,
+            cancellationToken
+        );
+        await Assert.That(detail.Value!.AttachMatches!.Count).IsEqualTo(2);
+        await Assert.That(detail.Value.Suggestion).IsNull();
     }
 
     [Test]

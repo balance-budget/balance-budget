@@ -24,15 +24,14 @@ public sealed record BankTransactionOutput(
     string? DismissedReason,
     DateTime CreatedAt,
     DateTime UpdatedAt,
-    AttachHintOutput? MatchingJournalEntry = null,
+    IReadOnlyList<AttachMatchOutput>? AttachMatches = null,
     LoanPaymentHintOutput? LoanPaymentHint = null,
     CounterSideBankAccountOutput? CounterSideBankAccount = null,
     SuggestionOutput? Suggestion = null
 );
 
 /// <summary>
-/// Inbox hint that a row looks like a Loan payment (ADR-0025): its counterparty account number
-/// belongs to a counterparty that is some Loan's lender. One click away from the loan-aware
-/// categorize mode; analogous to the Attach hint of ADR-0012.
+/// Loan payment hint (ADR-0025): the row's counterparty account number belongs to the lender of
+/// exactly one Loan, so the row routes to that loan's categorize mode.
 /// </summary>
 public sealed record LoanPaymentHintOutput(LoanId LoanId, string LoanName);

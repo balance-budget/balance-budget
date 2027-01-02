@@ -954,7 +954,7 @@ export interface components {
             /** Format: int64 */
             amount: number | string;
         };
-        AttachHintOutput: {
+        AttachMatchOutput: {
             id: components["schemas"]["JournalEntryId"];
             /** Format: date */
             date: string;
@@ -1037,6 +1037,8 @@ export interface components {
             updatedAt: string;
             metadata: components["schemas"]["BankTransactionMetadataEntryOutput"][];
             counterSideBankAccount?: null | components["schemas"]["CounterSideBankAccountOutput"];
+            attachMatches?: null | components["schemas"]["AttachMatchOutput"][];
+            loanPaymentHint?: null | components["schemas"]["LoanPaymentHintOutput"];
             suggestion?: null | components["schemas"]["SuggestionOutput"];
         };
         /** Format: uuid */
@@ -1077,7 +1079,7 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
-            matchingJournalEntry?: null | components["schemas"]["AttachHintOutput"];
+            attachMatches?: null | components["schemas"]["AttachMatchOutput"][];
             loanPaymentHint?: null | components["schemas"]["LoanPaymentHintOutput"];
             counterSideBankAccount?: null | components["schemas"]["CounterSideBankAccountOutput"];
             suggestion?: null | components["schemas"]["SuggestionOutput"];
