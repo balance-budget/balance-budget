@@ -6,8 +6,8 @@ import { toMoney, type Money } from '../lib/money';
 
 type WireSummary = components['schemas']['DashboardSummaryOutput'];
 type WireTrend = components['schemas']['AccountBalanceTrendOutput'];
-type WireTrendSeries = components['schemas']['AccountTrendSeries'];
-type WireTrendDelta = components['schemas']['TrendDelta'];
+type WireTrendSeries = components['schemas']['AccountTrendSeriesOutput'];
+type WireTrendDelta = components['schemas']['TrendDeltaOutput'];
 type WireNetWorthTrend = components['schemas']['NetWorthTrendOutput'];
 type WireTopExpenses = components['schemas']['TopExpensesOutput'];
 

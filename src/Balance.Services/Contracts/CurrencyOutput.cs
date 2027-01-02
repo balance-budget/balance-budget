@@ -36,16 +36,3 @@ public sealed record CurrencyOutput(
         );
     }
 }
-
-public sealed record CreateCurrencyInput(
-    CurrencyCode Code,
-    string Name,
-    int MinorUnitScale,
-    string? Symbol
-);
-
-public sealed record UpdateCurrencyInput
-{
-    public required string Name { get; set; }
-    public string? Symbol { get; set; }
-}

@@ -26,7 +26,7 @@ public sealed record RegisterSummaryOutput(
     DateOnly From,
     DateOnly To,
     CurrencyCode CurrencyCode,
-    IReadOnlyList<RegisterSummarySegment> Segments,
+    IReadOnlyList<RegisterSummarySegmentOutput> Segments,
     IReadOnlyList<RegisterSummaryBucketOutput> Buckets
 );
 
@@ -35,7 +35,7 @@ public sealed record RegisterSummaryOutput(
 /// focal account itself on a leaf). Only segments with at least one non-zero bucket value appear,
 /// ordered by chart-of-accounts <c>Code</c>.
 /// </summary>
-public sealed record RegisterSummarySegment(AccountId AccountId, string AccountName);
+public sealed record RegisterSummarySegmentOutput(AccountId AccountId, string AccountName);
 
 /// <summary>
 /// One time bucket: <see cref="Start"/> is the bucket's first day (the day itself, the ISO-week
@@ -44,7 +44,7 @@ public sealed record RegisterSummarySegment(AccountId AccountId, string AccountN
 /// </summary>
 public sealed record RegisterSummaryBucketOutput(
     DateOnly Start,
-    IReadOnlyList<RegisterSummaryValue> Values
+    IReadOnlyList<RegisterSummaryValueOutput> Values
 );
 
-public sealed record RegisterSummaryValue(AccountId AccountId, long Amount);
+public sealed record RegisterSummaryValueOutput(AccountId AccountId, long Amount);

@@ -4,7 +4,7 @@ using Balance.Data.Entities.Ids;
 namespace Balance.Services.Contracts;
 
 public sealed record AccountBalanceTrendOutput(
-    IReadOnlyList<AccountTrendSeries> Series,
+    IReadOnlyList<AccountTrendSeriesOutput> Series,
     DateOnly PeriodStart,
     DateOnly PeriodEnd,
     TrendRange Range,
@@ -17,12 +17,12 @@ public sealed record AccountBalanceTrendOutput(
 /// by walking from <c>PeriodStart</c> to <c>PeriodEnd</c>, adding any matching delta on each
 /// day. Currency is on the envelope; all amounts are in that currency's minor units.
 /// </summary>
-public sealed record AccountTrendSeries(
+public sealed record AccountTrendSeriesOutput(
     AccountId AccountId,
     string AccountName,
     Horizon Horizon,
     long OpeningBalance,
-    IReadOnlyList<TrendDelta> Deltas
+    IReadOnlyList<TrendDeltaOutput> Deltas
 );
 
-public sealed record TrendDelta(DateOnly Date, long Amount);
+public sealed record TrendDeltaOutput(DateOnly Date, long Amount);

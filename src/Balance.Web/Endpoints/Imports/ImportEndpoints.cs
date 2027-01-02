@@ -21,7 +21,7 @@ internal static class ImportEndpoints
     }
 
     private static async Task<
-        Results<Ok<IReadOnlyList<DetectedImportOutcome>>, ValidationProblem>
+        Results<Ok<IReadOnlyList<DetectedImportOutput>>, ValidationProblem>
     > DetectAndImportAsync(
         IFormFileCollection files,
         [FromServices] IBankStatementDetectionService detectionService,

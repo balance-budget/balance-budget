@@ -19,7 +19,7 @@ public sealed record DistributionOutput(
     CurrencyCode CurrencyCode,
     AccountId? ParentAccountId,
     Money Total,
-    IReadOnlyList<DistributionSlice> Slices
+    IReadOnlyList<DistributionSliceOutput> Slices
 );
 
 /// <summary>
@@ -30,7 +30,7 @@ public sealed record DistributionOutput(
 /// it as a note instead. <see cref="HasChildren"/> tells the client whether the slice can be drilled
 /// into.
 /// </summary>
-public sealed record DistributionSlice(
+public sealed record DistributionSliceOutput(
     AccountId AccountId,
     string Name,
     string Code,

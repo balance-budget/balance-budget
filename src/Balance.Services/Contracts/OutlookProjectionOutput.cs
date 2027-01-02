@@ -89,26 +89,3 @@ public sealed record OutlookProjectedMonthOutput(
     long EndBalanceMid,
     long EndBalanceHigh
 );
-
-/// <summary>
-/// An ephemeral what-if overlay (ADR-0027); never persisted. The three v1 levers: disable existing
-/// templates, add hypothetical ones, and override an existing template's expected amount.
-/// </summary>
-public sealed record OutlookScenarioInput(
-    IReadOnlyList<JournalEntryTemplateId> DisabledTemplateIds,
-    IReadOnlyList<OutlookScenarioTemplateInput> AddedTemplates,
-    IReadOnlyList<OutlookScenarioAmountOverrideInput> AmountOverrides
-);
-
-public sealed record OutlookScenarioTemplateInput(
-    AccountId AccountId,
-    Cadence Cadence,
-    DateOnly AnchorDate,
-    DateOnly? EndDate,
-    long ExpectedAmount
-);
-
-public sealed record OutlookScenarioAmountOverrideInput(
-    JournalEntryTemplateId TemplateId,
-    long ExpectedAmount
-);

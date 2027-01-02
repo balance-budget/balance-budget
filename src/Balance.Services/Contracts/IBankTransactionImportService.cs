@@ -12,11 +12,9 @@ namespace Balance.Services.Contracts;
 /// </summary>
 public interface IBankTransactionImportService
 {
-    Task<Result<ImportResult>> ImportAsync(
+    Task<Result<ImportOutput>> ImportAsync(
         BankAccountId bankAccountId,
         Stream stream,
         CancellationToken cancellationToken
     );
 }
-
-public sealed record ImportResult(int Imported, int SkippedAsDuplicate);

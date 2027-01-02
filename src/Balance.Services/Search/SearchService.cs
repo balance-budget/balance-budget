@@ -46,7 +46,7 @@ internal sealed class SearchService : ISearchService
         return new SearchOutput(accounts, counterparties, bankAccounts, journalEntries, pages);
     }
 
-    private async Task<SearchSection<AccountHit>> SearchAccountsAsync(
+    private async Task<SearchSectionOutput<AccountHitOutput>> SearchAccountsAsync(
         string likePattern,
         CancellationToken cancellationToken
     )
@@ -58,12 +58,12 @@ internal sealed class SearchService : ISearchService
         var items = await query
             .OrderBy(a => a.Name)
             .Take(SectionTake)
-            .Select(a => new AccountHit(a.Id, a.Name, a.AccountType))
+            .Select(a => new AccountHitOutput(a.Id, a.Name, a.AccountType))
             .ToListAsync(cancellationToken);
-        return new SearchSection<AccountHit>(items, totalCount);
+        return new SearchSectionOutput<AccountHitOutput>(items, totalCount);
     }
 
-    private async Task<SearchSection<CounterpartyHit>> SearchCounterpartiesAsync(
+    private async Task<SearchSectionOutput<CounterpartyHitOutput>> SearchCounterpartiesAsync(
         string likePattern,
         CancellationToken cancellationToken
     )
@@ -75,12 +75,12 @@ internal sealed class SearchService : ISearchService
         var items = await query
             .OrderBy(c => c.Name)
             .Take(SectionTake)
-            .Select(c => new CounterpartyHit(c.Id, c.Name))
+            .Select(c => new CounterpartyHitOutput(c.Id, c.Name))
             .ToListAsync(cancellationToken);
-        return new SearchSection<CounterpartyHit>(items, totalCount);
+        return new SearchSectionOutput<CounterpartyHitOutput>(items, totalCount);
     }
 
-    private async Task<SearchSection<BankAccountHit>> SearchBankAccountsAsync(
+    private async Task<SearchSectionOutput<BankAccountHitOutput>> SearchBankAccountsAsync(
         string likePattern,
         string cardLikePattern,
         CancellationToken cancellationToken
@@ -108,7 +108,7 @@ internal sealed class SearchService : ISearchService
         var items = await query
             .OrderBy(b => b.BankName ?? b.AccountHolderName ?? b.Iban ?? b.AccountNumber)
             .Take(SectionTake)
-            .Select(b => new BankAccountHit(
+            .Select(b => new BankAccountHitOutput(
                 b.Id,
                 b.Type,
                 b.Iban,
@@ -118,10 +118,10 @@ internal sealed class SearchService : ISearchService
                 b.AccountHolderName
             ))
             .ToListAsync(cancellationToken);
-        return new SearchSection<BankAccountHit>(items, totalCount);
+        return new SearchSectionOutput<BankAccountHitOutput>(items, totalCount);
     }
 
-    private async Task<SearchSection<JournalEntryHit>> SearchJournalEntriesAsync(
+    private async Task<SearchSectionOutput<JournalEntryHitOutput>> SearchJournalEntriesAsync(
         string likePattern,
         CancellationToken cancellationToken
     )
@@ -136,15 +136,15 @@ internal sealed class SearchService : ISearchService
             .OrderByDescending(e => e.Date)
             .ThenByDescending(e => e.CreatedAt)
             .Take(SectionTake)
-            .Select(e => new JournalEntryHit(e.Id, e.Date, e.Description))
+            .Select(e => new JournalEntryHitOutput(e.Id, e.Date, e.Description))
             .ToListAsync(cancellationToken);
-        return new SearchSection<JournalEntryHit>(items, totalCount);
+        return new SearchSectionOutput<JournalEntryHitOutput>(items, totalCount);
     }
 
-    private static SearchSection<PageHit> SearchPages(string needle)
+    private static SearchSectionOutput<PageHitOutput> SearchPages(string needle)
     {
         var all = PageCatalog.Match(needle).ToList();
         var items = all.Take(SectionTake).ToList();
-        return new SearchSection<PageHit>(items, all.Count);
+        return new SearchSectionOutput<PageHitOutput>(items, all.Count);
     }
 }

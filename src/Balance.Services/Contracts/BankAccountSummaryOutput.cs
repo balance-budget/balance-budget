@@ -1,6 +1,6 @@
 namespace Balance.Services.Contracts;
 
-public sealed record BankAccountSummary(
+public sealed record BankAccountSummaryOutput(
     string? Iban,
     string? AccountNumber,
     string? Bic,

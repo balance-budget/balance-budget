@@ -878,7 +878,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         AccountBalanceTrendOutput: {
-            series: components["schemas"]["AccountTrendSeries"][];
+            series: components["schemas"]["AccountTrendSeriesOutput"][];
             /** Format: date */
             periodStart: string;
             /** Format: date */
@@ -886,7 +886,7 @@ export interface components {
             range: components["schemas"]["TrendRange"];
             currencyCode: components["schemas"]["CurrencyCode"];
         };
-        AccountHit: {
+        AccountHitOutput: {
             id: components["schemas"]["AccountId"];
             name: string;
             accountType: components["schemas"]["AccountType"];
@@ -905,19 +905,19 @@ export interface components {
             parentAccountId: null | components["schemas"]["AccountId"];
             iconName: null | string;
             balance: components["schemas"]["Money"];
-            bankAccount: null | components["schemas"]["BankAccountSummary"];
+            bankAccount: null | components["schemas"]["BankAccountSummaryOutput"];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
         };
-        AccountTrendSeries: {
+        AccountTrendSeriesOutput: {
             accountId: components["schemas"]["AccountId"];
             accountName: string;
             horizon: components["schemas"]["Horizon"];
             /** Format: int64 */
             openingBalance: number | string;
-            deltas: components["schemas"]["TrendDelta"][];
+            deltas: components["schemas"]["TrendDeltaOutput"][];
         };
         /** @enum {unknown} */
         AccountType: "Asset" | "Liability" | "Equity" | "Income" | "Expense";
@@ -962,7 +962,7 @@ export interface components {
             otherAccountId: components["schemas"]["AccountId"];
             otherAccountName: string;
         };
-        BankAccountHit: {
+        BankAccountHitOutput: {
             id: components["schemas"]["BankAccountId"];
             type: components["schemas"]["BankAccountType"];
             iban: null | string;
@@ -999,7 +999,7 @@ export interface components {
         };
         /** @enum {unknown} */
         BankAccountOwnerFilter: "Mine" | "Others";
-        BankAccountSummary: {
+        BankAccountSummaryOutput: {
             iban: null | string;
             accountNumber: null | string;
             bic: null | string;
@@ -1099,7 +1099,7 @@ export interface components {
             description: null | string;
             lines: components["schemas"]["CategorizeBankTransactionLineRequest"][];
         };
-        CounterpartyHit: {
+        CounterpartyHitOutput: {
             id: components["schemas"]["CounterpartyId"];
             name: string;
         };
@@ -1267,7 +1267,7 @@ export interface components {
             periodEnd: string;
             currencyCode: components["schemas"]["CurrencyCode"];
         };
-        DetectedImportOutcome: {
+        DetectedImportOutput: {
             fileName: string;
             status: components["schemas"]["ImportFileStatus"];
             bankAccountId: null | components["schemas"]["BankAccountId"];
@@ -1290,9 +1290,9 @@ export interface components {
             currencyCode: components["schemas"]["CurrencyCode"];
             parentAccountId: null | components["schemas"]["AccountId"];
             total: components["schemas"]["Money"];
-            slices: components["schemas"]["DistributionSlice"][];
+            slices: components["schemas"]["DistributionSliceOutput"][];
         };
-        DistributionSlice: {
+        DistributionSliceOutput: {
             accountId: components["schemas"]["AccountId"];
             name: string;
             code: string;
@@ -1321,7 +1321,7 @@ export interface components {
         IFormFileCollection: components["schemas"]["IFormFile"][];
         /** @enum {unknown} */
         ImportFileStatus: "Imported" | "Unrecognized" | "NoMatchingAccount" | "AmbiguousMatch" | "NotImportable" | "Failed";
-        ImportResult: {
+        ImportOutput: {
             /** Format: int32 */
             imported: number | string;
             /** Format: int32 */
@@ -1341,7 +1341,7 @@ export interface components {
             updatedAt: string;
             bankTransactions: components["schemas"]["BankTransactionDetailOutput"][];
         };
-        JournalEntryHit: {
+        JournalEntryHitOutput: {
             id: components["schemas"]["JournalEntryId"];
             /** Format: date */
             date: string;
@@ -1694,30 +1694,30 @@ export interface components {
             currencyCode?: components["schemas"]["CurrencyCode"];
             isZero?: boolean;
         };
-        MoneyFlowLink: {
+        MoneyFlowLinkOutput: {
             source: string;
             target: string;
             value: components["schemas"]["Money"];
         };
-        MoneyFlowNode: {
+        /** @enum {unknown} */
+        MoneyFlowNodeKind: "Hub" | "Income" | "Expense" | "Asset" | "Liability" | "Equity";
+        MoneyFlowNodeOutput: {
             id: string;
             name: string;
             kind: components["schemas"]["MoneyFlowNodeKind"];
             parentId: null | string;
             hasChildren: boolean;
         };
-        /** @enum {unknown} */
-        MoneyFlowNodeKind: "Hub" | "Income" | "Expense" | "Asset" | "Liability" | "Equity";
         MoneyFlowOutput: {
             /** Format: date */
             from: string;
             /** Format: date */
             to: string;
             currencyCode: components["schemas"]["CurrencyCode"];
-            nodes: components["schemas"]["MoneyFlowNode"][];
-            links: components["schemas"]["MoneyFlowLink"][];
+            nodes: components["schemas"]["MoneyFlowNodeOutput"][];
+            links: components["schemas"]["MoneyFlowLinkOutput"][];
         };
-        NetWorthPoint: {
+        NetWorthPointOutput: {
             /** Format: date */
             asOf: string;
             /** Format: int64 */
@@ -1728,7 +1728,7 @@ export interface components {
         /** @enum {unknown} */
         NetWorthRange: "OneYear" | "ThreeYears" | "All";
         NetWorthTrendOutput: {
-            points: components["schemas"]["NetWorthPoint"][];
+            points: components["schemas"]["NetWorthPointOutput"][];
             range: components["schemas"]["NetWorthRange"];
             currencyCode: components["schemas"]["CurrencyCode"];
         };
@@ -1878,7 +1878,7 @@ export interface components {
             /** Format: int32 */
             totalCount: number | string;
         };
-        PageHit: {
+        PageHitOutput: {
             label: string;
             route: string;
         };
@@ -1896,7 +1896,7 @@ export interface components {
         };
         /** @enum {unknown} */
         ReconciliationStatus: "Uncleared" | "Cleared" | "Reconciled";
-        RegisterRowCounterLeg: {
+        RegisterRowCounterLegOutput: {
             accountId: components["schemas"]["AccountId"];
             accountName: string;
             amount: components["schemas"]["Money"];
@@ -1914,14 +1914,14 @@ export interface components {
             lineDescription: null | string;
             reconciliationStatus: components["schemas"]["ReconciliationStatus"];
             amount: components["schemas"]["Money"];
-            counter: components["schemas"]["RegisterRowCounterLeg"][];
+            counter: components["schemas"]["RegisterRowCounterLegOutput"][];
         };
         /** @enum {unknown} */
         RegisterSummaryBucket: "Day" | "Week" | "Month";
         RegisterSummaryBucketOutput: {
             /** Format: date */
             start: string;
-            values: components["schemas"]["RegisterSummaryValue"][];
+            values: components["schemas"]["RegisterSummaryValueOutput"][];
         };
         RegisterSummaryOutput: {
             bucket: components["schemas"]["RegisterSummaryBucket"];
@@ -1930,14 +1930,14 @@ export interface components {
             /** Format: date */
             to: string;
             currencyCode: components["schemas"]["CurrencyCode"];
-            segments: components["schemas"]["RegisterSummarySegment"][];
+            segments: components["schemas"]["RegisterSummarySegmentOutput"][];
             buckets: components["schemas"]["RegisterSummaryBucketOutput"][];
         };
-        RegisterSummarySegment: {
+        RegisterSummarySegmentOutput: {
             accountId: components["schemas"]["AccountId"];
             accountName: string;
         };
-        RegisterSummaryValue: {
+        RegisterSummaryValueOutput: {
             accountId: components["schemas"]["AccountId"];
             /** Format: int64 */
             amount: number | string;
@@ -1958,34 +1958,34 @@ export interface components {
             reconciliationStatus: null | components["schemas"]["ReconciliationStatus"];
         };
         SearchOutput: {
-            accounts: components["schemas"]["SearchSectionOfAccountHit"];
-            counterparties: components["schemas"]["SearchSectionOfCounterpartyHit"];
-            bankAccounts: components["schemas"]["SearchSectionOfBankAccountHit"];
-            journalEntries: components["schemas"]["SearchSectionOfJournalEntryHit"];
-            pages: components["schemas"]["SearchSectionOfPageHit"];
+            accounts: components["schemas"]["SearchSectionOutputOfAccountHitOutput"];
+            counterparties: components["schemas"]["SearchSectionOutputOfCounterpartyHitOutput"];
+            bankAccounts: components["schemas"]["SearchSectionOutputOfBankAccountHitOutput"];
+            journalEntries: components["schemas"]["SearchSectionOutputOfJournalEntryHitOutput"];
+            pages: components["schemas"]["SearchSectionOutputOfPageHitOutput"];
         };
-        SearchSectionOfAccountHit: {
-            items: components["schemas"]["AccountHit"][];
+        SearchSectionOutputOfAccountHitOutput: {
+            items: components["schemas"]["AccountHitOutput"][];
             /** Format: int32 */
             totalCount: number | string;
         };
-        SearchSectionOfBankAccountHit: {
-            items: components["schemas"]["BankAccountHit"][];
+        SearchSectionOutputOfBankAccountHitOutput: {
+            items: components["schemas"]["BankAccountHitOutput"][];
             /** Format: int32 */
             totalCount: number | string;
         };
-        SearchSectionOfCounterpartyHit: {
-            items: components["schemas"]["CounterpartyHit"][];
+        SearchSectionOutputOfCounterpartyHitOutput: {
+            items: components["schemas"]["CounterpartyHitOutput"][];
             /** Format: int32 */
             totalCount: number | string;
         };
-        SearchSectionOfJournalEntryHit: {
-            items: components["schemas"]["JournalEntryHit"][];
+        SearchSectionOutputOfJournalEntryHitOutput: {
+            items: components["schemas"]["JournalEntryHitOutput"][];
             /** Format: int32 */
             totalCount: number | string;
         };
-        SearchSectionOfPageHit: {
-            items: components["schemas"]["PageHit"][];
+        SearchSectionOutputOfPageHitOutput: {
+            items: components["schemas"]["PageHitOutput"][];
             /** Format: int32 */
             totalCount: number | string;
         };
@@ -2048,7 +2048,7 @@ export interface components {
             periodEnd: string;
             currencyCode: components["schemas"]["CurrencyCode"];
         };
-        TrendDelta: {
+        TrendDeltaOutput: {
             /** Format: date */
             date: string;
             /** Format: int64 */
@@ -3784,7 +3784,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImportResult"];
+                    "application/json": components["schemas"]["ImportOutput"];
                 };
             };
             /** @description Bad Request */
@@ -3846,7 +3846,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DetectedImportOutcome"][];
+                    "application/json": components["schemas"]["DetectedImportOutput"][];
                 };
             };
             /** @description Bad Request */

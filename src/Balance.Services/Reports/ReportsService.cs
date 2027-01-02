@@ -64,7 +64,7 @@ internal sealed class ReportsService : IReportsService
 
         var slices = levelIds
             .Select(id => byId[id])
-            .Select(a => new DistributionSlice(
+            .Select(a => new DistributionSliceOutput(
                 a.Id,
                 a.Name,
                 a.Code,
@@ -228,7 +228,7 @@ internal sealed class ReportsService : IReportsService
         private readonly IReadOnlyDictionary<AccountId, long> _subtreeRaw;
         private readonly CurrencyCode _currencyCode;
         private readonly IReadOnlySet<AccountId> _expanded;
-        private readonly List<MoneyFlowLink> _links = [];
+        private readonly List<MoneyFlowLinkOutput> _links = [];
 
         public FlowBuilder(
             IReadOnlyDictionary<AccountId, ReportAccount> byId,
@@ -298,19 +298,30 @@ internal sealed class ReportsService : IReportsService
             // drawn > 0 → exit (debit, money out): up flows toward the node.
             // drawn < 0 → source (credit, money in): the node flows toward up.
             _links.Add(
-                drawn > 0 ? new MoneyFlowLink(upId, id, value) : new MoneyFlowLink(id, upId, value)
+                drawn > 0
+                    ? new MoneyFlowLinkOutput(upId, id, value)
+                    : new MoneyFlowLinkOutput(id, upId, value)
             );
         }
 
-        public (IReadOnlyList<MoneyFlowNode> Nodes, IReadOnlyList<MoneyFlowLink> Links) Build()
+        public (
+            IReadOnlyList<MoneyFlowNodeOutput> Nodes,
+            IReadOnlyList<MoneyFlowLinkOutput> Links
+        ) Build()
         {
             var metaById = _byId.Values.ToDictionary(a => a.Id.Value.ToString());
             var nodeIds = _links.SelectMany(l => new[] { l.Source, l.Target }).ToHashSet();
             var nodes = nodeIds
                 .Select(id =>
                     id == HubId
-                        ? new MoneyFlowNode(HubId, "Total", MoneyFlowNodeKind.Hub, null, false)
-                        : new MoneyFlowNode(
+                        ? new MoneyFlowNodeOutput(
+                            HubId,
+                            "Total",
+                            MoneyFlowNodeKind.Hub,
+                            null,
+                            false
+                        )
+                        : new MoneyFlowNodeOutput(
                             id,
                             metaById[id].Name,
                             KindFor(metaById[id].AccountType),

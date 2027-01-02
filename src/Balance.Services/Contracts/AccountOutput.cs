@@ -16,7 +16,7 @@ public sealed record AccountOutput(
     AccountId? ParentAccountId,
     string? IconName,
     Money Balance,
-    BankAccountSummary? BankAccount,
+    BankAccountSummaryOutput? BankAccount,
     DateTime CreatedAt,
     DateTime UpdatedAt
 );

@@ -11,7 +11,7 @@ namespace Balance.Services.Contracts;
 /// Name joins (<see cref="CounterpartyName"/> on the header and
 /// <see cref="JournalLineOutput.AccountName"/> per line) are read-side ergonomics,
 /// not UI projection — same pattern as <c>AccountOutput</c> joining a
-/// <c>BankAccountSummary</c> per ADR-0007.
+/// <c>BankAccountSummaryOutput</c> per ADR-0007.
 /// </summary>
 public sealed record JournalEntryOutput(
     JournalEntryId Id,
