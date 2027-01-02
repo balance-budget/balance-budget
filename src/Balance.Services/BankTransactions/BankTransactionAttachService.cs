@@ -141,26 +141,31 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
         return await _journalEntryService.GetAsync(entry.Id, cancellationToken);
     }
 
-    public async Task<AttachHintOutput?> ComputeHintAsync(
+    public async Task<AttachMatchOutput?> ComputeHintAsync(
         BankTransactionId id,
         CancellationToken cancellationToken
-    ) => (await ComputeHintsAsync([id], cancellationToken)).GetValueOrDefault(id);
+    ) =>
+        (await ComputeMatchesAsync([id], cancellationToken)).GetValueOrDefault(id) is [var hint]
+            ? hint
+            : null;
 
-    public async Task<IReadOnlyDictionary<BankTransactionId, AttachHintOutput>> ComputeHintsAsync(
+    public async Task<
+        IReadOnlyDictionary<BankTransactionId, IReadOnlyList<AttachMatchOutput>>
+    > ComputeMatchesAsync(
         IReadOnlyCollection<BankTransactionId> ids,
         CancellationToken cancellationToken
     )
     {
-        var hints = new Dictionary<BankTransactionId, AttachHintOutput>();
+        var matches = new Dictionary<BankTransactionId, IReadOnlyList<AttachMatchOutput>>();
         if (ids.Count == 0)
-            return hints;
+            return matches;
 
         var bankTransactions = await _dbContext
             .BankTransactions.AsNoTracking()
             .Where(b => ids.Contains(b.Id) && b.JournalEntryId == null && b.DismissedAt == null)
             .ToListAsync(cancellationToken);
         if (bankTransactions.Count == 0)
-            return hints;
+            return matches;
 
         var bankAccountIds = bankTransactions.Select(b => b.BankAccountId).Distinct().ToList();
         var bankSideAccounts = await _dbContext
@@ -204,11 +209,11 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
                 isDepositAccount,
                 cancellationToken
             );
-            if (candidates.Count == 1)
-                hints[bankTransaction.Id] = candidates[0];
+            if (candidates.Count > 0)
+                matches[bankTransaction.Id] = candidates;
         }
 
-        return hints;
+        return matches;
     }
 
     public async Task<Result<IReadOnlyList<AttachCandidateOutput>>> ListCandidatesAsync(
@@ -458,11 +463,10 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
     }
 
     /// <summary>
-    /// Read-side equivalent of the predicate for the Inbox hint: enumerates every JournalEntry
-    /// that satisfies all 7 conditions, projecting the compact summary the hint needs. Returns
-    /// the set in arbitrary order — callers decide what "exactly one" means.
+    /// Read-side equivalent of the predicate: enumerates every JournalEntry that satisfies all
+    /// 7 conditions (the row's Attach matches), nearest date first.
     /// </summary>
-    private async Task<IReadOnlyList<AttachHintOutput>> FindMatchingEntriesAsync(
+    private async Task<IReadOnlyList<AttachMatchOutput>> FindMatchingEntriesAsync(
         BankTransaction bankTransaction,
         AccountId bankSideAccountId,
         AccountId? counterSideAccountId,
@@ -499,7 +503,9 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
         }
         return matches
             .DistinctBy(m => m.Id)
-            .Select(m => new AttachHintOutput(
+            .OrderBy(m => Math.Abs(m.Date.DayNumber - bankTransaction.BookingDate.DayNumber))
+            .ThenByDescending(m => m.Date)
+            .Select(m => new AttachMatchOutput(
                 m.Id,
                 m.Date,
                 m.Description,

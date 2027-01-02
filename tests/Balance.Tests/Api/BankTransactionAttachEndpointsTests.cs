@@ -8,7 +8,7 @@ namespace Balance.Tests.Api;
 ///  * POST /api/bank-transactions/{id}/attach
 ///  * POST /api/bank-transactions/{id}/detach
 ///  * GET  /api/bank-transactions/{id}/attach-candidates
-///  * Inbox list endpoint surfaces a MatchingJournalEntry hint when the predicate uniquely matches.
+///  * Inbox list endpoint surfaces the Attach matches the predicate accepts.
 /// </summary>
 internal sealed class BankTransactionAttachEndpointsTests : HostedTestsBase
 {
@@ -110,9 +110,7 @@ internal sealed class BankTransactionAttachEndpointsTests : HostedTestsBase
     }
 
     [Test]
-    public async Task Inbox_list_surfaces_MatchingJournalEntry_hint_when_unique_match(
-        CancellationToken cancellationToken
-    )
+    public async Task Inbox_list_surfaces_the_attach_match(CancellationToken cancellationToken)
     {
         using var client = Factory.CreateClient();
         var scenario = await SeedSelfTransferScenarioAsync(client);
@@ -126,11 +124,9 @@ internal sealed class BankTransactionAttachEndpointsTests : HostedTestsBase
             cancellationToken
         );
         var siblingRow = paged!.Items.Single(r => r.Id == scenario.SiblingBtId);
-        await Assert.That(siblingRow.MatchingJournalEntry).IsNotNull();
-        await Assert.That(siblingRow.MatchingJournalEntry!.Id).IsEqualTo(scenario.SelfTransferJeId);
-        await Assert
-            .That(siblingRow.MatchingJournalEntry.OtherAccountId)
-            .IsEqualTo(scenario.CurrentAccountId);
+        var match = siblingRow.AttachMatches!.Single();
+        await Assert.That(match.Id).IsEqualTo(scenario.SelfTransferJeId);
+        await Assert.That(match.OtherAccountId).IsEqualTo(scenario.CurrentAccountId);
     }
 
     [Test]
@@ -318,13 +314,13 @@ internal sealed record SelfTransferScenarioDto(
 internal sealed record BankTransactionWithHintDto(
     Guid Id,
     Guid? JournalEntryId,
-    AttachHintDto? MatchingJournalEntry,
+    IReadOnlyList<AttachMatchDto>? AttachMatches,
     CounterSideBankAccountDto? CounterSideBankAccount
 );
 
 internal sealed record CounterSideBankAccountDto(Guid Id, Guid? AccountId, Guid? CounterpartyId);
 
-internal sealed record AttachHintDto(
+internal sealed record AttachMatchDto(
     Guid Id,
     DateOnly Date,
     string? Description,

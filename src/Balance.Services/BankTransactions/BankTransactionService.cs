@@ -121,7 +121,7 @@ internal sealed class BankTransactionService : IBankTransactionService
             rows.Select(r =>
                     r with
                     {
-                        MatchingJournalEntry = enrichment.AttachHints.GetValueOrDefault(r.Id),
+                        AttachMatches = enrichment.AttachMatches.GetValueOrDefault(r.Id, []),
                         LoanPaymentHint = enrichment.LoanHints.GetValueOrDefault(r.Id),
                         Suggestion = enrichment.Suggestions.GetValueOrDefault(r.Id),
                     }
@@ -132,15 +132,16 @@ internal sealed class BankTransactionService : IBankTransactionService
     }
 
     /// <summary>
-    /// The Attach hint, Loan-payment hint and Suggestion for a set of Inbox rows. A hinted row
-    /// already has an exact exit (ADR-0041), so it gets no Suggestion.
+    /// The Attach matches, Loan payment hint and Suggestion for a set of Inbox rows. A row with
+    /// any Attach match or a Loan payment hint already has an exact exit, so it gets no
+    /// Suggestion (ADR-0044).
     /// </summary>
     private async Task<InboxEnrichment> EnrichInboxRowsAsync(
         IReadOnlyList<InboxRow> rows,
         CancellationToken cancellationToken
     )
     {
-        var attachHints = await _attachService.ComputeHintsAsync(
+        var attachMatches = await _attachService.ComputeMatchesAsync(
             rows.Select(r => r.Id).ToList(),
             cancellationToken
         );
@@ -149,7 +150,7 @@ internal sealed class BankTransactionService : IBankTransactionService
             cancellationToken
         );
         var suggestions = await _suggestionService.SuggestAsync(
-            rows.Where(r => !attachHints.ContainsKey(r.Id) && !loanHints.ContainsKey(r.Id))
+            rows.Where(r => !attachMatches.ContainsKey(r.Id) && !loanHints.ContainsKey(r.Id))
                 .Select(r => new SuggestionRow(
                     r.Id,
                     r.BankAccountId,
@@ -161,7 +162,7 @@ internal sealed class BankTransactionService : IBankTransactionService
                 .ToList(),
             cancellationToken
         );
-        return new InboxEnrichment(attachHints, loanHints, suggestions);
+        return new InboxEnrichment(attachMatches, loanHints, suggestions);
     }
 
     /// <summary>
@@ -263,7 +264,12 @@ internal sealed class BankTransactionService : IBankTransactionService
             ],
             cancellationToken
         );
-        return output with { Suggestion = enrichment.Suggestions.GetValueOrDefault(output.Id) };
+        return output with
+        {
+            AttachMatches = enrichment.AttachMatches.GetValueOrDefault(output.Id, []),
+            LoanPaymentHint = enrichment.LoanHints.GetValueOrDefault(output.Id),
+            Suggestion = enrichment.Suggestions.GetValueOrDefault(output.Id),
+        };
     }
 
     public async Task<Result<BankTransactionOutput>> CreateAsync(
@@ -459,7 +465,7 @@ internal sealed class BankTransactionService : IBankTransactionService
     );
 
     private sealed record InboxEnrichment(
-        IReadOnlyDictionary<BankTransactionId, AttachHintOutput> AttachHints,
+        IReadOnlyDictionary<BankTransactionId, IReadOnlyList<AttachMatchOutput>> AttachMatches,
         IReadOnlyDictionary<BankTransactionId, LoanPaymentHintOutput> LoanHints,
         IReadOnlyDictionary<BankTransactionId, SuggestionOutput> Suggestions
     );

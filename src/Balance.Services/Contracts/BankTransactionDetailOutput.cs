@@ -33,5 +33,7 @@ public sealed record BankTransactionDetailOutput(
     DateTime UpdatedAt,
     IReadOnlyList<BankTransactionMetadataEntryOutput> Metadata,
     CounterSideBankAccountOutput? CounterSideBankAccount = null,
+    IReadOnlyList<AttachMatchOutput>? AttachMatches = null,
+    LoanPaymentHintOutput? LoanPaymentHint = null,
     SuggestionOutput? Suggestion = null
 );
