@@ -100,32 +100,15 @@ internal sealed class BankTransactionService : IBankTransactionService
             )
             .ToList();
 
-        // The Inbox hint is the only filter where a MatchingJournalEntry is meaningful (other
-        // filters either show already-categorized rows or dismissed rows). Compute the predicate
-        // per row via the attach service so the 7-condition logic lives in one place.
+        // Hints and Suggestions only apply to rows still in the Inbox.
         if (filter != BankTransactionListFilter.Inbox || rows.Count == 0)
             return new PagedOutput<BankTransactionOutput>(rows, totalCount);
 
-        var loanHints = await ComputeLoanPaymentHintsAsync(
-            rows.Select(r => (r.Id, r.Money, r.CounterSideBankAccount)),
-            cancellationToken
-        );
-        var withHints = new List<BankTransactionOutput>(rows.Count);
-        foreach (var row in rows)
-        {
-            var hint = await _attachService.ComputeHintAsync(row.Id, cancellationToken);
-            loanHints.TryGetValue(row.Id, out var loanHint);
-            withHints.Add(row with { MatchingJournalEntry = hint, LoanPaymentHint = loanHint });
-        }
-
-        // A hinted row already has an exact exit (ADR-0041), so it gets no Suggestion.
-        var suggestions = await _suggestionService.SuggestAsync(
-            withHints
-                .Where(r => r.MatchingJournalEntry is null && r.LoanPaymentHint is null)
-                .Select(r => new SuggestionRow(
+        var enrichment = await EnrichInboxRowsAsync(
+            rows.Select(r => new InboxRow(
                     r.Id,
                     r.BankAccountId,
-                    r.Money.CurrencyCode,
+                    r.Money,
                     r.Description,
                     r.CounterpartyName,
                     r.CounterSideBankAccount
@@ -134,18 +117,50 @@ internal sealed class BankTransactionService : IBankTransactionService
             cancellationToken
         );
         return new PagedOutput<BankTransactionOutput>(
-            withHints
-                .Select(r =>
-                    suggestions.TryGetValue(r.Id, out var suggestion)
-                        ? r with
-                        {
-                            Suggestion = suggestion,
-                        }
-                        : r
+            rows.Select(r =>
+                    r with
+                    {
+                        MatchingJournalEntry = enrichment.AttachHints.GetValueOrDefault(r.Id),
+                        LoanPaymentHint = enrichment.LoanHints.GetValueOrDefault(r.Id),
+                        Suggestion = enrichment.Suggestions.GetValueOrDefault(r.Id),
+                    }
                 )
                 .ToList(),
             totalCount
         );
+    }
+
+    /// <summary>
+    /// The Attach hint, Loan-payment hint and Suggestion for a set of Inbox rows. A hinted row
+    /// already has an exact exit (ADR-0041), so it gets no Suggestion.
+    /// </summary>
+    private async Task<InboxEnrichment> EnrichInboxRowsAsync(
+        IReadOnlyList<InboxRow> rows,
+        CancellationToken cancellationToken
+    )
+    {
+        var attachHints = await _attachService.ComputeHintsAsync(
+            rows.Select(r => r.Id).ToList(),
+            cancellationToken
+        );
+        var loanHints = await ComputeLoanPaymentHintsAsync(
+            rows.Select(r => (r.Id, r.Money, r.CounterSide)),
+            cancellationToken
+        );
+        var suggestions = await _suggestionService.SuggestAsync(
+            rows.Where(r => !attachHints.ContainsKey(r.Id) && !loanHints.ContainsKey(r.Id))
+                .Select(r => new SuggestionRow(
+                    r.Id,
+                    r.BankAccountId,
+                    r.Money.CurrencyCode,
+                    r.Description,
+                    r.CounterpartyName,
+                    r.CounterSide
+                ))
+                .ToList(),
+            cancellationToken
+        );
+        return new InboxEnrichment(attachHints, loanHints, suggestions);
     }
 
     /// <summary>
@@ -234,21 +249,12 @@ internal sealed class BankTransactionService : IBankTransactionService
         if (output.JournalEntryId is not null || output.DismissedAt is not null)
             return output;
 
-        // Same rule as the Inbox: a row with an Attach or loan hint gets no Suggestion.
-        var attachHint = await _attachService.ComputeHintAsync(id, cancellationToken);
-        var loanHints = await ComputeLoanPaymentHintsAsync(
-            [(output.Id, output.Money, output.CounterSideBankAccount)],
-            cancellationToken
-        );
-        if (attachHint is not null || loanHints.Count > 0)
-            return output;
-
-        var suggestions = await _suggestionService.SuggestAsync(
+        var enrichment = await EnrichInboxRowsAsync(
             [
-                new SuggestionRow(
+                new InboxRow(
                     output.Id,
                     output.BankAccountId,
-                    output.Money.CurrencyCode,
+                    output.Money,
                     output.Description,
                     output.CounterpartyName,
                     output.CounterSideBankAccount
@@ -256,12 +262,7 @@ internal sealed class BankTransactionService : IBankTransactionService
             ],
             cancellationToken
         );
-        return suggestions.TryGetValue(output.Id, out var suggestion)
-            ? output with
-            {
-                Suggestion = suggestion,
-            }
-            : output;
+        return output with { Suggestion = enrichment.Suggestions.GetValueOrDefault(output.Id) };
     }
 
     public async Task<Result<BankTransactionOutput>> CreateAsync(
@@ -446,4 +447,19 @@ internal sealed class BankTransactionService : IBankTransactionService
             CounterSideBankAccount = counterSides.For(bankTransaction.CounterpartyAccountNumber),
         };
     }
+
+    private sealed record InboxRow(
+        BankTransactionId Id,
+        BankAccountId BankAccountId,
+        Money Money,
+        string Description,
+        string? CounterpartyName,
+        CounterSideBankAccountOutput? CounterSide
+    );
+
+    private sealed record InboxEnrichment(
+        IReadOnlyDictionary<BankTransactionId, AttachHintOutput> AttachHints,
+        IReadOnlyDictionary<BankTransactionId, LoanPaymentHintOutput> LoanHints,
+        IReadOnlyDictionary<BankTransactionId, SuggestionOutput> Suggestions
+    );
 }

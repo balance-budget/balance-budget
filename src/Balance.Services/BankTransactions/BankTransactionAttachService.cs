@@ -144,33 +144,71 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
     public async Task<AttachHintOutput?> ComputeHintAsync(
         BankTransactionId id,
         CancellationToken cancellationToken
+    ) => (await ComputeHintsAsync([id], cancellationToken)).GetValueOrDefault(id);
+
+    public async Task<IReadOnlyDictionary<BankTransactionId, AttachHintOutput>> ComputeHintsAsync(
+        IReadOnlyCollection<BankTransactionId> ids,
+        CancellationToken cancellationToken
     )
     {
-        var bankTransaction = await _dbContext
+        var hints = new Dictionary<BankTransactionId, AttachHintOutput>();
+        if (ids.Count == 0)
+            return hints;
+
+        var bankTransactions = await _dbContext
             .BankTransactions.AsNoTracking()
-            .FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
-        if (bankTransaction is null)
-            return null;
-        if (bankTransaction.JournalEntryId is not null || bankTransaction.DismissedAt is not null)
-            return null;
+            .Where(b => ids.Contains(b.Id) && b.JournalEntryId == null && b.DismissedAt == null)
+            .ToListAsync(cancellationToken);
+        if (bankTransactions.Count == 0)
+            return hints;
 
-        var bankAccount = await _dbContext
+        var bankAccountIds = bankTransactions.Select(b => b.BankAccountId).Distinct().ToList();
+        var bankSideAccounts = await _dbContext
             .BankAccounts.AsNoTracking()
-            .FirstOrDefaultAsync(b => b.Id == bankTransaction.BankAccountId, cancellationToken);
-        if (bankAccount is null || bankAccount.AccountId is not { } bankSideAccountId)
-            return null;
+            .Where(b => bankAccountIds.Contains(b.Id) && b.AccountId != null)
+            .ToDictionaryAsync(b => b.Id, b => b.AccountId!.Value, cancellationToken);
 
-        var candidates = await FindMatchingEntriesAsync(
-            bankTransaction,
-            bankSideAccountId,
-            HintDateWindowDays,
+        var bankSideAccountIds = bankSideAccounts.Values.Distinct().ToList();
+        var depositAccountIds = (
+            await _dbContext
+                .Loans.AsNoTracking()
+                .Where(l =>
+                    l.ConstructionDepositAccountId != null
+                    && bankSideAccountIds.Contains(l.ConstructionDepositAccountId.Value)
+                )
+                .Select(l => l.ConstructionDepositAccountId!.Value)
+                .ToListAsync(cancellationToken)
+        ).ToHashSet();
+
+        var counterSideAccounts = await LoadCounterSideAccountIdsAsync(
+            bankTransactions,
             cancellationToken
         );
 
-        if (candidates.Count != 1)
-            return null;
+        foreach (var bankTransaction in bankTransactions)
+        {
+            if (!bankSideAccounts.TryGetValue(bankTransaction.BankAccountId, out var bankSideId))
+                continue;
 
-        return candidates[0];
+            var counterSideAccountId = bankTransaction.CounterpartyAccountNumber is { } number
+                ? counterSideAccounts.GetValueOrDefault(number)
+                : null;
+            var isDepositAccount = depositAccountIds.Contains(bankSideId);
+            if (counterSideAccountId is null && !isDepositAccount)
+                continue;
+
+            var candidates = await FindMatchingEntriesAsync(
+                bankTransaction,
+                bankSideId,
+                counterSideAccountId,
+                isDepositAccount,
+                cancellationToken
+            );
+            if (candidates.Count == 1)
+                hints[bankTransaction.Id] = candidates[0];
+        }
+
+        return hints;
     }
 
     public async Task<Result<IReadOnlyList<AttachCandidateOutput>>> ListCandidatesAsync(
@@ -427,33 +465,38 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
     private async Task<IReadOnlyList<AttachHintOutput>> FindMatchingEntriesAsync(
         BankTransaction bankTransaction,
         AccountId bankSideAccountId,
-        int dateWindowDays,
+        AccountId? counterSideAccountId,
+        bool isDepositAccount,
         CancellationToken cancellationToken
     )
     {
-        // Self-transfer path needs a CounterpartyAccountNumber to pin the counter-side line; the
-        // loan-payment settlement path (ADR-0037) does not (the Verrekening row carries none).
+        // The self-transfer path pins the counter-side line to the own Account behind the row's
+        // CounterpartyAccountNumber; the loan-payment settlement path (ADR-0037) needs none (the
+        // Verrekening row carries none).
         var matches = new List<CandidateMatch>();
-        if (!string.IsNullOrWhiteSpace(bankTransaction.CounterpartyAccountNumber))
+        if (counterSideAccountId is not null)
         {
             matches.AddRange(
                 await FindSelfTransferCandidatesAsync(
                     bankTransaction,
                     bankSideAccountId,
-                    dateWindowDays,
-                    requireCounterSideMatch: true,
+                    HintDateWindowDays,
+                    counterSideAccountId,
                     cancellationToken
                 )
             );
         }
-        matches.AddRange(
-            await FindLoanPaymentCandidatesAsync(
-                bankTransaction,
-                bankSideAccountId,
-                dateWindowDays,
-                cancellationToken
-            )
-        );
+        if (isDepositAccount)
+        {
+            matches.AddRange(
+                await FindLoanPaymentCandidatesAsync(
+                    bankTransaction,
+                    bankSideAccountId,
+                    HintDateWindowDays,
+                    cancellationToken
+                )
+            );
+        }
         return matches
             .DistinctBy(m => m.Id)
             .Select(m => new AttachHintOutput(
@@ -483,20 +526,21 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
             bankTransaction,
             bankSideAccountId,
             dateWindowDays,
-            requireCounterSideMatch: false,
+            requiredCounterSideAccountId: null,
             cancellationToken
         );
-        matches = matches
-            .Concat(
+        if (await IsConstructionDepositAccountAsync(bankSideAccountId, cancellationToken))
+        {
+            matches.AddRange(
                 await FindLoanPaymentCandidatesAsync(
                     bankTransaction,
                     bankSideAccountId,
                     dateWindowDays,
                     cancellationToken
                 )
-            )
-            .DistinctBy(m => m.Id)
-            .ToList();
+            );
+        }
+        matches = matches.DistinctBy(m => m.Id).ToList();
         return matches
             .OrderBy(m => Math.Abs(m.Date.DayNumber - bankTransaction.BookingDate.DayNumber))
             .ThenByDescending(m => m.Date)
@@ -523,7 +567,7 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
         BankTransaction bankTransaction,
         AccountId bankSideAccountId,
         int dateWindowDays,
-        bool requireCounterSideMatch,
+        AccountId? requiredCounterSideAccountId,
         CancellationToken cancellationToken
     )
     {
@@ -531,11 +575,6 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
         var maxDate = bankTransaction.BookingDate.AddDays(dateWindowDays);
         var amount = bankTransaction.Money.Amount;
         var currency = bankTransaction.Money.CurrencyCode.Value;
-        var counterAccountId = requireCounterSideMatch
-            ? await FindCounterSideAccountIdAsync(bankTransaction, cancellationToken)
-            : null;
-        if (requireCounterSideMatch && counterAccountId is null)
-            return [];
 
         // Candidate entries: date in window, no counterparty, with an Uncleared line on the
         // bank-side Account of the right amount. The structural own-Account guard is refined in
@@ -555,7 +594,7 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
 
         // Strict hint only: the entry must also carry a line on the own Account behind the BT's
         // Counter-side BankAccount. The picker drops this so near-misses still surface.
-        if (requireCounterSideMatch)
+        if (requiredCounterSideAccountId is { } counterAccountId)
             query = query.Where(e => e.Lines.Any(l => l.AccountId == counterAccountId));
 
         var candidates = await query
@@ -617,10 +656,8 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
             if (candidate.Lines.Any(l => !bankAccountsByAccountId.ContainsKey(l.AccountId)))
                 continue;
 
-            var counterLine = requireCounterSideMatch
-                ? candidate.Lines.FirstOrDefault(l =>
-                    l.Id != l1.Id && l.AccountId == counterAccountId
-                )
+            var counterLine = requiredCounterSideAccountId is { } required
+                ? candidate.Lines.FirstOrDefault(l => l.Id != l1.Id && l.AccountId == required)
                 : candidate.Lines.FirstOrDefault(l => l.Id != l1.Id);
             if (counterLine is null)
                 continue;
@@ -660,6 +697,70 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
     }
 
     /// <summary>
+    /// <see cref="FindCounterSideAccountIdAsync"/> for a whole page of rows in one query, keyed by
+    /// the canonical CounterpartyAccountNumber. Numbers owned by a Counterparty are left out.
+    /// </summary>
+    private async Task<Dictionary<string, AccountId?>> LoadCounterSideAccountIdsAsync(
+        IEnumerable<BankTransaction> bankTransactions,
+        CancellationToken cancellationToken
+    )
+    {
+        var numbers = bankTransactions
+            .Select(b => b.CounterpartyAccountNumber)
+            .OfType<string>()
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        if (numbers.Count == 0)
+            return [];
+
+        var owned = await _dbContext
+            .BankAccounts.AsNoTracking()
+            .Where(b =>
+                b.AccountId != null
+                && (
+                    numbers.Contains(b.Iban!)
+                    || numbers.Contains(b.AccountNumber!)
+                    || numbers.Contains(b.CardIdentifier!)
+                )
+            )
+            .Select(b => new
+            {
+                b.Iban,
+                b.AccountNumber,
+                b.CardIdentifier,
+                b.AccountId,
+            })
+            .ToListAsync(cancellationToken);
+
+        var accountIds = new Dictionary<string, AccountId?>(StringComparer.Ordinal);
+        foreach (var bankAccount in owned)
+        {
+            foreach (
+                var identifier in new[]
+                {
+                    bankAccount.Iban,
+                    bankAccount.AccountNumber,
+                    bankAccount.CardIdentifier,
+                }
+            )
+            {
+                if (identifier is not null)
+                    accountIds.TryAdd(identifier, bankAccount.AccountId);
+            }
+        }
+        return accountIds;
+    }
+
+    private Task<bool> IsConstructionDepositAccountAsync(
+        AccountId accountId,
+        CancellationToken cancellationToken
+    ) =>
+        _dbContext.Loans.AnyAsync(
+            l => l.ConstructionDepositAccountId == accountId,
+            cancellationToken
+        );
+
+    /// <summary>
     /// Read-side twin of the ADR-0037 relaxation: construction-phase Loan payments whose deposit
     /// settlement leg (an Uncleared line on the BT's own Account, which some Loan references as its
     /// <c>ConstructionDepositAccountId</c>) matches the BT amount and currency, and which carry at
@@ -673,13 +774,6 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
         CancellationToken cancellationToken
     )
     {
-        var isDepositAccount = await _dbContext.Loans.AnyAsync(
-            l => l.ConstructionDepositAccountId == bankSideAccountId,
-            cancellationToken
-        );
-        if (!isDepositAccount)
-            return [];
-
         var minDate = bankTransaction.BookingDate.AddDays(-dateWindowDays);
         var maxDate = bankTransaction.BookingDate.AddDays(dateWindowDays);
         var amount = bankTransaction.Money.Amount;
