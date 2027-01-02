@@ -1788,8 +1788,11 @@ msgstr "Nog geen journaalposten voor deze tegenpartij."
 msgid "No journal entries yet."
 msgstr "Nog geen journaalposten."
 
-msgid "No loans yet"
-msgstr "Nog geen leningen"
+#~ msgid "No loans yet"
+#~ msgstr "Nog geen leningen"
+
+msgid "No loans yet."
+msgstr "Nog geen leningen."
 
 msgid "No matches for “{debounced}”."
 msgstr "Geen resultaten voor “{debounced}”."
@@ -1815,8 +1818,11 @@ msgstr "In deze periode is er geen geld verplaatst."
 msgid "No net worth history yet."
 msgstr "Nog geen vermogensgeschiedenis."
 
-msgid "No recurring items yet"
-msgstr "Nog geen terugkerende posten"
+#~ msgid "No recurring items yet"
+#~ msgstr "Nog geen terugkerende posten"
+
+msgid "No recurring items yet."
+msgstr "Nog geen terugkerende posten."
 
 msgid "No rows match the current filters."
 msgstr "Geen rijen komen overeen met de huidige filters."
@@ -1845,8 +1851,11 @@ msgstr "Geen (hoogste niveau)"
 msgid "Nothing categorized yet."
 msgstr "Nog niets gecategoriseerd."
 
-msgid "Nothing detected"
-msgstr "Niets gedetecteerd"
+#~ msgid "Nothing detected"
+#~ msgstr "Niets gedetecteerd"
+
+msgid "Nothing detected."
+msgstr "Niets gedetecteerd."
 
 msgid "Nothing dismissed."
 msgstr "Niets genegeerd."
@@ -1854,8 +1863,11 @@ msgstr "Niets genegeerd."
 msgid "Nothing posted or projected yet."
 msgstr "Nog niets geboekt of geprognosticeerd."
 
-msgid "Nothing to project yet"
-msgstr "Nog niets te prognosticeren"
+#~ msgid "Nothing to project yet"
+#~ msgstr "Nog niets te prognosticeren"
+
+msgid "Nothing to project yet."
+msgstr "Nog niets te prognosticeren."
 
 msgid "Number format"
 msgstr "Getalnotatie"

@@ -52,6 +52,7 @@ import { EntityActions } from '../components/EntityActions';
 import { ButtonLink } from '../components/ui/Button';
 import { Button } from '../components/ui/Button';
 import { ToggleButton, ToggleButtonGroup } from '../components/ui/ToggleButtonGroup';
+import { EmptyState } from '../components/EmptyState';
 
 const REGISTER_PAGE_SIZE = 50;
 
@@ -389,13 +390,15 @@ function RegisterTable({
             filters.to !== '' ||
             filters.status !== '';
         return (
-            <div className="py-6 text-center text-sm text-fg-3">
-                {debouncedQ !== ''
-                    ? t`No matches for “${debouncedQ}”.`
-                    : hasFilters
-                      ? t`No rows match the current filters.`
-                      : t`No journal entries yet.`}
-            </div>
+            <EmptyState
+                title={
+                    debouncedQ !== ''
+                        ? t`No matches for “${debouncedQ}”.`
+                        : hasFilters
+                          ? t`No rows match the current filters.`
+                          : t`No journal entries yet.`
+                }
+            />
         );
     }
 

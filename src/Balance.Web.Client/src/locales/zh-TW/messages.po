@@ -1788,8 +1788,11 @@ msgstr "此交易對方尚無日記帳分錄。"
 msgid "No journal entries yet."
 msgstr "尚無日記帳分錄。"
 
-msgid "No loans yet"
-msgstr "尚無貸款"
+#~ msgid "No loans yet"
+#~ msgstr "尚無貸款"
+
+msgid "No loans yet."
+msgstr "尚無貸款。"
 
 msgid "No matches for “{debounced}”."
 msgstr "找不到「{debounced}」的相符項目。"
@@ -1815,8 +1818,11 @@ msgstr "本期沒有現金移動。"
 msgid "No net worth history yet."
 msgstr "尚無淨值歷史。"
 
-msgid "No recurring items yet"
-msgstr "尚無經常性支出項目"
+#~ msgid "No recurring items yet"
+#~ msgstr "尚無經常性支出項目"
+
+msgid "No recurring items yet."
+msgstr "尚無經常性支出項目。"
 
 msgid "No rows match the current filters."
 msgstr "沒有列符合目前的篩選條件。"
@@ -1845,8 +1851,11 @@ msgstr "無（最上層）"
 msgid "Nothing categorized yet."
 msgstr "尚未分類任何項目。"
 
-msgid "Nothing detected"
-msgstr "未偵測到任何項目"
+#~ msgid "Nothing detected"
+#~ msgstr "未偵測到任何項目"
+
+msgid "Nothing detected."
+msgstr "未偵測到任何項目。"
 
 msgid "Nothing dismissed."
 msgstr "沒有忽略任何項目。"
@@ -1854,8 +1863,11 @@ msgstr "沒有忽略任何項目。"
 msgid "Nothing posted or projected yet."
 msgstr "尚無已過帳或預估的項目。"
 
-msgid "Nothing to project yet"
-msgstr "尚無可預測的內容"
+#~ msgid "Nothing to project yet"
+#~ msgstr "尚無可預測的內容"
+
+msgid "Nothing to project yet."
+msgstr "尚無可預測的內容。"
 
 msgid "Number format"
 msgstr "數字格式"

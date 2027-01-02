@@ -20,6 +20,7 @@ import { type AccountId } from '../lib/domain';
 import { projectEntry } from '../lib/journalProjection';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { ButtonLink } from '../components/ui/Button';
+import { EmptyState } from '../components/EmptyState';
 
 const PAGE_SIZE = 50;
 
@@ -185,14 +186,10 @@ function JournalBody({
 
     if (entries.data.items.length === 0 && page === 1) {
         return (
-            <div className="py-8 flex flex-col items-center gap-2 text-center">
-                <span className="text-sm text-fg-2">
-                    <Trans>No journal entries yet.</Trans>
-                </span>
-                <span className="text-xs text-fg-3">
-                    <Trans>Create one manually or import a bank statement.</Trans>
-                </span>
-            </div>
+            <EmptyState
+                title={<Trans>No journal entries yet.</Trans>}
+                hint={<Trans>Create one manually or import a bank statement.</Trans>}
+            />
         );
     }
 

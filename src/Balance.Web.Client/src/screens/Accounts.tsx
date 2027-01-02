@@ -25,6 +25,7 @@ import type { AccountType } from '../lib/domain';
 import { handleActionError } from '../lib/formErrors';
 import { AccountFormModal } from './AccountForm';
 import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/EmptyState';
 
 const TYPE_ORDER: AccountType[] = ['Asset', 'Liability', 'Equity', 'Income', 'Expense'];
 
@@ -119,14 +120,10 @@ function AccountList({
 
     if (query.data.length === 0) {
         return (
-            <div className="py-8 flex flex-col items-center gap-2 text-center">
-                <span className="text-sm text-fg-2">
-                    <Trans>No accounts yet.</Trans>
-                </span>
-                <span className="text-xs text-fg-3">
-                    <Trans>Add your first ledger account to get started.</Trans>
-                </span>
-            </div>
+            <EmptyState
+                title={<Trans>No accounts yet.</Trans>}
+                hint={<Trans>Add your first ledger account to get started.</Trans>}
+            />
         );
     }
 

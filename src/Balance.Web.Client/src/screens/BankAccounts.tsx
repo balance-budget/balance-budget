@@ -35,6 +35,7 @@ import { BankAccountFormModal } from './BankAccountForm';
 import { bankAccountTypeIcon } from '../lib/visualHints';
 import { EntityActions } from '../components/EntityActions';
 import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/EmptyState';
 
 const PAGE_SIZE = 50;
 
@@ -188,12 +189,7 @@ function BankAccountList({
             owner === 'Mine'
                 ? t`Add one to attach to a ledger account.`
                 : t`Counterparty bank accounts appear as you categorize imported transactions.`;
-        return (
-            <div className="py-8 flex flex-col items-center gap-2 text-center">
-                <span className="text-sm text-fg-2">{title}</span>
-                <span className="text-xs text-fg-3">{hint}</span>
-            </div>
-        );
+        return <EmptyState title={title} hint={hint} />;
     }
 
     const accountsById = new Map((accounts.data ?? []).map(a => [a.id, a]));

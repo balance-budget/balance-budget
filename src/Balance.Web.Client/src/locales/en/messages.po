@@ -1788,8 +1788,11 @@ msgstr "No journal entries yet for this counterparty."
 msgid "No journal entries yet."
 msgstr "No journal entries yet."
 
-msgid "No loans yet"
-msgstr "No loans yet"
+#~ msgid "No loans yet"
+#~ msgstr "No loans yet"
+
+msgid "No loans yet."
+msgstr "No loans yet."
 
 msgid "No matches for “{debounced}”."
 msgstr "No matches for “{debounced}”."
@@ -1815,8 +1818,11 @@ msgstr "No money moved in this period."
 msgid "No net worth history yet."
 msgstr "No net worth history yet."
 
-msgid "No recurring items yet"
-msgstr "No recurring items yet"
+#~ msgid "No recurring items yet"
+#~ msgstr "No recurring items yet"
+
+msgid "No recurring items yet."
+msgstr "No recurring items yet."
 
 msgid "No rows match the current filters."
 msgstr "No rows match the current filters."
@@ -1845,8 +1851,11 @@ msgstr "None (top level)"
 msgid "Nothing categorized yet."
 msgstr "Nothing categorized yet."
 
-msgid "Nothing detected"
-msgstr "Nothing detected"
+#~ msgid "Nothing detected"
+#~ msgstr "Nothing detected"
+
+msgid "Nothing detected."
+msgstr "Nothing detected."
 
 msgid "Nothing dismissed."
 msgstr "Nothing dismissed."
@@ -1854,8 +1863,11 @@ msgstr "Nothing dismissed."
 msgid "Nothing posted or projected yet."
 msgstr "Nothing posted or projected yet."
 
-msgid "Nothing to project yet"
-msgstr "Nothing to project yet"
+#~ msgid "Nothing to project yet"
+#~ msgstr "Nothing to project yet"
+
+msgid "Nothing to project yet."
+msgstr "Nothing to project yet."
 
 msgid "Number format"
 msgstr "Number format"

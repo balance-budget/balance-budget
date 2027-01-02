@@ -23,6 +23,7 @@ import { projectEntry } from '../lib/journalProjection';
 import { LinkedBankAccountsSection } from './LinkedBankAccounts';
 import { CounterpartyFormModal } from './CounterpartyForm';
 import { EntityActions } from '../components/EntityActions';
+import { EmptyState } from '../components/EmptyState';
 
 const PAGE_SIZE = 50;
 
@@ -159,11 +160,7 @@ function JournalEntriesSection({
     }
 
     if (entries.data.items.length === 0 && page === 1) {
-        return (
-            <div className="py-6 text-center text-sm text-fg-3">
-                <Trans>No journal entries yet for this counterparty.</Trans>
-            </div>
-        );
+        return <EmptyState title={<Trans>No journal entries yet for this counterparty.</Trans>} />;
     }
 
     return (
