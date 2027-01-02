@@ -1,6 +1,5 @@
 using Balance.Data.Entities;
 using Balance.Data.Entities.Ids;
-using Balance.Data.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -19,17 +18,9 @@ internal sealed class JournalLineConfiguration : IEntityTypeConfiguration<Journa
 
         builder.HasKey(l => l.Id);
 
-        builder.Property(l => l.Id).HasConversion<JournalLineId.EfCoreValueConverter>();
+        builder.Property(l => l.JournalEntryId).IsRequired();
 
-        builder
-            .Property(l => l.JournalEntryId)
-            .HasConversion<JournalEntryId.EfCoreValueConverter>()
-            .IsRequired();
-
-        builder
-            .Property(l => l.AccountId)
-            .HasConversion<AccountId.EfCoreValueConverter>()
-            .IsRequired();
+        builder.Property(l => l.AccountId).IsRequired();
 
         builder.Property(l => l.Amount).IsRequired();
 
@@ -40,11 +31,6 @@ internal sealed class JournalLineConfiguration : IEntityTypeConfiguration<Journa
             .IsRequired();
 
         builder.Property(l => l.Description).HasMaxLength(512);
-
-        builder.Property(l => l.LoanPartId).HasConversion<LoanPartId.EfCoreValueConverter>();
-
-        builder.Property(l => l.CreatedAt).HasConversion(DateConverters.UtcConverter);
-        builder.Property(l => l.UpdatedAt).HasConversion(DateConverters.UtcConverter);
 
         builder
             .HasOne<Account>()

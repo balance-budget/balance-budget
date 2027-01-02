@@ -1,5 +1,4 @@
 using Balance.Data.Entities;
-using Balance.Data.Entities.Ids;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -11,7 +10,6 @@ internal sealed class BalanceUserConfiguration : IEntityTypeConfiguration<Balanc
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        builder.Property(u => u.Id).HasConversion<UserId.EfCoreValueConverter>();
         builder.Property(u => u.DisplayName).IsRequired().HasMaxLength(128);
         builder.Property(u => u.Language).HasMaxLength(16);
         builder.Property(u => u.DateFormat).HasMaxLength(16);

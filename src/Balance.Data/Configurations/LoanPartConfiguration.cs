@@ -1,6 +1,5 @@
 using Balance.Data.Entities;
 using Balance.Data.Entities.Ids;
-using Balance.Data.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -16,9 +15,7 @@ internal sealed class LoanPartConfiguration : IEntityTypeConfiguration<LoanPart>
 
         builder.HasKey(p => p.Id);
 
-        builder.Property(p => p.Id).HasConversion<LoanPartId.EfCoreValueConverter>();
-
-        builder.Property(p => p.LoanId).HasConversion<LoanId.EfCoreValueConverter>().IsRequired();
+        builder.Property(p => p.LoanId).IsRequired();
 
         builder.Property(p => p.Label).IsRequired().HasMaxLength(64);
 
@@ -31,13 +28,7 @@ internal sealed class LoanPartConfiguration : IEntityTypeConfiguration<LoanPart>
         builder.Property(p => p.StartDate).IsRequired();
         builder.Property(p => p.EndDate).IsRequired();
 
-        builder
-            .Property(p => p.AccountId)
-            .HasConversion<AccountId.EfCoreValueConverter>()
-            .IsRequired();
-
-        builder.Property(p => p.CreatedAt).HasConversion(DateConverters.UtcConverter);
-        builder.Property(p => p.UpdatedAt).HasConversion(DateConverters.UtcConverter);
+        builder.Property(p => p.AccountId).IsRequired();
 
         builder
             .HasOne<Account>()

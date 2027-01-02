@@ -22,18 +22,9 @@ internal sealed class BankTransactionMetadataValueConfiguration
 
         builder.HasKey(v => new { v.BankTransactionId, v.KeyId });
 
-        builder
-            .Property(v => v.BankTransactionId)
-            .HasConversion<BankTransactionId.EfCoreValueConverter>()
-            .IsRequired();
+        builder.Property(v => v.BankTransactionId).IsRequired();
 
-        builder
-            .Property(v => v.KeyId)
-            .HasConversion<BankTransactionMetadataKeyId.EfCoreValueConverter>()
-            .IsRequired();
-
-        builder.Property(v => v.StringValue);
-        builder.Property(v => v.IntegerValue);
+        builder.Property(v => v.KeyId).IsRequired();
 
         builder
             .HasOne(v => v.Key)

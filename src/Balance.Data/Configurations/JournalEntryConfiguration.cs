@@ -1,6 +1,5 @@
 using Balance.Data.Entities;
 using Balance.Data.Entities.Ids;
-using Balance.Data.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -16,18 +15,9 @@ internal sealed class JournalEntryConfiguration : IEntityTypeConfiguration<Journ
 
         builder.HasKey(e => e.Id);
 
-        builder.Property(e => e.Id).HasConversion<JournalEntryId.EfCoreValueConverter>();
-
         builder.Property(e => e.Date).IsRequired();
 
         builder.Property(e => e.Description).HasMaxLength(512);
-
-        builder
-            .Property(e => e.CounterpartyId)
-            .HasConversion<CounterpartyId.EfCoreValueConverter>();
-
-        builder.Property(e => e.CreatedAt).HasConversion(DateConverters.UtcConverter);
-        builder.Property(e => e.UpdatedAt).HasConversion(DateConverters.UtcConverter);
 
         builder
             .HasMany(e => e.Lines)
