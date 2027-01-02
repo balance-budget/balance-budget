@@ -9,7 +9,7 @@ import { composeTailwindRenderProps } from './compose';
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const BASE =
-    'inline-flex h-9 items-center justify-center gap-1.5 px-3 rounded-lg text-sm font-medium cursor-pointer ' +
+    'inline-flex h-9 items-center justify-center gap-1.5 px-3 rounded-lg text-sm font-medium whitespace-nowrap cursor-pointer ' +
     'outline-none focus-visible:ring-1 focus-visible:ring-brand-primary ' +
     'disabled:opacity-60 disabled:cursor-default';
 
