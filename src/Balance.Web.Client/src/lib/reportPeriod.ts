@@ -83,10 +83,3 @@ export function detectPreset(
     }
     return 'custom';
 }
-
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-/** Coerce a raw search value into an ISO date, or null when it isn't one. */
-export function parseIsoDate(raw: unknown): string | null {
-    return typeof raw === 'string' && ISO_DATE.test(raw) ? raw : null;
-}

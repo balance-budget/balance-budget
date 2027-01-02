@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Trans, useLingui } from '@lingui/react/macro';
-import type { ToOptions } from '@tanstack/react-router';
 import { useNavigate } from '@tanstack/react-router';
 import { useAccountIndex, type Account } from '../api/accounts';
 import { useCounterparty, useDeleteCounterparty } from '../api/counterparties';
@@ -30,10 +29,9 @@ const PAGE_SIZE = 50;
 type Props = {
     id: CounterpartyId;
     page: number;
-    hrefForPage: (page: number) => ToOptions;
 };
 
-export function CounterpartyDetail({ id, page, hrefForPage }: Props) {
+export function CounterpartyDetail({ id, page }: Props) {
     const { t } = useLingui();
     const query = useCounterparty(id);
     const [editing, setEditing] = useState(false);
@@ -92,11 +90,7 @@ export function CounterpartyDetail({ id, page, hrefForPage }: Props) {
                     title={<Trans>Journal entries</Trans>}
                     subtitle={<Trans>Every journal entry referencing {cp.name}.</Trans>}
                 />
-                <JournalEntriesSection
-                    counterpartyId={cp.id}
-                    page={page}
-                    hrefForPage={hrefForPage}
-                />
+                <JournalEntriesSection counterpartyId={cp.id} page={page} />
             </Panel>
 
             {editing && (
@@ -124,11 +118,9 @@ export function CounterpartyDetail({ id, page, hrefForPage }: Props) {
 function JournalEntriesSection({
     counterpartyId,
     page,
-    hrefForPage,
 }: {
     counterpartyId: CounterpartyId;
     page: number;
-    hrefForPage: (page: number) => ToOptions;
 }) {
     const { t } = useLingui();
     const skip = (page - 1) * PAGE_SIZE;
@@ -184,12 +176,7 @@ function JournalEntriesSection({
                     </TableBody>
                 </Table>
             </div>
-            <Pagination
-                page={page}
-                pageSize={PAGE_SIZE}
-                totalCount={entries.data.totalCount}
-                hrefForPage={hrefForPage}
-            />
+            <Pagination page={page} pageSize={PAGE_SIZE} totalCount={entries.data.totalCount} />
         </div>
     );
 }

@@ -2,7 +2,7 @@ import { msg } from '@lingui/core/macro';
 import { createFileRoute, stripSearchParams, useNavigate } from '@tanstack/react-router';
 import { BANK_TRANSACTION_FILTERS, type BankTransactionFilter } from '../api/bankTransactions';
 import { BankTransactionsInbox } from '../screens/BankTransactionsInbox';
-import { PAGE_Q_DEFAULTS, parsePage, parseQ, type SearchInput } from '../lib/routeSearch';
+import { PAGE_Q_DEFAULTS, parsePage, parseString, type SearchInput } from '../lib/routeSearch';
 
 type Search = { page: number; filter: BankTransactionFilter; q: string };
 
@@ -23,11 +23,6 @@ export const Route = createFileRoute('/_app/bank-transactions/')({
                 page={page}
                 filter={filter}
                 q={q}
-                hrefForPage={p => ({
-                    from: Route.fullPath,
-                    to: '.',
-                    search: (prev: Record<string, unknown>) => ({ ...prev, page: p }),
-                })}
                 // Filter changes always reset to page 1 — pagination is per-filter.
                 onFilterChange={f => {
                     void navigate({ search: prev => ({ ...prev, page: 1, filter: f }) });
@@ -47,7 +42,7 @@ export const Route = createFileRoute('/_app/bank-transactions/')({
     validateSearch: (raw: SearchInput<Search>): Search => ({
         page: parsePage(raw.page),
         filter: isFilter(raw.filter) ? raw.filter : DEFAULTS.filter,
-        q: parseQ(raw.q),
+        q: parseString(raw.q),
     }),
     search: { middlewares: [stripSearchParams(DEFAULTS)] },
 });

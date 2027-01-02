@@ -24,8 +24,8 @@ export function parsePage(raw: unknown): number {
     return Number.isInteger(candidate) && candidate >= 1 ? candidate : 1;
 }
 
-/** Coerce a raw URL search value into a query string (defaults to ''). */
-export function parseQ(raw: unknown): string {
+/** Coerce a raw URL search value into a string, such as a query or an id (defaults to ''). */
+export function parseString(raw: unknown): string {
     return typeof raw === 'string' ? raw : '';
 }
 

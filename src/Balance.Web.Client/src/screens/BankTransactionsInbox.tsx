@@ -1,5 +1,4 @@
 import { memo, useMemo, useState } from 'react';
-import type { ToOptions } from '@tanstack/react-router';
 import type { MessageDescriptor } from '@lingui/core';
 import { msg, plural } from '@lingui/core/macro';
 import { Plural, Trans, useLingui } from '@lingui/react/macro';
@@ -94,19 +93,11 @@ type Props = {
     page: number;
     filter: BankTransactionFilter;
     q: string;
-    hrefForPage: (page: number) => ToOptions;
     onFilterChange: (filter: BankTransactionFilter) => void;
     onSearchChange: (q: string) => void;
 };
 
-export function BankTransactionsInbox({
-    page,
-    filter,
-    q,
-    hrefForPage,
-    onFilterChange,
-    onSearchChange,
-}: Props) {
+export function BankTransactionsInbox({ page, filter, q, onFilterChange, onSearchChange }: Props) {
     const { t, i18n } = useLingui();
     const skip = (page - 1) * PAGE_SIZE;
     const debouncedQ = useDebouncedValue(q, 200);
@@ -133,7 +124,6 @@ export function BankTransactionsInbox({
                     filter={filter}
                     page={page}
                     search={debouncedQ}
-                    hrefForPage={hrefForPage}
                     onDismiss={setDismissing}
                 />
             </Panel>
@@ -183,7 +173,6 @@ function Body({
     filter,
     page,
     search,
-    hrefForPage,
     onDismiss,
 }: {
     query: ReturnType<typeof useBankTransactionsPage>;
@@ -191,7 +180,6 @@ function Body({
     filter: BankTransactionFilter;
     page: number;
     search: string;
-    hrefForPage: (page: number) => ToOptions;
     onDismiss: (bt: BankTransaction) => void;
 }) {
     const { t, i18n } = useLingui();
@@ -237,7 +225,6 @@ function Body({
                 totalCount={query.data.totalCount}
                 catalog={catalog}
                 page={page}
-                hrefForPage={hrefForPage}
                 onDismiss={onDismiss}
             />
         );
@@ -249,7 +236,6 @@ function Body({
             totalCount={query.data.totalCount}
             catalog={catalog}
             page={page}
-            hrefForPage={hrefForPage}
             onDismiss={onDismiss}
         />
     );
@@ -260,14 +246,12 @@ function ReadOnlyList({
     totalCount,
     catalog,
     page,
-    hrefForPage,
     onDismiss,
 }: {
     bankTransactions: BankTransaction[];
     totalCount: number;
     catalog: CurrencyCatalog;
     page: number;
-    hrefForPage: (page: number) => ToOptions;
     onDismiss: (bt: BankTransaction) => void;
 }) {
     const bankAccountsById = useBankAccountsById();
@@ -299,12 +283,7 @@ function ReadOnlyList({
                     onDismiss={onDismiss}
                 />
             ))}
-            <Pagination
-                page={page}
-                pageSize={PAGE_SIZE}
-                totalCount={totalCount}
-                hrefForPage={hrefForPage}
-            />
+            <Pagination page={page} pageSize={PAGE_SIZE} totalCount={totalCount} />
         </div>
     );
 }
@@ -514,14 +493,12 @@ function InboxEditor({
     totalCount,
     catalog,
     page,
-    hrefForPage,
     onDismiss,
 }: {
     bankTransactions: BankTransaction[];
     totalCount: number;
     catalog: CurrencyCatalog;
     page: number;
-    hrefForPage: (page: number) => ToOptions;
     onDismiss: (bt: BankTransaction) => void;
 }) {
     const { t } = useLingui();
@@ -570,7 +547,6 @@ function InboxEditor({
             bankAccounts={bankAccounts.data}
             catalog={catalog}
             page={page}
-            hrefForPage={hrefForPage}
             onDismiss={onDismiss}
         />
     );
@@ -582,7 +558,6 @@ function InboxEditorReady({
     bankAccounts,
     catalog,
     page,
-    hrefForPage,
     onDismiss,
 }: {
     bankTransactions: BankTransaction[];
@@ -590,7 +565,6 @@ function InboxEditorReady({
     bankAccounts: BankAccount[];
     catalog: CurrencyCatalog;
     page: number;
-    hrefForPage: (page: number) => ToOptions;
     onDismiss: (bt: BankTransaction) => void;
 }) {
     const { t } = useLingui();
@@ -715,12 +689,7 @@ function InboxEditorReady({
                     />
                 ))}
             </div>
-            <Pagination
-                page={page}
-                pageSize={PAGE_SIZE}
-                totalCount={totalCount}
-                hrefForPage={hrefForPage}
-            />
+            <Pagination page={page} pageSize={PAGE_SIZE} totalCount={totalCount} />
 
             {bulkDismissOpen && (
                 <BulkDismissDialog

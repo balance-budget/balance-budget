@@ -7,7 +7,7 @@ import {
     PAGE_Q_DEFAULTS,
     parseDate,
     parsePage,
-    parseQ,
+    parseString,
     type PageQSearch,
     type SearchInput,
 } from '../lib/routeSearch';
@@ -31,10 +31,6 @@ const DEFAULTS: RegisterSearch = {
     status: '',
 };
 
-function parseAccountParam(raw: unknown): string {
-    return typeof raw === 'string' ? raw : '';
-}
-
 function parseStatus(raw: unknown): RegisterStatusFilter {
     return STATUS_VALUES.find(s => s === raw) ?? '';
 }
@@ -57,11 +53,6 @@ export const Route = createFileRoute('/_app/accounts/$id')({
                 page={page}
                 q={q}
                 filters={filters}
-                hrefForPage={p => ({
-                    from: Route.fullPath,
-                    to: '.',
-                    search: (prev: Record<string, unknown>) => ({ ...prev, page: p }),
-                })}
                 onSearchChange={value => {
                     void navigate({
                         search: prev => ({ ...prev, page: 1, q: value }),
@@ -87,9 +78,9 @@ export const Route = createFileRoute('/_app/accounts/$id')({
     staticData: { title: msg`Account` },
     validateSearch: (raw: SearchInput<RegisterSearch>): RegisterSearch => ({
         page: parsePage(raw.page),
-        q: parseQ(raw.q),
-        posted: parseAccountParam(raw.posted),
-        counter: parseAccountParam(raw.counter),
+        q: parseString(raw.q),
+        posted: parseString(raw.posted),
+        counter: parseString(raw.counter),
         from: parseDate(raw.from),
         to: parseDate(raw.to),
         status: parseStatus(raw.status),

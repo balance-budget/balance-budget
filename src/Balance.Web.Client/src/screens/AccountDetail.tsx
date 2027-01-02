@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { plural } from '@lingui/core/macro';
 import { Plural, Trans, useLingui } from '@lingui/react/macro';
-import type { ToOptions } from '@tanstack/react-router';
 import { useNavigate } from '@tanstack/react-router';
 import { type Selection } from 'react-aria-components';
 import { useAccount, useAccountIndex, useDeleteAccount, type Account } from '../api/accounts';
@@ -65,7 +64,6 @@ export function AccountDetail({
     page,
     q,
     filters,
-    hrefForPage,
     onSearchChange,
     onFiltersChange,
 }: {
@@ -73,7 +71,6 @@ export function AccountDetail({
     page: number;
     q: string;
     filters: RegisterFilterState;
-    hrefForPage: (page: number) => ToOptions;
     onSearchChange: (q: string) => void;
     onFiltersChange: (patch: Partial<RegisterFilterState>) => void;
 }) {
@@ -211,13 +208,7 @@ export function AccountDetail({
                         onFiltersChange={onFiltersChange}
                     />
                 </div>
-                <RegisterTable
-                    account={account}
-                    page={page}
-                    q={q}
-                    filters={filters}
-                    hrefForPage={hrefForPage}
-                />
+                <RegisterTable account={account} page={page} q={q} filters={filters} />
             </Panel>
 
             {editing && (
@@ -326,13 +317,11 @@ function RegisterTable({
     page,
     q,
     filters,
-    hrefForPage,
 }: {
     account: Account;
     page: number;
     q: string;
     filters: RegisterFilterState;
-    hrefForPage: (page: number) => ToOptions;
 }) {
     const { t } = useLingui();
     const skip = (page - 1) * REGISTER_PAGE_SIZE;
@@ -450,7 +439,6 @@ function RegisterTable({
                 page={page}
                 pageSize={REGISTER_PAGE_SIZE}
                 totalCount={register.data.totalCount}
-                hrefForPage={hrefForPage}
             />
         </div>
     );

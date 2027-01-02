@@ -2,7 +2,7 @@ import { msg } from '@lingui/core/macro';
 import { createFileRoute, stripSearchParams, useNavigate } from '@tanstack/react-router';
 import { BANK_ACCOUNT_OWNER_FILTERS, type BankAccountOwnerFilter } from '../api/bankAccounts';
 import { BankAccounts } from '../screens/BankAccounts';
-import { PAGE_Q_DEFAULTS, parsePage, parseQ, type SearchInput } from '../lib/routeSearch';
+import { PAGE_Q_DEFAULTS, parsePage, parseString, type SearchInput } from '../lib/routeSearch';
 
 type Search = { owner: BankAccountOwnerFilter; page: number; q: string };
 
@@ -27,11 +27,6 @@ export const Route = createFileRoute('/_app/settings/bank-accounts/')({
                 onOwnerChange={o => {
                     void navigate({ search: prev => ({ ...prev, owner: o, page: 1 }) });
                 }}
-                hrefForPage={p => ({
-                    from: Route.fullPath,
-                    to: '.',
-                    search: (prev: Record<string, unknown>) => ({ ...prev, page: p }),
-                })}
                 onSearchChange={value => {
                     void navigate({
                         search: prev => ({ ...prev, page: 1, q: value }),
@@ -45,7 +40,7 @@ export const Route = createFileRoute('/_app/settings/bank-accounts/')({
     validateSearch: (raw: SearchInput<Search>): Search => ({
         owner: isOwner(raw.owner) ? raw.owner : DEFAULTS.owner,
         page: parsePage(raw.page),
-        q: parseQ(raw.q),
+        q: parseString(raw.q),
     }),
     search: { middlewares: [stripSearchParams(DEFAULTS)] },
 });

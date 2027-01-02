@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { ToOptions } from '@tanstack/react-router';
 import { Trans, useLingui } from '@lingui/react/macro';
 import {
     BANK_ACCOUNT_OWNER_FILTERS,
@@ -42,18 +41,10 @@ type Props = {
     page: number;
     q: string;
     onOwnerChange: (owner: BankAccountOwnerFilter) => void;
-    hrefForPage: (page: number) => ToOptions;
     onSearchChange: (q: string) => void;
 };
 
-export function BankAccounts({
-    owner,
-    page,
-    q,
-    onOwnerChange,
-    hrefForPage,
-    onSearchChange,
-}: Props) {
+export function BankAccounts({ owner, page, q, onOwnerChange, onSearchChange }: Props) {
     const { t } = useLingui();
     const [creating, setCreating] = useState(false);
 
@@ -83,7 +74,7 @@ export function BankAccounts({
                         placeholder={t`Search bank accounts…`}
                     />
                 </div>
-                <BankAccountList owner={owner} page={page} q={q} hrefForPage={hrefForPage} />
+                <BankAccountList owner={owner} page={page} q={q} />
             </Panel>
 
             {creating && (
@@ -130,12 +121,10 @@ function BankAccountList({
     owner,
     page,
     q,
-    hrefForPage,
 }: {
     owner: BankAccountOwnerFilter;
     page: number;
     q: string;
-    hrefForPage: (page: number) => ToOptions;
 }) {
     const { t } = useLingui();
     const skip = (page - 1) * PAGE_SIZE;
@@ -208,12 +197,7 @@ function BankAccountList({
                     </TableBody>
                 </Table>
             </div>
-            <Pagination
-                page={page}
-                pageSize={PAGE_SIZE}
-                totalCount={query.data.totalCount}
-                hrefForPage={hrefForPage}
-            />
+            <Pagination page={page} pageSize={PAGE_SIZE} totalCount={query.data.totalCount} />
         </div>
     );
 }

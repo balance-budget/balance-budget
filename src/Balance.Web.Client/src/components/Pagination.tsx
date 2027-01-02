@@ -8,12 +8,16 @@ type PaginationProps = {
     page: number;
     pageSize: number;
     totalCount: number;
-    /** Where a page number points. Pages are links so they can be opened in a new
-     *  tab and previewed like any other URL (ADR-0040). */
-    hrefForPage: (page: number) => ToOptions;
 };
 
-export function Pagination({ page, pageSize, totalCount, hrefForPage }: PaginationProps) {
+/** Another page of the list on screen: the current route, params and search with
+ *  only `page` changed. Pages are links so they can be opened in a new tab and
+ *  previewed like any other URL (ADR-0040). */
+function hrefForPage(page: number): ToOptions {
+    return { to: '.', search: (prev: Record<string, unknown>) => ({ ...prev, page }) };
+}
+
+export function Pagination({ page, pageSize, totalCount }: PaginationProps) {
     const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
     const current = Math.min(page, totalPages);
     const hasPrev = current > 1;

@@ -6,7 +6,7 @@ import {
     PAGE_Q_DEFAULTS,
     parseDate,
     parsePage,
-    parseQ,
+    parseString,
     type PageQSearch,
     type SearchInput,
 } from '../lib/routeSearch';
@@ -18,10 +18,6 @@ type ActivitySearch = PageQSearch & {
 };
 
 const DEFAULTS: ActivitySearch = { ...PAGE_Q_DEFAULTS, account: '', from: '', to: '' };
-
-function parseAccountParam(raw: unknown): string {
-    return typeof raw === 'string' ? raw : '';
-}
 
 export const Route = createFileRoute('/_app/activity')({
     component: function ActivityRoute() {
@@ -37,11 +33,6 @@ export const Route = createFileRoute('/_app/activity')({
                 page={page}
                 q={q}
                 filters={filters}
-                hrefForPage={p => ({
-                    from: Route.fullPath,
-                    to: '.',
-                    search: (prev: Record<string, unknown>) => ({ ...prev, page: p }),
-                })}
                 onSearchChange={value => {
                     void navigate({
                         search: prev => ({ ...prev, page: 1, q: value }),
@@ -65,8 +56,8 @@ export const Route = createFileRoute('/_app/activity')({
     staticData: { title: msg`Activity` },
     validateSearch: (raw: SearchInput<ActivitySearch>): ActivitySearch => ({
         page: parsePage(raw.page),
-        q: parseQ(raw.q),
-        account: parseAccountParam(raw.account),
+        q: parseString(raw.q),
+        account: parseString(raw.account),
         from: parseDate(raw.from),
         to: parseDate(raw.to),
     }),
