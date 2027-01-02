@@ -555,8 +555,8 @@ msgstr "Kruimelpad"
 msgid "Browse files"
 msgstr "Bestanden bladeren"
 
-msgid "Budgets"
-msgstr "Budgetten"
+#~ msgid "Budgets"
+#~ msgstr "Budgetten"
 
 msgid "Bulk account"
 msgstr "Bulkrekening"
@@ -2009,8 +2009,8 @@ msgstr "Kies de kredietverstrekker…"
 msgid "Pick the liability account to adopt."
 msgstr "Kies de over te nemen passivarekening."
 
-msgid "Piggy banks"
-msgstr "Spaarpotten"
+#~ msgid "Piggy banks"
+#~ msgstr "Spaarpotten"
 
 msgid "Posted actuals to the left of today, the engine's projection to the right."
 msgstr "Geboekte werkelijke cijfers links van vandaag, de prognose van de engine rechts."
@@ -2356,8 +2356,8 @@ msgstr "Structurele overeenkomsten met een niet-verwerkte plek aan de bankzijde.
 msgid "Sub-account…"
 msgstr "Subrekening…"
 
-msgid "Subscriptions"
-msgstr "Abonnementen"
+#~ msgid "Subscriptions"
+#~ msgstr "Abonnementen"
 
 msgid "suggested"
 msgstr "voorgesteld"
@@ -2456,8 +2456,8 @@ msgstr "Deze rij heeft al een journaalpost."
 msgid "This row is dismissed. Undismiss it first to categorize."
 msgstr "Deze rij is genegeerd. Maak het negeren eerst ongedaan om te categoriseren."
 
-msgid "This screen is not built yet."
-msgstr "Dit scherm is nog niet gebouwd."
+#~ msgid "This screen is not built yet."
+#~ msgstr "Dit scherm is nog niet gebouwd."
 
 msgid "This year"
 msgstr "Dit jaar"

@@ -555,8 +555,8 @@ msgstr "Breadcrumb"
 msgid "Browse files"
 msgstr "Browse files"
 
-msgid "Budgets"
-msgstr "Budgets"
+#~ msgid "Budgets"
+#~ msgstr "Budgets"
 
 msgid "Bulk account"
 msgstr "Bulk account"
@@ -2009,8 +2009,8 @@ msgstr "Pick the lender…"
 msgid "Pick the liability account to adopt."
 msgstr "Pick the liability account to adopt."
 
-msgid "Piggy banks"
-msgstr "Piggy banks"
+#~ msgid "Piggy banks"
+#~ msgstr "Piggy banks"
 
 msgid "Posted actuals to the left of today, the engine's projection to the right."
 msgstr "Posted actuals to the left of today, the engine's projection to the right."
@@ -2356,8 +2356,8 @@ msgstr "Structural matches with an Uncleared bank-side slot. Widen the date wind
 msgid "Sub-account…"
 msgstr "Sub-account…"
 
-msgid "Subscriptions"
-msgstr "Subscriptions"
+#~ msgid "Subscriptions"
+#~ msgstr "Subscriptions"
 
 msgid "suggested"
 msgstr "suggested"
@@ -2456,8 +2456,8 @@ msgstr "This row already has a journal entry."
 msgid "This row is dismissed. Undismiss it first to categorize."
 msgstr "This row is dismissed. Undismiss it first to categorize."
 
-msgid "This screen is not built yet."
-msgstr "This screen is not built yet."
+#~ msgid "This screen is not built yet."
+#~ msgstr "This screen is not built yet."
 
 msgid "This year"
 msgstr "This year"

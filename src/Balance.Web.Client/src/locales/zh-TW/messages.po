@@ -555,8 +555,8 @@ msgstr "導覽路徑"
 msgid "Browse files"
 msgstr "瀏覽檔案"
 
-msgid "Budgets"
-msgstr "預算"
+#~ msgid "Budgets"
+#~ msgstr "預算"
 
 msgid "Bulk account"
 msgstr "批次帳戶"
@@ -2009,8 +2009,8 @@ msgstr "挑選貸方…"
 msgid "Pick the liability account to adopt."
 msgstr "挑選要採用的負債帳戶。"
 
-msgid "Piggy banks"
-msgstr "存錢筒"
+#~ msgid "Piggy banks"
+#~ msgstr "存錢筒"
 
 msgid "Posted actuals to the left of today, the engine's projection to the right."
 msgstr "左側為今日已過帳的實際值，右側為引擎的預估值。"
@@ -2356,8 +2356,8 @@ msgstr "與未結清的銀行端項目的結構性相符。放寬日期區間以
 msgid "Sub-account…"
 msgstr "子帳戶…"
 
-msgid "Subscriptions"
-msgstr "訂閱"
+#~ msgid "Subscriptions"
+#~ msgstr "訂閱"
 
 msgid "suggested"
 msgstr "建議"
@@ -2456,8 +2456,8 @@ msgstr "此列已有日記帳分錄。"
 msgid "This row is dismissed. Undismiss it first to categorize."
 msgstr "此列已被忽略。請先取消忽略再分類。"
 
-msgid "This screen is not built yet."
-msgstr "此畫面尚未建置。"
+#~ msgid "This screen is not built yet."
+#~ msgstr "此畫面尚未建置。"
 
 msgid "This year"
 msgstr "今年"
