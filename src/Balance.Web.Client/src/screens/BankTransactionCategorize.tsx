@@ -12,15 +12,13 @@ import {
     type BankTransaction,
     type BankTransactionDetail,
 } from '../api/bankTransactions';
-import { useCounterparties, type Counterparty } from '../api/counterparties';
+import { useCounterparties } from '../api/counterparties';
 import { useCurrencyCatalog, type CurrencyCatalog } from '../api/currencies';
 import { useLoanPaymentProposal, type LoanProposal } from '../api/loans';
 import { AccountLabel } from '../components/AccountLabel';
 import { AccountSelect } from '../components/AccountSelect';
 import { BankTransactionDetails } from '../components/BankTransactionDetails';
 import { Checkbox } from '../components/ui/Checkbox';
-import { ComboBox } from '../components/ui/ComboBox';
-import { type ComboBoxItem } from '../components/ui/combobox.state';
 import { ErrorState } from '../components/ErrorState';
 import { FieldError } from '../components/FieldError';
 import { FormErrorBanner } from '../components/FormErrorBanner';
@@ -41,7 +39,6 @@ import {
     type AccountId,
     type BankAccountId,
     type BankTransactionId,
-    type CounterpartyId,
     type JournalEntryId,
     type LoanId,
 } from '../lib/domain';
@@ -60,6 +57,7 @@ import {
 } from './bankTransactionCategorize.state';
 import { Button, ButtonLink, IconButton } from '../components/ui/Button';
 import { MoneyField } from '../components/MoneyField';
+import { CounterpartySelect } from '../components/CounterpartySelect';
 
 type Props = { id: BankTransactionId; loanId: LoanId | null };
 
@@ -135,7 +133,6 @@ export function BankTransactionCategorize({ id, loanId }: Props) {
         <CategorizeForm
             bt={bt.data}
             loanId={loanId}
-            counterparties={counterparties.data}
             bankAccounts={bankAccounts.data}
             catalog={catalog}
         />
@@ -159,13 +156,11 @@ function NotCategorizableState({ bt }: { bt: BankTransaction }) {
 function CategorizeForm({
     bt,
     loanId,
-    counterparties,
     bankAccounts,
     catalog,
 }: {
     bt: BankTransactionDetail;
     loanId: LoanId | null;
-    counterparties: Counterparty[];
     bankAccounts: BankAccount[];
     catalog: CurrencyCatalog;
 }) {
@@ -306,7 +301,6 @@ function CategorizeForm({
                 <FormErrorBanner message={topError} />
                 <HeaderInputs
                     form={form}
-                    counterparties={counterparties}
                     onPatch={patch => {
                         setForm(prev => ({ ...prev, ...patch }));
                     }}
@@ -363,11 +357,9 @@ function CategorizeForm({
 
 function HeaderInputs({
     form,
-    counterparties,
     onPatch,
 }: {
     form: CategorizeFormState;
-    counterparties: Counterparty[];
     onPatch: (patch: Partial<CategorizeFormState>) => void;
 }) {
     const { t } = useLingui();
@@ -392,50 +384,25 @@ function HeaderInputs({
                 maxLength={500}
                 placeholder={t`Optional`}
             />
-            <CounterpartyInput form={form} counterparties={counterparties} onPatch={onPatch} />
+            <CounterpartyInput form={form} onPatch={onPatch} />
         </div>
     );
 }
 
 function CounterpartyInput({
     form,
-    counterparties,
     onPatch,
 }: {
     form: CategorizeFormState;
-    counterparties: Counterparty[];
     onPatch: (patch: Partial<CategorizeFormState>) => void;
 }) {
     const { t } = useLingui();
-    const items = useMemo<ComboBoxItem<CounterpartyId | null>[]>(
-        () =>
-            [...counterparties]
-                .sort((a, b) => a.name.localeCompare(b.name))
-                .map(c => ({ key: c.id, label: c.name, value: c.id })),
-        [counterparties],
-    );
-
-    const effectiveItems = useMemo(() => {
-        if (form.counterpartyMode !== 'new' || form.newCounterpartyName.trim().length === 0) {
-            return items;
-        }
-        const pending: ComboBoxItem<CounterpartyId | null> = {
-            key: '__pending__',
-            label: t`${form.newCounterpartyName.trim()} (new)`,
-            value: null,
-        };
-        return [pending, ...items];
-    }, [form.counterpartyMode, form.newCounterpartyName, items, t]);
-
-    const value: CounterpartyId | null =
-        form.counterpartyMode === 'existing' ? form.counterpartyId : null;
-
     return (
-        <ComboBox
+        <CounterpartySelect
             label={t`Counterparty`}
             name={form.counterpartyMode === 'existing' ? 'CounterpartyId' : 'NewCounterparty.Name'}
-            items={effectiveItems}
-            value={value}
+            value={form.counterpartyMode === 'existing' ? form.counterpartyId : null}
+            pendingName={form.counterpartyMode === 'new' ? form.newCounterpartyName : ''}
             onChange={id => {
                 onPatch({
                     counterpartyMode: 'existing',

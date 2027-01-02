@@ -13,6 +13,7 @@ import { parseDate } from '@internationalized/date';
 import { t } from '@lingui/core/macro';
 import type { BankAccount } from '../api/bankAccounts';
 import type { BankTransaction, Suggestion } from '../api/bankTransactions';
+import type { CounterpartyMode } from '../components/CounterpartySelect';
 import type { components } from '../lib/api-types.gen';
 import type { AccountId, BankTransactionId, CounterpartyId, JournalEntryId } from '../lib/domain';
 
@@ -27,10 +28,8 @@ const ATTACH_DATE_WINDOW_DAYS = 7;
 const UTC_TIME_ZONE = 'UTC';
 const MS_PER_DAY = 86_400_000;
 
-export type RowDraftMode = 'existing' | 'new';
-
 export type RowDraft = {
-    counterpartyMode: RowDraftMode;
+    counterpartyMode: CounterpartyMode;
     counterpartyId: CounterpartyId | null;
     newCounterpartyName: string;
     accountId: AccountId | null;

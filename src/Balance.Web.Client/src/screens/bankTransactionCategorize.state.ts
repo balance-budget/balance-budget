@@ -14,11 +14,10 @@ import type { components } from '../lib/api-types.gen';
 import type { AccountId, CounterpartyId, LoanPartId } from '../lib/domain';
 import { formatMagnitude, parseMoney } from '../lib/money';
 import type { Suggestion } from '../api/bankTransactions';
+import type { CounterpartyMode } from '../components/CounterpartySelect';
 import type { LoanProposal } from '../api/loans';
 
 type WireCategorizeRequest = components['schemas']['CategorizeBankTransactionRequest'];
-
-export type CounterpartyMode = 'existing' | 'new';
 
 export type LineInput = {
     id: string;

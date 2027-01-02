@@ -1,7 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Form } from 'react-aria-components';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useCounterparties } from '../api/counterparties';
 import { useCurrencyCatalog } from '../api/currencies';
 import {
     useAddLoanPart,
@@ -21,7 +20,6 @@ import { AccountSelect } from '../components/AccountSelect';
 import { FormErrorBanner } from '../components/FormErrorBanner';
 import { Icon } from '../components/Icon';
 import { Button } from '../components/ui/Button';
-import { ComboBox } from '../components/ui/ComboBox';
 import { DatePicker } from '../components/ui/DatePicker';
 import { Modal, ModalFooter } from '../components/ui/Modal';
 import { Radio, RadioGroup } from '../components/ui/RadioGroup';
@@ -42,6 +40,7 @@ import {
 } from './loanForm.state';
 import { DEFAULT_CURRENCY, scaleOf } from '../lib/money';
 import { MoneyField } from '../components/MoneyField';
+import { CounterpartySelect } from '../components/CounterpartySelect';
 
 /** Optional Construction deposit (ADR-0026): a plain Asset account, an Income account, a rate. */
 function ConstructionDepositFields({
@@ -107,7 +106,6 @@ export function LoanFormModal({ onClose }: { onClose: () => void }) {
     const { t } = useLingui();
     const create = useCreateLoan();
     const toast = useToast();
-    const counterparties = useCounterparties();
     const catalog = useCurrencyCatalog();
 
     const [name, setName] = useState('');
@@ -120,14 +118,6 @@ export function LoanFormModal({ onClose }: { onClose: () => void }) {
     const [deposit, setDeposit] = useState<DepositDraft>(emptyDeposit);
     const [topError, setTopError] = useState<string | null>(null);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string[]> | null>(null);
-
-    const lenderItems = useMemo(
-        () =>
-            [...(counterparties.data ?? [])]
-                .sort((a, b) => a.name.localeCompare(b.name))
-                .map(c => ({ key: c.id, label: c.name, value: c.id })),
-        [counterparties.data],
-    );
 
     const scale = scaleOf(currencyCode, catalog);
 
@@ -204,10 +194,9 @@ export function LoanFormModal({ onClose }: { onClose: () => void }) {
                         autoFocus
                         placeholder={t`e.g. Mortgage Hoofdstraat 1`}
                     />
-                    <ComboBox
+                    <CounterpartySelect
                         label={t`Lender`}
                         description={t`Drives the Inbox's loan-payment hint.`}
-                        items={lenderItems}
                         value={lenderId}
                         onChange={setLenderId}
                         placeholder={t`Pick the lender…`}
@@ -620,7 +609,6 @@ export function EditLoanModal({ loan, onClose }: { loan: LoanDetail; onClose: ()
     const { t } = useLingui();
     const update = useUpdateLoan();
     const toast = useToast();
-    const counterparties = useCounterparties();
 
     const [name, setName] = useState(loan.name);
     const [lenderId, setLenderId] = useState<CounterpartyId | null>(loan.lenderCounterpartyId);
@@ -638,14 +626,6 @@ export function EditLoanModal({ loan, onClose }: { loan: LoanDetail; onClose: ()
     );
     const [topError, setTopError] = useState<string | null>(null);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string[]> | null>(null);
-
-    const lenderItems = useMemo(
-        () =>
-            [...(counterparties.data ?? [])]
-                .sort((a, b) => a.name.localeCompare(b.name))
-                .map(c => ({ key: c.id, label: c.name, value: c.id })),
-        [counterparties.data],
-    );
 
     async function submit() {
         setTopError(null);
@@ -714,9 +694,8 @@ export function EditLoanModal({ loan, onClose }: { loan: LoanDetail; onClose: ()
                         maxLength={128}
                         autoFocus
                     />
-                    <ComboBox
+                    <CounterpartySelect
                         label={t`Lender`}
-                        items={lenderItems}
                         value={lenderId}
                         onChange={setLenderId}
                         placeholder={t`Pick the lender…`}

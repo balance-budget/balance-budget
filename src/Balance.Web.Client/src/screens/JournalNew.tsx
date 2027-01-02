@@ -7,8 +7,6 @@ import { useCounterparties, useCreateCounterparty } from '../api/counterparties'
 import { useCurrencyCatalog, type CurrencyCatalog } from '../api/currencies';
 import { useCreateJournalEntry } from '../api/journalEntries';
 import { AccountSelect } from '../components/AccountSelect';
-import { ComboBox } from '../components/ui/ComboBox';
-import { type ComboBoxItem } from '../components/ui/combobox.state';
 import { ErrorState } from '../components/ErrorState';
 import { FormErrorBanner } from '../components/FormErrorBanner';
 import { Icon } from '../components/Icon';
@@ -22,7 +20,7 @@ import { selectedKey } from '../components/ui/selection';
 import { useToast } from '../components/ui/Toast';
 import { cx } from '../lib/cx';
 import { todayIso } from '../lib/dates';
-import { type AccountId, type CounterpartyId } from '../lib/domain';
+import { type AccountId } from '../lib/domain';
 import { handleFormError } from '../lib/formErrors';
 import { formatMoney, scaleOf } from '../lib/money';
 import {
@@ -42,6 +40,7 @@ import {
     type SimpleLeg,
 } from './journalNew.state';
 import { MoneyField } from '../components/MoneyField';
+import { CounterpartySelect } from '../components/CounterpartySelect';
 
 /** Currency-styled Intl options for amount fields; plain decimal until an
  *  account (and thus a currency) is known. */
@@ -86,7 +85,6 @@ export function JournalNew({ prefillAccountId }: { prefillAccountId: AccountId |
     return (
         <JournalNewForm
             accounts={accounts.data}
-            counterparties={counterparties.data}
             catalog={catalog}
             prefillAccountId={prefillAccountId}
         />
@@ -95,12 +93,10 @@ export function JournalNew({ prefillAccountId }: { prefillAccountId: AccountId |
 
 function JournalNewForm({
     accounts,
-    counterparties,
     catalog,
     prefillAccountId,
 }: {
     accounts: Account[];
-    counterparties: { id: CounterpartyId; name: string }[];
     catalog: CurrencyCatalog;
     prefillAccountId: AccountId | null;
 }) {
@@ -222,7 +218,6 @@ function JournalNewForm({
                 <FormErrorBanner message={topError} />
                 <HeaderInputs
                     form={form}
-                    counterparties={counterparties}
                     onPatch={setHeader}
                     onCreateCounterparty={name => {
                         void createAndSelectCounterparty(name);
@@ -279,21 +274,14 @@ function JournalNewForm({
 
 function HeaderInputs({
     form,
-    counterparties,
     onPatch,
     onCreateCounterparty,
 }: {
     form: FormState;
-    counterparties: { id: CounterpartyId; name: string }[];
     onPatch: (patch: Partial<FormState['header']>) => void;
     onCreateCounterparty: (name: string) => void;
 }) {
     const { t } = useLingui();
-    const counterpartyItems = useMemo<ComboBoxItem<CounterpartyId>[]>(
-        () => counterparties.map(c => ({ key: c.id, label: c.name, value: c.id })),
-        [counterparties],
-    );
-
     return (
         <div className="grid grid-cols-[140px_1fr_minmax(220px,300px)] gap-3 mb-4">
             <DatePicker
@@ -315,10 +303,9 @@ function HeaderInputs({
                 maxLength={500}
                 placeholder={t`Optional`}
             />
-            <ComboBox
+            <CounterpartySelect
                 label={t`Counterparty`}
                 name="CounterpartyId"
-                items={counterpartyItems}
                 value={form.header.counterpartyId}
                 onChange={counterpartyId => {
                     onPatch({ counterpartyId });

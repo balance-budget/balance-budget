@@ -12,14 +12,12 @@ import {
     type JournalLine,
 } from '../api/journalEntries';
 import { useDetachBankTransaction, type BankTransactionDetail } from '../api/bankTransactions';
-import { useCounterparties, useCreateCounterparty } from '../api/counterparties';
+import { useCreateCounterparty } from '../api/counterparties';
 import { useCurrencyCatalog, type CurrencyCatalog } from '../api/currencies';
 import { AccountLabel } from '../components/AccountLabel';
 import { AccountLegs } from '../components/AccountLegs';
 import { AccountSelect } from '../components/AccountSelect';
 import { BankTransactionDetails } from '../components/BankTransactionDetails';
-import { ComboBox } from '../components/ui/ComboBox';
-import { type ComboBoxItem } from '../components/ui/combobox.state';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/ErrorState';
 import { FieldError } from '../components/FieldError';
@@ -56,6 +54,7 @@ import {
 } from './journalDetail.state';
 import { EntityActions } from '../components/EntityActions';
 import { MoneyField } from '../components/MoneyField';
+import { CounterpartySelect } from '../components/CounterpartySelect';
 
 export function JournalDetail({ id }: { id: JournalEntryId }) {
     const { t } = useLingui();
@@ -379,7 +378,6 @@ function EditJournalEntry({
 }) {
     const { t } = useLingui();
     const replace = useReplaceJournalEntry();
-    const counterparties = useCounterparties();
     const createCounterparty = useCreateCounterparty();
     const catalog = useCurrencyCatalog();
     const toast = useToast();
@@ -407,14 +405,6 @@ function EditJournalEntry({
     const [lines, setLines] = useState<EditLine[]>(() => toEditLines(entry.lines, scale));
     const [topError, setTopError] = useState<string | null>(null);
     const [fieldErrors, setFieldErrors] = useState<FieldErrors | null>(null);
-
-    const counterpartyItems = useMemo<ComboBoxItem<CounterpartyId | null>[]>(
-        () =>
-            [...(counterparties.data ?? [])]
-                .sort((a, b) => a.name.localeCompare(b.name))
-                .map(c => ({ key: c.id, label: c.name, value: c.id })),
-        [counterparties.data],
-    );
 
     async function createAndSelectCounterparty(name: string) {
         try {
@@ -511,10 +501,9 @@ function EditJournalEntry({
                         maxLength={500}
                         placeholder={t`Optional`}
                     />
-                    <ComboBox
+                    <CounterpartySelect
                         label={t`Counterparty`}
                         name="CounterpartyId"
-                        items={counterpartyItems}
                         value={counterpartyId}
                         onChange={id => {
                             setCounterpartyId(id);
