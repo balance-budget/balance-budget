@@ -228,7 +228,7 @@ describe('bank transaction inbox', () => {
         const row = await screen.findByRole('row', { name: 'Payment bt-1' });
         expect(screen.queryByRole('button', { name: /Confirm/ })).toBeNull();
 
-        expect(within(row).getByRole('button', { name: 'Create new entry instead' })).toBeDefined();
+        expect(within(row).getByRole('button', { name: 'Other account…' })).toBeDefined();
         const [first] = within(row).getAllByRole('button', { name: /Savings/ });
         expect(first).toBeDefined();
         if (first) await userEvent.click(first);
@@ -271,7 +271,7 @@ describe('bank transaction inbox', () => {
         expect(within(row).getByRole('link', { name: 'Mortgage' })).toBeDefined();
         expect(within(row).queryByRole('combobox', { name: 'Counterparty' })).toBeNull();
 
-        await userEvent.click(within(row).getByRole('button', { name: 'Categorize normally' }));
+        await userEvent.click(within(row).getByRole('button', { name: 'Other account…' }));
         expect(within(row).getByRole('combobox', { name: 'Counterparty' })).toBeDefined();
     });
 });

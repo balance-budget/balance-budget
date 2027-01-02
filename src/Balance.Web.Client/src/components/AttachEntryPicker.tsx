@@ -13,7 +13,7 @@ import { formatTableDate } from '../lib/dates';
 import type { BankTransactionId } from '../lib/domain';
 import { formatMoney } from '../lib/money';
 import { AccountLabel } from './AccountLabel';
-import { ChoiceChip } from './ChoiceChip';
+import { ChoiceChip, OtherAccountChip } from './ChoiceChip';
 import { Icon } from './Icon';
 import { ErrorState } from './ErrorState';
 import { Skeleton } from './Skeleton';
@@ -47,6 +47,7 @@ export function AttachMatchChips({
     matches: readonly AttachMatch[];
     disabled?: boolean;
     onPick: (match: AttachMatch) => void;
+    /** Adds the way out to creating a new entry with the pickers instead. */
     onCreateNew?: () => void;
 }) {
     const { t } = useLingui();
@@ -65,12 +66,7 @@ export function AttachMatchChips({
                     <AttachMatchLabel match={match} />
                 </ChoiceChip>
             ))}
-            {onCreateNew && (
-                <ChoiceChip variant="ghost" onPress={onCreateNew} isDisabled={disabled}>
-                    <Icon name="plus" size={11} strokeWidth={2} className="shrink-0" />
-                    <Trans>Create new entry instead</Trans>
-                </ChoiceChip>
-            )}
+            {onCreateNew && <OtherAccountChip onPress={onCreateNew} isDisabled={disabled} />}
         </div>
     );
 }

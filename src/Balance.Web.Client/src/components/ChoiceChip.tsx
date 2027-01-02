@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
+import { Trans } from '@lingui/react/macro';
 import { Button as AriaButton, Link as AriaLink } from 'react-aria-components';
 import { cx } from '../lib/cx';
 
@@ -52,6 +53,22 @@ export function ChosenChip({
                 </AriaButton>
             )}
         </span>
+    );
+}
+
+/** The way out of a chip row's proposals to the Counterparty and Account pickers (ADR-0044),
+ *  the same for every kind of proposal. */
+export function OtherAccountChip({
+    onPress,
+    isDisabled = false,
+}: {
+    onPress: () => void;
+    isDisabled?: boolean;
+}) {
+    return (
+        <ChoiceChip variant="ghost" onPress={onPress} isDisabled={isDisabled}>
+            <Trans>Other account…</Trans>
+        </ChoiceChip>
     );
 }
 

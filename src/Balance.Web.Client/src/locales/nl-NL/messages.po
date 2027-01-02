@@ -882,8 +882,8 @@ msgstr "Journaalpost aanmaken"
 msgid "Create loan"
 msgstr "Lening aanmaken"
 
-msgid "Create new entry instead"
-msgstr "Toch een nieuwe journaalpost aanmaken"
+#~ msgid "Create new entry instead"
+#~ msgstr "Toch een nieuwe journaalpost aanmaken"
 
 msgid "Create one manually or import a bank statement."
 msgstr "Maak er handmatig een aan of importeer een bankafschrift."
