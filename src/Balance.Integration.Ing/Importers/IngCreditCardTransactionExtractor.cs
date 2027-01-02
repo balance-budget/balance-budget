@@ -2,7 +2,6 @@ using System.Globalization;
 using Balance.Data.Entities;
 using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
-using Balance.Data.Helpers;
 using Balance.Integration.Importing;
 using Balance.Integration.Ing.Contracts;
 using Balance.Integration.Ing.Helpers;

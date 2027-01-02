@@ -11,7 +11,7 @@ namespace Balance.Services.Outlook;
 /// spend</c> (the trailing baseline) and <c>Occurrence matching</c> / detection. Entries with no
 /// Income or Expense leg (self-transfers) are excluded from Typical spend: they are not spend. They
 /// are <em>recurring commitments</em> all the same (the standing checking→savings move), so
-/// <paramref name="includeTransfers"/> lets detection surface them as transfer templates keyed on
+/// <c>includeTransfers</c> lets detection surface them as transfer templates keyed on
 /// the counter liquid account (ADR-0028). All reads are batched, never per-account fan-out.
 /// </summary>
 internal static class OutlookLedger
@@ -138,9 +138,9 @@ internal static class OutlookLedger
 }
 
 /// <summary>
-/// One P&L-touching line on a liquid account, with the signals the layered matching key uses
-/// (ADR-0027): the SEPA mandate/creditor when present, else the counterparty and the P&L
-/// counter-account. <see cref="PnlAccountType"/> is the type of that P&L leg (Income or Expense),
+/// One P&amp;L-touching line on a liquid account, with the signals the layered matching key uses
+/// (ADR-0027): the SEPA mandate/creditor when present, else the counterparty and the P&amp;L
+/// counter-account. <see cref="PnlAccountType"/> is the type of that P&amp;L leg (Income or Expense),
 /// or null for a self-transfer surfaced via <c>includeTransfers</c>; the Typical-spend path keeps
 /// only Expense legs (ADR-0033). <see cref="Amount"/> is the raw ledger amount on the liquid account.
 /// </summary>

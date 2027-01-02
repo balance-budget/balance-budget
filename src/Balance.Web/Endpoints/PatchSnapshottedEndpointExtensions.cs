@@ -3,7 +3,6 @@ using System.Globalization;
 using Balance.Services.Contracts;
 using Balance.Web.Mappers;
 using Balance.Web.OpenApi;
-using Balance.Web.Validation;
 using FluentValidation;
 using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
 using Microsoft.AspNetCore.Mvc;

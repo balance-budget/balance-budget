@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Http.Json;
 using Balance.Tests.Api.Helpers;
 
 namespace Balance.Tests.Api;

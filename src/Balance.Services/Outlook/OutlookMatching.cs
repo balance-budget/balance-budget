@@ -5,7 +5,7 @@ namespace Balance.Services.Outlook;
 /// <summary>
 /// The layered matching key (ADR-0027), shared by detection (grouping history) and Typical-spend
 /// exclusion (recognizing a posted occurrence as a template's realization). Precise where the data
-/// allows — SEPA mandate, then creditor — then falls back to counterparty, then the P&L
+/// allows — SEPA mandate, then creditor — then falls back to counterparty, then the P&amp;L
 /// counter-account. Amount agreement is a band, not equality, because real charges drift.
 /// </summary>
 internal static class OutlookMatching

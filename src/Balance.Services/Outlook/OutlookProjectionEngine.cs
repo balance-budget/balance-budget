@@ -6,7 +6,7 @@ namespace Balance.Services.Outlook;
 /// <summary>
 /// The pure forward half of the liquid-balance <c>Projection</c> (ADR-0027, anchored on the current
 /// month per ADR-0028, cone model per ADR-0033): from an opening balance, a set of
-/// <see cref="JournalEntryTemplate"/> specs, and a <c>Typical spend</c> model (a median monthly
+/// <c>JournalEntryTemplate</c> specs, and a <c>Typical spend</c> model (a median monthly
 /// everyday spend plus a robust spread), it produces one month-end balance band per future month.
 /// The first month is the <em>current, partial</em> month: it counts only occurrences still due on
 /// or after <c>fromDate</c> (earlier ones are already in the opening balance) and prorates the

@@ -9,7 +9,7 @@ namespace Balance.Services.Outlook;
 
 /// <summary>
 /// Mines the ledger for recurring patterns that have no <c>JournalEntryTemplate</c> yet (ADR-0027
-/// hybrid model): groups the trailing P&L-touching activity by the layered matching key, and
+/// hybrid model): groups the trailing P&amp;L-touching activity by the layered matching key, and
 /// proposes a candidate where a group recurs on a recognizable rhythm. Pure suggestion — nothing is
 /// stored; the user accepts a candidate to create the real (confirmed) template.
 /// </summary>
