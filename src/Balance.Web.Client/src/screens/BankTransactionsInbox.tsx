@@ -108,7 +108,7 @@ export function BankTransactionsInbox({ page, filter, q, onFilterChange, onSearc
     return (
         <>
             <Panel>
-                <SectionHead title={t`Bank transactions`} subtitle={i18n._(SUBTITLES[filter])} />
+                <SectionHead subtitle={i18n._(SUBTITLES[filter])} />
                 <div className="flex flex-col gap-3 mb-4">
                     <FilterChips value={filter} onChange={onFilterChange} />
                     <SearchField
