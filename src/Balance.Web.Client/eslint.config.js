@@ -26,6 +26,17 @@ export default defineConfig([
             },
         },
         rules: {
+            // TanStack file routes export their `Route` object beside the component.
+            'react-refresh/only-export-components': ['error', { allowExportNames: ['Route'] }],
+            // TanStack Router's redirect is thrown by design; the router catches it.
+            '@typescript-eslint/only-throw-error': [
+                'error',
+                {
+                    allow: [
+                        { from: 'package', package: '@tanstack/router-core', name: 'Redirect' },
+                    ],
+                },
+            ],
             // The codebase uses `type X = { ... }` everywhere; that's the convention.
             '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
             // ${response.status}, ${count}, etc. read fine.
