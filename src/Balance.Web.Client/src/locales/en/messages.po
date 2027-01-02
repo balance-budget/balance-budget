@@ -533,8 +533,8 @@ msgstr "Attach to an existing entry"
 msgid "Attached."
 msgstr "Attached."
 
-msgid "Attaches to the entry the other leg creates"
-msgstr "Attaches to the entry the other leg creates"
+#~ msgid "Attaches to the entry the other leg creates"
+#~ msgstr "Attaches to the entry the other leg creates"
 
 msgid "Auto (match system)"
 msgstr "Auto (match system)"
@@ -1941,6 +1941,9 @@ msgstr "No tokens yet."
 msgid "None"
 msgstr "None"
 
+msgid "None (self-transfer)"
+msgstr "None (self-transfer)"
+
 msgid "None (top level)"
 msgstr "None (top level)"
 
@@ -2541,6 +2544,9 @@ msgstr "The code can't be changed after creation."
 
 msgid "The currencies your accounts and amounts are denominated in."
 msgstr "The currencies your accounts and amounts are denominated in."
+
+msgid "The entry the other leg creates"
+msgstr "The entry the other leg creates"
 
 msgid "The interface language. Formatting below is set separately."
 msgstr "The interface language. Formatting below is set separately."

@@ -533,8 +533,8 @@ msgstr "附加至現有的分錄"
 msgid "Attached."
 msgstr "已附加。"
 
-msgid "Attaches to the entry the other leg creates"
-msgstr "將附加至另一邊建立的分錄"
+#~ msgid "Attaches to the entry the other leg creates"
+#~ msgstr "將附加至另一邊建立的分錄"
 
 msgid "Auto (match system)"
 msgstr "自動（跟隨系統）"
@@ -1941,6 +1941,9 @@ msgstr "尚無存取權杖。"
 msgid "None"
 msgstr "無"
 
+msgid "None (self-transfer)"
+msgstr "無（本人帳戶轉帳）"
+
 msgid "None (top level)"
 msgstr "無（最上層）"
 
@@ -2541,6 +2544,9 @@ msgstr "建立後無法變更代碼。"
 
 msgid "The currencies your accounts and amounts are denominated in."
 msgstr "你的帳戶與金額所使用的貨幣。"
+
+msgid "The entry the other leg creates"
+msgstr "另一邊建立的分錄"
 
 msgid "The interface language. Formatting below is set separately."
 msgstr "介面語言。下方的格式設定為獨立設定。"

@@ -533,8 +533,8 @@ msgstr "Koppelen aan een bestaande journaalpost"
 msgid "Attached."
 msgstr "Gekoppeld."
 
-msgid "Attaches to the entry the other leg creates"
-msgstr "Wordt gekoppeld aan de journaalpost die de andere kant aanmaakt"
+#~ msgid "Attaches to the entry the other leg creates"
+#~ msgstr "Wordt gekoppeld aan de journaalpost die de andere kant aanmaakt"
 
 msgid "Auto (match system)"
 msgstr "Automatisch (systeem volgen)"
@@ -1941,6 +1941,9 @@ msgstr "Nog geen tokens."
 msgid "None"
 msgstr "Geen"
 
+msgid "None (self-transfer)"
+msgstr "Geen (eigen overboeking)"
+
 msgid "None (top level)"
 msgstr "Geen (hoogste niveau)"
 
@@ -2541,6 +2544,9 @@ msgstr "De code kan na het aanmaken niet meer worden gewijzigd."
 
 msgid "The currencies your accounts and amounts are denominated in."
 msgstr "De valuta's waarin je rekeningen en bedragen luiden."
+
+msgid "The entry the other leg creates"
+msgstr "De journaalpost die de andere kant aanmaakt"
 
 msgid "The interface language. Formatting below is set separately."
 msgstr "De interfacetaal. De opmaak hieronder stel je apart in."
