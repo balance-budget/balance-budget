@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AccountId, JournalLineId } from '../lib/domain';
-import { postJsonNoContent } from '../lib/http';
+import { postJson } from '../lib/http';
 import { queryRoots } from './queryKeys';
 
 /**
@@ -15,7 +15,7 @@ export function useReassignJournalLines() {
             lineIds: readonly JournalLineId[];
             targetAccountId: AccountId;
         }) => {
-            await postJsonNoContent(
+            await postJson(
                 '/api/journal-lines/reassign',
                 { lineIds: args.lineIds, targetAccountId: args.targetAccountId },
                 'reassign journal lines',

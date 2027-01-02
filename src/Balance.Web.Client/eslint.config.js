@@ -158,13 +158,10 @@ export default defineConfig([
                         // HTTP helpers: URL + an internal operation label, never UI copy.
                         'getJson',
                         'postJson',
-                        'postJsonNoContent',
                         'putJson',
-                        'putJsonNoContent',
                         'patchJson',
                         'patchJsonBody',
                         'deleteJson',
-                        'deleteRequest',
                         'postFormData',
                         // Developer diagnostics, never shown translated.
                         'Error',

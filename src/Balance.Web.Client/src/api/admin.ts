@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components } from '../lib/api-types.gen';
-import { getJson, postJson, postJsonNoContent } from '../lib/http';
+import { getJson, postJson } from '../lib/http';
 import { queryRoots } from './queryKeys';
 
 type WireUser = components['schemas']['UserOutput'];
@@ -41,7 +41,7 @@ export function useToggleUserActive() {
     return useMutation({
         mutationFn: async ({ id, active }: { id: string; active: boolean }) => {
             const action = active ? 'enable' : 'disable';
-            await postJsonNoContent(`/api/admin/users/${id}/${action}`, {}, `${action} user`);
+            await postJson(`/api/admin/users/${id}/${action}`, {}, `${action} user`);
         },
         onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.users() }),
     });
@@ -68,7 +68,7 @@ export function useRevokeToken() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async (id: string) => {
-            await postJsonNoContent(`/api/admin/tokens/${id}/revoke`, {}, 'revoke token');
+            await postJson(`/api/admin/tokens/${id}/revoke`, {}, 'revoke token');
         },
         onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.tokens() }),
     });

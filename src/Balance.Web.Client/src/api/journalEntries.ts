@@ -11,7 +11,7 @@ import {
     asJournalEntryId,
     asJournalLineId,
 } from '../lib/domain';
-import { deleteRequest, getJson, postJson, putJson } from '../lib/http';
+import { deleteJson, getJson, postJson, putJson } from '../lib/http';
 import { toNumber } from '../lib/money';
 import type { Page } from '../lib/paging';
 import { queryRoots } from './queryKeys';
@@ -217,7 +217,7 @@ export function useDeleteJournalEntry() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async (id: JournalEntryId) => {
-            await deleteRequest(`/api/journal-entries/${id}`, 'delete journal entry');
+            await deleteJson(`/api/journal-entries/${id}`, 'delete journal entry');
         },
         // Deleting also releases any attached bank transactions back to the inbox, so
         // invalidate bank transactions on top of the balance-affecting keys.
