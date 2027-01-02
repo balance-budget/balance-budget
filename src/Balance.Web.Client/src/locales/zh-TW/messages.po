@@ -1828,6 +1828,10 @@ msgstr "新增定期項目"
 msgid "New this month"
 msgstr "本月新增"
 
+#. placeholder {0}: s.newCounterpartyName
+msgid "New: {0}"
+msgstr "新增：{0}"
+
 #. placeholder {0}: formatDueDate(template.nextDueDate)
 msgid "next {0}"
 msgstr "下次 {0}"
@@ -2003,6 +2007,9 @@ msgstr "或匯入到特定帳戶"
 
 msgid "Other"
 msgstr "其他"
+
+msgid "Other account…"
+msgstr "其他帳戶…"
 
 #~ msgid "Other leg selected · attach this row after saving"
 #~ msgstr "已選取另一邊 · 儲存後再附加此列"
@@ -2277,8 +2284,8 @@ msgstr "已還原至收件匣。"
 msgid "Retry"
 msgstr "重試"
 
-msgid "Review"
-msgstr "檢視"
+#~ msgid "Review"
+#~ msgstr "檢視"
 
 msgid "Revoke"
 msgstr "撤銷"

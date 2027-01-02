@@ -1828,6 +1828,10 @@ msgstr "Nieuwe terugkerende post"
 msgid "New this month"
 msgstr "Nieuw deze maand"
 
+#. placeholder {0}: s.newCounterpartyName
+msgid "New: {0}"
+msgstr "Nieuw: {0}"
+
 #. placeholder {0}: formatDueDate(template.nextDueDate)
 msgid "next {0}"
 msgstr "volgende {0}"
@@ -2003,6 +2007,9 @@ msgstr "Of importeer naar een specifieke rekening"
 
 msgid "Other"
 msgstr "Overig"
+
+msgid "Other account…"
+msgstr "Andere rekening…"
 
 #~ msgid "Other leg selected · attach this row after saving"
 #~ msgstr "Andere kant geselecteerd · koppel deze regel na het opslaan"
@@ -2277,8 +2284,8 @@ msgstr "Teruggezet in het postvak."
 msgid "Retry"
 msgstr "Opnieuw proberen"
 
-msgid "Review"
-msgstr "Bekijken"
+#~ msgid "Review"
+#~ msgstr "Bekijken"
 
 msgid "Revoke"
 msgstr "Intrekken"

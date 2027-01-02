@@ -29,6 +29,7 @@ import {
     AttachMatchLabel,
 } from '../components/AttachEntryPicker';
 import { SuggestedAccountChips } from '../components/SuggestedAccountChips';
+import { ChoiceChip, ChoiceChipLink } from '../components/ChoiceChip';
 import { CounterpartySelect } from '../components/CounterpartySelect';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/ErrorState';
@@ -1013,19 +1014,17 @@ const InboxRow = memo(function InboxRow({
         onPatch(bankTransaction.id, patch);
     };
     const suggestion = bankTransaction.suggestion;
+    const counterpartyNames = useCounterpartyNames();
+    const suggestionPrefix = (s: Suggestion): string | null => {
+        if (s.counterpartyId !== null) return counterpartyNames.get(s.counterpartyId) ?? null;
+        if (s.newCounterpartyName !== null) return t`New: ${s.newCounterpartyName}`;
+        return null;
+    };
     const loanName = bankTransaction.loanPaymentHint?.loanName ?? '';
     const isHint =
         draft.attachTo !== null && draft.attachTo.id === attachHintOf(bankTransaction)?.id;
     const matched = pristine && prefill.attachTo !== null;
     const suggested = pristine && prefill.accountId !== null && suggestion !== null;
-    const candidates =
-        slot === 'categorize' &&
-        !suggested &&
-        !willDismiss &&
-        draft.accountId === null &&
-        suggestion !== null
-            ? suggestion.accounts
-            : [];
 
     return (
         <GridListItem
@@ -1098,7 +1097,7 @@ const InboxRow = memo(function InboxRow({
                             <TooltipHint hint={t`Clear`}>
                                 <AriaButton
                                     onPress={() => {
-                                        patchRow({ attachTo: null, createNew: false });
+                                        patchRow({ attachTo: null, manual: false });
                                     }}
                                     isDisabled={saving || willDismiss}
                                     aria-label={t`Clear`}
@@ -1113,22 +1112,19 @@ const InboxRow = memo(function InboxRow({
                         )}
                     </SlotLine>
                 )}
-                {slot === 'attach' && draft.attachTo === null && (
-                    <div className="min-h-9 flex items-center gap-2 min-w-0">
-                        <span className="shrink-0 text-xs text-fg-3">
-                            <Trans>Attach to</Trans>
-                        </span>
+                {slot === 'matches' && (
+                    <ChipRow prefix={t`Attach to`}>
                         <AttachMatchChips
                             matches={bankTransaction.attachMatches}
                             disabled={saving || willDismiss}
                             onPick={match => {
-                                patchRow({ attachTo: match, createNew: false });
+                                patchRow({ attachTo: match, manual: false });
                             }}
                             onCreateNew={() => {
-                                patchRow({ attachTo: null, createNew: true });
+                                patchRow({ attachTo: null, manual: true });
                             }}
                         />
-                    </div>
+                    </ChipRow>
                 )}
                 {slot === 'deferred' && (
                     <SlotLine icon="link">
@@ -1138,51 +1134,64 @@ const InboxRow = memo(function InboxRow({
                     </SlotLine>
                 )}
                 {slot === 'loan' && bankTransaction.loanPaymentHint && (
-                    <SlotLine icon="landmark">
-                        <span className="truncate text-fg-2">
-                            <Trans>Loan payment · {loanName}</Trans>
-                        </span>
-                        <AriaLink
-                            href={{
-                                to: '/bank-transactions/$id/categorize',
-                                params: { id: bankTransaction.id },
-                                search: { loan: bankTransaction.loanPaymentHint.loanId },
+                    <ChipRow prefix={t`Loan payment`}>
+                        <div className="flex flex-wrap items-center gap-1">
+                            <ChoiceChipLink
+                                href={{
+                                    to: '/bank-transactions/$id/categorize',
+                                    params: { id: bankTransaction.id },
+                                    search: { loan: bankTransaction.loanPaymentHint.loanId },
+                                }}
+                            >
+                                <Icon
+                                    name="landmark"
+                                    size={11}
+                                    strokeWidth={2}
+                                    className="shrink-0"
+                                />
+                                <span className="truncate">{loanName}</span>
+                            </ChoiceChipLink>
+                            <ChoiceChip
+                                variant="ghost"
+                                onPress={() => {
+                                    patchRow({ manual: true });
+                                }}
+                                isDisabled={saving || willDismiss}
+                            >
+                                <Trans>Categorize normally</Trans>
+                            </ChoiceChip>
+                        </div>
+                    </ChipRow>
+                )}
+                {slot === 'candidates' && suggestion !== null && (
+                    <ChipRow prefix={suggestionPrefix(suggestion)}>
+                        <SuggestedAccountChips
+                            accountIds={suggestion.accounts.map(c => c.accountId)}
+                            disabled={saving || willDismiss}
+                            onPick={accountId => {
+                                patchRow(suggestedAccountPatch(draft, suggestion, accountId));
                             }}
-                            className={cx(
-                                IN_ROW_FOCUS,
-                                'shrink-0 px-2 py-1 rounded-lg text-xs text-brand-primary cursor-pointer hover:bg-brand-primary-soft',
-                            )}
-                        >
-                            <Trans>Review</Trans>
-                        </AriaLink>
-                    </SlotLine>
+                            onOther={() => {
+                                patchRow({ manual: true });
+                            }}
+                        />
+                    </ChipRow>
                 )}
                 {slot === 'categorize' && (
-                    <>
-                        <div className="grid grid-cols-2 gap-3">
-                            <CounterpartyPicker
-                                draft={draft}
-                                onPatch={patchRow}
-                                disabled={saving || willDismiss}
-                            />
-                            <AccountPicker
-                                draft={draft}
-                                currencyCode={bankTransaction.money.currencyCode}
-                                excludeAccountId={bankAccount?.accountId ?? null}
-                                onPatch={patchRow}
-                                disabled={saving || willDismiss}
-                            />
-                        </div>
-                        {suggestion !== null && candidates.length > 0 && (
-                            <SuggestedAccountChips
-                                accountIds={candidates.map(c => c.accountId)}
-                                disabled={saving}
-                                onPick={accountId => {
-                                    patchRow(suggestedAccountPatch(draft, suggestion, accountId));
-                                }}
-                            />
-                        )}
-                    </>
+                    <div className="grid grid-cols-2 gap-3">
+                        <CounterpartyPicker
+                            draft={draft}
+                            onPatch={patchRow}
+                            disabled={saving || willDismiss}
+                        />
+                        <AccountPicker
+                            draft={draft}
+                            currencyCode={bankTransaction.money.currencyCode}
+                            excludeAccountId={bankAccount?.accountId ?? null}
+                            onPatch={patchRow}
+                            disabled={saving || willDismiss}
+                        />
+                    </div>
                 )}
             </div>
             <div className="pt-2">
@@ -1212,7 +1221,7 @@ const InboxRow = memo(function InboxRow({
                     }}
                     onPick={entry => {
                         setPickerOpen(false);
-                        patchRow({ attachTo: toAttachMatch(entry), createNew: false });
+                        patchRow({ attachTo: toAttachMatch(entry), manual: false });
                     }}
                 />
             )}
@@ -1228,6 +1237,25 @@ function toAttachMatch(entry: AttachMatch): AttachMatch {
         otherAccountId: entry.otherAccountId,
         otherAccountName: entry.otherAccountName,
     };
+}
+
+/** A few proposals to pick from (ADR-0044), after a muted prefix naming what they are for. */
+function ChipRow({ prefix, children }: { prefix: string | null; children: ReactNode }) {
+    return (
+        <div className="min-h-9 flex items-center gap-2 min-w-0">
+            {prefix !== null && (
+                <span className="shrink-0 max-w-[40%] truncate text-xs text-fg-3" title={prefix}>
+                    {prefix} →
+                </span>
+            )}
+            {children}
+        </div>
+    );
+}
+
+function useCounterpartyNames(): ReadonlyMap<string, string> {
+    const { data } = useCounterparties();
+    return useMemo(() => new Map((data ?? []).map(c => [c.id, c.name])), [data]);
 }
 
 /** A read-only slot: what the row will do, aligned with the pickers it replaces. */

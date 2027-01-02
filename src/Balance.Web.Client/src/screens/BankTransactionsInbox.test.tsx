@@ -184,6 +184,8 @@ describe('bank transaction inbox', () => {
         });
 
         const row = await screen.findByRole('row', { name: 'Payment bt-1' });
+        expect(within(row).getByText('New: Albert Heijn →')).toBeDefined();
+        expect(within(row).queryByRole('combobox', { name: 'Account' })).toBeNull();
         await userEvent.click(within(row).getByRole('button', { name: 'Use Groceries' }));
 
         expect(within(row).getByText('ready')).toBeDefined();
@@ -266,8 +268,10 @@ describe('bank transaction inbox', () => {
 
         const row = await screen.findByRole('row', { name: 'Payment bt-1' });
 
-        expect(within(row).getByText('Loan payment · Mortgage')).toBeDefined();
-        expect(within(row).getByRole('link', { name: 'Review' })).toBeDefined();
+        expect(within(row).getByRole('link', { name: 'Mortgage' })).toBeDefined();
         expect(within(row).queryByRole('combobox', { name: 'Counterparty' })).toBeNull();
+
+        await userEvent.click(within(row).getByRole('button', { name: 'Categorize normally' }));
+        expect(within(row).getByRole('combobox', { name: 'Counterparty' })).toBeDefined();
     });
 });

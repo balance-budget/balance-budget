@@ -36,8 +36,9 @@ export type RowDraft = {
     /** The entry the row attaches to. While set, the row exits via Attach and the
      *  categorize fields are ignored. */
     attachTo: AttachMatch | null;
-    /** The user chose to create a new entry although the row has Attach matches. */
-    createNew: boolean;
+    /** The user opted out of the row's proposals (its Attach matches, Loan payment hint or
+     *  candidate Accounts) to fill in the pickers. */
+    manual: boolean;
     counterpartyMode: CounterpartyMode;
     counterpartyId: CounterpartyId | null;
     newCounterpartyName: string;
@@ -53,7 +54,7 @@ export type RowStatus =
 export function emptyDraft(): RowDraft {
     return {
         attachTo: null,
-        createNew: false,
+        manual: false,
         counterpartyMode: 'existing',
         counterpartyId: null,
         newCounterpartyName: '',
@@ -64,7 +65,7 @@ export function emptyDraft(): RowDraft {
 export function isPristine(draft: RowDraft, prefill: RowDraft): boolean {
     return (
         draft.attachTo?.id === prefill.attachTo?.id &&
-        draft.createNew === prefill.createNew &&
+        draft.manual === prefill.manual &&
         draft.counterpartyMode === prefill.counterpartyMode &&
         draft.counterpartyId === prefill.counterpartyId &&
         draft.newCounterpartyName.trim() === prefill.newCounterpartyName.trim() &&
@@ -141,19 +142,40 @@ export function rowStatus(draft: RowDraft, deferredToSibling = false): RowStatus
     return 'invalid';
 }
 
-/** What a row's resolution slot shows (ADR-0044), in order of precedence. */
+/** What a row's resolution slot shows (ADR-0044), in order of precedence. A line says what the
+ *  row will do, chips offer a few proposals to pick from (with a way out to the pickers), and
+ *  the pickers edit the row by hand. */
 export type RowSlot =
-    | 'attach' // an entry to attach to, chosen or pre-selected, or a choice among Attach matches
-    | 'deferred' // the other leg of the same self-transfer creates the entry in this batch
-    | 'loan' // a Loan payment hint, reviewed on the Categorize page
+    | 'attach' // line: the entry the row attaches to
+    | 'matches' // chips: the row's Attach matches
+    | 'deferred' // line: the other leg of the same self-transfer creates the entry in this batch
+    | 'loan' // chips: the Loan payment hint, reviewed on the Categorize page
+    | 'candidates' // chips: a Suggestion's candidate Accounts, under its Counterparty guess
     | 'categorize'; // the Counterparty and Account pickers
 
 export function rowSlot(bt: BankTransaction, draft: RowDraft, deferred: boolean): RowSlot {
     if (draft.attachTo !== null) return 'attach';
-    if (bt.attachMatches.length > 0 && !draft.createNew) return 'attach';
+    if (bt.attachMatches.length > 0 && !draft.manual) return 'matches';
     if (deferred) return 'deferred';
-    if (bt.loanPaymentHint !== null) return 'loan';
+    if (bt.loanPaymentHint !== null && !draft.manual) return 'loan';
+    if (
+        !draft.manual &&
+        isUntouched(draft) &&
+        bt.suggestion !== null &&
+        bt.suggestion.accounts.length > 0
+    ) {
+        return 'candidates';
+    }
     return 'categorize';
+}
+
+function isUntouched(draft: RowDraft): boolean {
+    return (
+        draft.accountId === null &&
+        draft.counterpartyMode === 'existing' &&
+        draft.counterpartyId === null &&
+        draft.newCounterpartyName.trim() === ''
+    );
 }
 
 /** Whether bulk Apply leaves the row alone: a row with Attach matches belongs to an entry that
