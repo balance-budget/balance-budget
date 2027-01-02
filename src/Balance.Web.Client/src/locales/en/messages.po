@@ -1669,6 +1669,9 @@ msgstr "Multi-source-multi-destination journal entries can only be edited in Adv
 msgid "Name"
 msgstr "Name"
 
+msgid "Navigation"
+msgstr "Navigation"
+
 msgid "Net"
 msgstr "Net"
 

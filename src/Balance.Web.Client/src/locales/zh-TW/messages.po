@@ -1669,6 +1669,9 @@ msgstr "多來源對多目的地的日記帳分錄只能在「進階」中編輯
 msgid "Name"
 msgstr "名稱"
 
+msgid "Navigation"
+msgstr "導覽"
+
 msgid "Net"
 msgstr "淨額"
 

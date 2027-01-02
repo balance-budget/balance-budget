@@ -2,7 +2,7 @@ import { msg } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { type MessageDescriptor } from '@lingui/core';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { Button } from 'react-aria-components';
+import { Button, Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import logo from '../assets/logo.svg';
 import { Icon, type IconName } from './Icon';
@@ -18,6 +18,7 @@ import { ErrorState } from './ErrorState';
 import { cx } from '../lib/cx';
 import { isLedgerAccount, type AccountType } from '../lib/domain';
 import { formatMoney } from '../lib/money';
+import { MD_UP, useMediaQuery } from '../lib/useMediaQuery';
 
 const SIDEBAR_TYPE_ORDER: AccountType[] = ['Asset', 'Liability', 'Income', 'Expense'];
 const SIDEBAR_TYPE_LABELS: Record<AccountType, MessageDescriptor> = {
@@ -388,50 +389,69 @@ function CurrentUserCard() {
     );
 }
 
+/**
+ * The app navigation: a sticky column from the `md` breakpoint up, and below it a
+ * modal drawer (focus trap, Escape, click-outside) that the TopBar menu opens.
+ */
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
+    const { t } = useLingui();
+    const isDesktop = useMediaQuery(MD_UP);
+
+    if (isDesktop) {
+        return (
+            <aside className={cx(SIDEBAR_CLASS, 'sticky top-0 border-r')}>
+                <SidebarContent />
+            </aside>
+        );
+    }
+
+    return (
+        <ModalOverlay
+            isOpen={open}
+            onOpenChange={isOpen => {
+                if (!isOpen) onClose();
+            }}
+            isDismissable
+            className="fixed inset-0 z-40 bg-surface-overlay backdrop-blur-sm transition-opacity data-[entering]:opacity-0 data-[exiting]:opacity-0"
+        >
+            <Modal className="fixed top-0 left-0 transition-transform data-[entering]:-translate-x-full data-[exiting]:-translate-x-full">
+                <Dialog
+                    aria-label={t`Navigation`}
+                    className={cx(SIDEBAR_CLASS, 'border-r outline-none')}
+                >
+                    <SidebarContent />
+                </Dialog>
+            </Modal>
+        </ModalOverlay>
+    );
+}
+
+const SIDEBAR_CLASS =
+    'w-64 shrink-0 h-dvh flex flex-col gap-5 px-4 py-6 border-border-soft bg-surface-1 backdrop-blur-xl';
+
+function SidebarContent() {
     const pathname = useRouterState({ select: s => s.location.pathname });
 
     return (
         <>
-            <div
-                aria-hidden="true"
-                onClick={onClose}
-                className={cx(
-                    'md:hidden fixed inset-0 z-30 bg-surface-overlay backdrop-blur-sm transition-opacity duration-220',
-                    open ? 'opacity-100' : 'opacity-0 pointer-events-none',
-                )}
-            />
-            <aside
-                className={cx(
-                    'w-64 shrink-0 h-screen flex flex-col gap-5 px-4 py-6 border-r border-border-soft bg-surface-1 backdrop-blur-xl',
-                    'fixed top-0 left-0 z-40 transition-transform duration-220',
-                    open ? 'translate-x-0' : '-translate-x-full',
-                    'md:sticky md:top-0 md:left-auto md:z-auto md:translate-x-0 md:transition-none',
-                )}
-            >
-                <div className="flex items-center gap-[10px] px-[10px] py-1">
-                    <img src={logo} alt="" className="w-8 h-8 rounded-[6px]" />
-                    <span className="text-lg font-normal tracking-[-0.01em]">
-                        Balance<span className="text-brand-primary">.</span>
-                    </span>
-                </div>
+            <div className="flex items-center gap-[10px] px-[10px] py-1">
+                <img src={logo} alt="" className="w-8 h-8 rounded-[6px]" />
+                <span className="text-lg font-normal tracking-[-0.01em]">
+                    Balance<span className="text-brand-primary">.</span>
+                </span>
+            </div>
 
-                {/* `-mr-4` extends the scroll container to the aside's right edge.
-                    `pr-2` then leaves room for the thin scrollbar (~8px) so the
-                    rows' right edge lands on the aside content inset, level with the
-                    left and with the (non-scrolling) user card below. */}
-                <nav className="flex flex-col gap-1 overflow-y-auto -mr-4 pr-2">
-                    <NavGroup items={NAV_MAIN} currentPath={pathname} />
-                    <AccountsGroup />
-                    <NavGroup
-                        title={<Trans>Manage</Trans>}
-                        items={NAV_OTHER}
-                        currentPath={pathname}
-                    />
-                </nav>
+            {/* `-mr-4` extends the scroll container to the aside's right edge.
+                `pr-2` then leaves room for the thin scrollbar (~8px) so the
+                rows' right edge lands on the aside content inset, level with the
+                left and with the (non-scrolling) user card below. */}
+            <nav className="flex flex-col gap-1 overflow-y-auto -mr-4 pr-2">
+                <NavGroup items={NAV_MAIN} currentPath={pathname} />
+                <AccountsGroup />
+                <NavGroup title={<Trans>Manage</Trans>} items={NAV_OTHER} currentPath={pathname} />
+            </nav>
 
-                <CurrentUserCard />
-            </aside>
+            <CurrentUserCard />
         </>
     );
 }
