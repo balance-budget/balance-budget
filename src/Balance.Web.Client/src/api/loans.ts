@@ -13,14 +13,7 @@ import {
     type LoanPartId,
     type LoanPartRatePeriodId,
 } from '../lib/domain';
-import {
-    deleteJson,
-    deleteRequest,
-    getJson,
-    patchJson,
-    patchJsonBody,
-    postJson,
-} from '../lib/http';
+import { deleteJson, getJson, patchJson, patchJsonBody, postJson } from '../lib/http';
 import { toNumber } from '../lib/money';
 import { queryRoots } from './queryKeys';
 
@@ -379,7 +372,7 @@ export function useDeleteLoan() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async (id: LoanId) => {
-            await deleteRequest(`/api/loans/${id}`, 'delete loan');
+            await deleteJson(`/api/loans/${id}`, 'delete loan');
         },
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: loansKeys.all });

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components } from '../lib/api-types.gen';
-import { getJson, postJsonNoContent, putJsonNoContent, refreshAntiforgeryToken } from '../lib/http';
+import { getJson, postJson, putJson, refreshAntiforgeryToken } from '../lib/http';
 import { queryRoots } from './queryKeys';
 
 type WireCurrentUser = components['schemas']['CurrentUserResponse'];
@@ -69,7 +69,7 @@ export function useLogin() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async (request: WireLoginRequest) => {
-            await postJsonNoContent('/api/auth/login', request, 'log in');
+            await postJson('/api/auth/login', request, 'log in');
             // Identity changed — the antiforgery token cached before login is now invalid.
             await refreshAntiforgeryToken();
         },
@@ -83,7 +83,7 @@ export function useLogout() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async () => {
-            await postJsonNoContent('/api/auth/logout', {}, 'log out');
+            await postJson('/api/auth/logout', {}, 'log out');
         },
         onSuccess: () => {
             queryClient.setQueryData(authKeys.me(), null);
@@ -96,7 +96,7 @@ export function useUpdatePreferences() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async (request: WireUpdatePreferences) => {
-            await putJsonNoContent('/api/auth/me/preferences', request, 'save preferences');
+            await putJson('/api/auth/me/preferences', request, 'save preferences');
         },
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: authKeys.me() });
@@ -108,7 +108,7 @@ export function useSetup() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async (request: WireSetupRequest) => {
-            await postJsonNoContent('/api/auth/setup', request, 'set up');
+            await postJson('/api/auth/setup', request, 'set up');
             await refreshAntiforgeryToken();
         },
         onSuccess: async () => {

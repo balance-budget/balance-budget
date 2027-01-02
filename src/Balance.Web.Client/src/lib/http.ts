@@ -36,14 +36,16 @@ type ProblemDetails = {
 };
 
 /**
- * ASP.NET Core antiforgery uses a paired token: a HttpOnly cookie token plus a *request
- * token* that the client must send as <c>X-XSRF-TOKEN</c> on writes. The request token
- * is delivered as the JSON body of <c>/api/antiforgery/token</c>; we cache it in
- * module memory (not localStorage — XSS-exfiltratable) and refresh whenever the server
- * rejects a write as 400 Bad Request (typically after an identity change).
+ * ASP.NET Core antiforgery uses a paired token: an HttpOnly cookie token plus a request
+ * token the client must send as `X-XSRF-TOKEN` on writes. The request token is the JSON
+ * body of `/api/antiforgery/token`; it is cached in module memory (not localStorage,
+ * which XSS can read) and refreshed whenever the server rejects a write as 400 Bad
+ * Request (typically after an identity change).
  */
 let cachedRequestToken: string | null = null;
 let inflightTokenFetch: Promise<string> | null = null;
+
+const baseRequestInit: RequestInit = { credentials: 'same-origin' };
 
 async function fetchRequestToken(signal?: AbortSignal): Promise<string> {
     if (inflightTokenFetch) return inflightTokenFetch;
@@ -71,207 +73,125 @@ async function fetchRequestToken(signal?: AbortSignal): Promise<string> {
     return inflightTokenFetch;
 }
 
-async function ensureRequestToken(signal?: AbortSignal): Promise<string> {
-    if (cachedRequestToken) return cachedRequestToken;
-    return fetchRequestToken(signal);
-}
-
-function clearRequestTokenCache(): void {
+/**
+ * Refreshes the cached antiforgery request token. Call after any operation that changes
+ * the caller's identity (login, logout, setup): the server's tokens are bound to the
+ * current user, so the previously cached token fails validation after a transition.
+ */
+export async function refreshAntiforgeryToken(signal?: AbortSignal): Promise<void> {
     cachedRequestToken = null;
+    await fetchRequestToken(signal);
 }
 
-async function withXsrfHeader(
-    headers: Record<string, string>,
-    signal?: AbortSignal,
-): Promise<Record<string, string>> {
-    const token = await ensureRequestToken(signal);
-    return { ...headers, 'X-XSRF-TOKEN': token };
+/** Parses a JSON response body, or yields `undefined` for an empty (e.g. 204) one. */
+async function readBody<T>(response: Response): Promise<T> {
+    const text = await response.text();
+    return (text === '' ? undefined : JSON.parse(text)) as T;
 }
-
-const baseRequestInit: RequestInit = { credentials: 'same-origin' };
 
 export async function getJson<T>(url: string, signal: AbortSignal, label: string): Promise<T> {
     const response = await fetch(url, { ...baseRequestInit, signal });
     if (!response.ok) {
         throw await toApiError(response, label);
     }
-    return (await response.json()) as T;
+    return readBody<T>(response);
 }
+
+type RequestBody = { payload: BodyInit; contentType?: string };
+
+const json = (body: unknown): RequestBody => ({
+    payload: JSON.stringify(body),
+    contentType: 'application/json',
+});
 
 /**
  * Sends a mutating request with the X-XSRF-TOKEN header attached. If the server
- * rejects with 400 (typical when the antiforgery token is identity-bound and the
- * caller's identity has changed since the cached token was issued), the helper
- * refetches the token once and retries before surfacing the failure.
+ * rejects it with 400 (typical when the identity-bound antiforgery token is stale),
+ * the token is refetched and the request retried once before the failure surfaces.
  */
-async function sendMutation(
+async function send<T>(
+    method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     url: string,
-    method: string,
-    body: BodyInit | null,
-    headers: Record<string, string>,
+    body: RequestBody | null,
     label: string,
     signal?: AbortSignal,
-): Promise<Response> {
+): Promise<T> {
     async function attempt(): Promise<Response> {
-        const finalHeaders = await withXsrfHeader(headers, signal);
-        return fetch(url, { ...baseRequestInit, method, headers: finalHeaders, body, signal });
+        const token = cachedRequestToken ?? (await fetchRequestToken(signal));
+        const headers: Record<string, string> = { 'X-XSRF-TOKEN': token };
+        if (body?.contentType) headers['Content-Type'] = body.contentType;
+        return fetch(url, {
+            ...baseRequestInit,
+            method,
+            headers,
+            body: body?.payload ?? null,
+            signal,
+        });
     }
 
     let response = await attempt();
     if (response.status === 400 && cachedRequestToken) {
-        // Drain the failing body so the underlying connection is released, then refresh
-        // the token and retry exactly once.
+        // Drain the failing body so the connection is released, then retry once.
         await response.text().catch(() => undefined);
-        clearRequestTokenCache();
+        cachedRequestToken = null;
         response = await attempt();
     }
     if (!response.ok) {
         throw await toApiError(response, label);
     }
-    return response;
+    return readBody<T>(response);
 }
 
-export async function postJson<T>(
+export function postJson<T = void>(
     url: string,
     body: unknown,
     label: string,
     signal?: AbortSignal,
 ): Promise<T> {
-    const response = await sendMutation(
-        url,
-        'POST',
-        JSON.stringify(body),
-        { 'Content-Type': 'application/json' },
-        label,
-        signal,
-    );
-    return (await response.json()) as T;
+    return send<T>('POST', url, json(body), label, signal);
 }
 
-export async function postJsonNoContent(
-    url: string,
-    body: unknown,
-    label: string,
-    signal?: AbortSignal,
-): Promise<void> {
-    await sendMutation(
-        url,
-        'POST',
-        JSON.stringify(body),
-        { 'Content-Type': 'application/json' },
-        label,
-        signal,
-    );
-}
-
-export async function postFormData<T>(
-    url: string,
-    formData: FormData,
-    label: string,
-    signal?: AbortSignal,
-): Promise<T> {
-    const response = await sendMutation(url, 'POST', formData, {}, label, signal);
-    return (await response.json()) as T;
-}
-
-export async function putJson<T>(
+export function putJson<T = void>(
     url: string,
     body: unknown,
     label: string,
     signal?: AbortSignal,
 ): Promise<T> {
-    const response = await sendMutation(
-        url,
-        'PUT',
-        JSON.stringify(body),
-        { 'Content-Type': 'application/json' },
-        label,
-        signal,
-    );
-    return (await response.json()) as T;
+    return send<T>('PUT', url, json(body), label, signal);
 }
 
-export async function putJsonNoContent(
-    url: string,
-    body: unknown,
-    label: string,
-    signal?: AbortSignal,
-): Promise<void> {
-    await sendMutation(
-        url,
-        'PUT',
-        JSON.stringify(body),
-        { 'Content-Type': 'application/json' },
-        label,
-        signal,
-    );
-}
-
-/**
- * RFC 6902 JSON Patch. `patch` is the array of operations produced by
- * fast-json-patch's `compare()`. Server returns the updated resource.
- */
-export async function patchJson<T>(
+/** RFC 6902 JSON Patch: `patch` is the operation list from fast-json-patch's `compare()`. */
+export function patchJson<T>(
     url: string,
     patch: unknown,
     label: string,
     signal?: AbortSignal,
 ): Promise<T> {
-    const response = await sendMutation(
-        url,
-        'PATCH',
-        JSON.stringify(patch),
-        { 'Content-Type': 'application/json-patch+json' },
-        label,
-        signal,
-    );
-    return (await response.json()) as T;
+    const body = { payload: JSON.stringify(patch), contentType: 'application/json-patch+json' };
+    return send<T>('PATCH', url, body, label, signal);
 }
 
-/**
- * PATCH with a plain JSON body (not RFC 6902) — for endpoints that take a full
- * replacement payload rather than a patch document. Server returns the updated
- * resource.
- */
-export async function patchJsonBody<T>(
+/** PATCH with a plain JSON body, for endpoints that take a replacement payload. */
+export function patchJsonBody<T>(
     url: string,
     body: unknown,
     label: string,
     signal?: AbortSignal,
 ): Promise<T> {
-    const response = await sendMutation(
-        url,
-        'PATCH',
-        JSON.stringify(body),
-        { 'Content-Type': 'application/json' },
-        label,
-        signal,
-    );
-    return (await response.json()) as T;
+    return send<T>('PATCH', url, json(body), label, signal);
 }
 
-export async function deleteRequest(
+export function deleteJson<T = void>(url: string, label: string, signal?: AbortSignal): Promise<T> {
+    return send<T>('DELETE', url, null, label, signal);
+}
+
+export function postFormData<T>(
     url: string,
+    formData: FormData,
     label: string,
     signal?: AbortSignal,
-): Promise<void> {
-    await sendMutation(url, 'DELETE', null, {}, label, signal);
-}
-
-/** DELETE that returns the updated parent resource (sub-resource deletes). */
-export async function deleteJson<T>(url: string, label: string, signal?: AbortSignal): Promise<T> {
-    const response = await sendMutation(url, 'DELETE', null, {}, label, signal);
-    return (await response.json()) as T;
-}
-
-/**
- * Refreshes the cached antiforgery request token. Call after any operation that changes
- * the caller's identity (login, logout, setup) — the server's tokens are bound to the
- * current user and the previously-cached token will fail validation after a transition.
- */
-export async function refreshAntiforgeryToken(signal?: AbortSignal): Promise<void> {
-    clearRequestTokenCache();
-    await fetchRequestToken(signal);
+): Promise<T> {
+    return send<T>('POST', url, { payload: formData }, label, signal);
 }
 
 async function toApiError(response: Response, label: string): Promise<ApiError> {

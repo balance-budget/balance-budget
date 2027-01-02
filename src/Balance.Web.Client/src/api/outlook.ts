@@ -9,7 +9,7 @@ import {
     type CounterpartyId,
     type JournalEntryTemplateId,
 } from '../lib/domain';
-import { deleteRequest, getJson, postJson, putJson } from '../lib/http';
+import { deleteJson, getJson, postJson, putJson } from '../lib/http';
 import { toNumber } from '../lib/money';
 import { queryRoots } from './queryKeys';
 
@@ -345,7 +345,7 @@ export function useDeleteTemplate() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async (id: JournalEntryTemplateId) => {
-            await deleteRequest(`/api/outlook/templates/${id}`, 'delete recurring item');
+            await deleteJson(`/api/outlook/templates/${id}`, 'delete recurring item');
         },
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: outlookKeys.all });

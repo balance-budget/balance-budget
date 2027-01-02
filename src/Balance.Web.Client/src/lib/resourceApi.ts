@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { compare } from 'fast-json-patch';
-import { deleteRequest, getJson, patchJson, postJson } from './http';
+import { deleteJson, getJson, patchJson, postJson } from './http';
 
 /**
  * Builds the standard CRUD hooks for a resource whose endpoints follow the
@@ -86,7 +86,7 @@ export function createResourceCrud<
         const queryClient = useQueryClient();
         return useMutation({
             mutationFn: async (id: TId) => {
-                await deleteRequest(`${basePath}/${id}`, `delete ${label}`);
+                await deleteJson(`${basePath}/${id}`, `delete ${label}`);
             },
             onSuccess: async () => {
                 await queryClient.invalidateQueries({ queryKey: allKey });
