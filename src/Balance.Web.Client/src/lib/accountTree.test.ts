@@ -11,6 +11,7 @@ import {
     groupRootsByType,
     sortSiblings,
 } from './accountTree';
+import { anAccount } from '../test-fixtures';
 
 function account(
     id: string,
@@ -19,20 +20,7 @@ function account(
     parentId: string | null,
     type: Account['type'] = 'Expense',
 ): Account {
-    return {
-        id: asAccountId(id),
-        name,
-        code,
-        type,
-        currencyCode: 'EUR',
-        isPostable: parentId !== null,
-        isLiquid: true,
-        horizon: 'ShortTerm',
-        parentId: parentId === null ? null : asAccountId(parentId),
-        icon: null,
-        balance: { amount: 0, currencyCode: 'EUR' },
-        bankAccount: null,
-    };
+    return anAccount({ id, name, code, parentId, type, isPostable: parentId !== null });
 }
 
 // Car ─ Tax, Car ─ Insurance ─ Liability ; Home ─ Tax

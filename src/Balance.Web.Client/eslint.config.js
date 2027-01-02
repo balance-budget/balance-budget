@@ -193,6 +193,7 @@ export default defineConfig([
             '**/*.config.{ts,js}',
             'vite-plugin-*.ts',
             'src/test.setup.ts',
+            'src/test-fixtures.ts',
             'src/lib/**',
             'src/api/**',
             'src/i18n/**',
