@@ -16,7 +16,11 @@ public sealed record RegisterRowOutput(
     string? LineDescription,
     ReconciliationStatus ReconciliationStatus,
     Money Amount,
-    IReadOnlyList<RegisterRowCounterLeg> Counter
+    IReadOnlyList<RegisterRowCounterLegOutput> Counter
 );
 
-public sealed record RegisterRowCounterLeg(AccountId AccountId, string AccountName, Money Amount);
+public sealed record RegisterRowCounterLegOutput(
+    AccountId AccountId,
+    string AccountName,
+    Money Amount
+);

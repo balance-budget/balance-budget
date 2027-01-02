@@ -192,14 +192,14 @@ internal sealed class RegisterService : IRegisterService
                 account.CurrencyCode
             );
 
-            IReadOnlyList<RegisterRowCounterLeg> counter;
+            IReadOnlyList<RegisterRowCounterLegOutput> counter;
             if (linesByEntry.TryGetValue(row.EntryId, out var sibs))
             {
-                var legs = new List<RegisterRowCounterLeg>(sibs.Count);
+                var legs = new List<RegisterRowCounterLegOutput>(sibs.Count);
                 foreach (var sib in sibs.Where(s => s.LineId != row.LineId).OrderBy(s => s.LineId))
                 {
                     legs.Add(
-                        new RegisterRowCounterLeg(
+                        new RegisterRowCounterLegOutput(
                             sib.AccountId,
                             sib.AccountName,
                             new Money(sib.Amount, sib.CurrencyCode)
@@ -324,7 +324,7 @@ internal sealed class RegisterService : IRegisterService
         var segments = accounts
             .Where(a => activeSegments.Contains(a.Id))
             .OrderBy(a => a.Code, StringComparer.Ordinal)
-            .Select(a => new RegisterSummarySegment(a.Id, a.Name))
+            .Select(a => new RegisterSummarySegmentOutput(a.Id, a.Name))
             .ToList();
 
         var buckets = new List<RegisterSummaryBucketOutput>();
@@ -336,7 +336,10 @@ internal sealed class RegisterService : IRegisterService
         {
             var values = segments
                 .Where(s => sums.ContainsKey((start, s.AccountId)))
-                .Select(s => new RegisterSummaryValue(s.AccountId, sums[(start, s.AccountId)]))
+                .Select(s => new RegisterSummaryValueOutput(
+                    s.AccountId,
+                    sums[(start, s.AccountId)]
+                ))
                 .ToList();
             buckets.Add(new RegisterSummaryBucketOutput(start, values));
         }

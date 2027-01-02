@@ -6,10 +6,10 @@ import type { ReportPeriod } from '../lib/reportPeriod';
 import { toMoney, type Money } from '../lib/money';
 
 type WireDistribution = components['schemas']['DistributionOutput'];
-type WireDistributionSlice = components['schemas']['DistributionSlice'];
+type WireDistributionSlice = components['schemas']['DistributionSliceOutput'];
 type WireFlow = components['schemas']['MoneyFlowOutput'];
-type WireFlowNode = components['schemas']['MoneyFlowNode'];
-type WireFlowLink = components['schemas']['MoneyFlowLink'];
+type WireFlowNode = components['schemas']['MoneyFlowNodeOutput'];
+type WireFlowLink = components['schemas']['MoneyFlowLinkOutput'];
 
 // UI uses lowercase tokens; the wire carries PascalCase enum names.
 export type DistributionType = 'income' | 'expense';

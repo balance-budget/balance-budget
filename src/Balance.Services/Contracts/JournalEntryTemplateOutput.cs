@@ -30,30 +30,6 @@ public sealed record JournalEntryTemplateOutput(
     string? SepaCreditorId
 );
 
-public sealed record CreateJournalEntryTemplateInput(
-    string Name,
-    AccountId AccountId,
-    AccountId? CounterAccountId,
-    CounterpartyId? CounterpartyId,
-    Cadence Cadence,
-    DateOnly AnchorDate,
-    DateOnly? EndDate,
-    long ExpectedAmount,
-    string? MandateId,
-    string? SepaCreditorId
-);
-
-public sealed record UpdateJournalEntryTemplateInput(
-    string Name,
-    AccountId AccountId,
-    AccountId? CounterAccountId,
-    CounterpartyId? CounterpartyId,
-    Cadence Cadence,
-    DateOnly AnchorDate,
-    DateOnly? EndDate,
-    long ExpectedAmount
-);
-
 /// <summary>
 /// A detected, not-yet-confirmed recurring pattern mined from history (ADR-0027 hybrid model) —
 /// surfaced for the user to accept (creating a real <c>JournalEntryTemplate</c>) or dismiss. Never

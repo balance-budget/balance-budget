@@ -315,7 +315,7 @@ internal sealed class AccountService : IAccountService
             _dbContext.JournalLines.Where(l => l.AccountId == a.Id).Sum(l => (long?)l.Amount) ?? 0L,
             _dbContext
                 .BankAccounts.Where(ba => ba.AccountId == a.Id)
-                .Select(ba => new BankAccountSummary(
+                .Select(ba => new BankAccountSummaryOutput(
                     ba.Iban,
                     ba.AccountNumber,
                     ba.Bic,
@@ -440,7 +440,7 @@ internal sealed class AccountService : IAccountService
         AccountId? ParentAccountId,
         string? IconName,
         long OwnRawSum,
-        BankAccountSummary? BankAccount,
+        BankAccountSummaryOutput? BankAccount,
         DateTime CreatedAt,
         DateTime UpdatedAt
     );

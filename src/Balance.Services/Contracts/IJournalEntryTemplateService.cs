@@ -1,3 +1,4 @@
+using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
 
 namespace Balance.Services.Contracts;
@@ -38,3 +39,27 @@ public interface IJournalEntryTemplateService
         CancellationToken cancellationToken
     );
 }
+
+public sealed record CreateJournalEntryTemplateInput(
+    string Name,
+    AccountId AccountId,
+    AccountId? CounterAccountId,
+    CounterpartyId? CounterpartyId,
+    Cadence Cadence,
+    DateOnly AnchorDate,
+    DateOnly? EndDate,
+    long ExpectedAmount,
+    string? MandateId,
+    string? SepaCreditorId
+);
+
+public sealed record UpdateJournalEntryTemplateInput(
+    string Name,
+    AccountId AccountId,
+    AccountId? CounterAccountId,
+    CounterpartyId? CounterpartyId,
+    Cadence Cadence,
+    DateOnly AnchorDate,
+    DateOnly? EndDate,
+    long ExpectedAmount
+);

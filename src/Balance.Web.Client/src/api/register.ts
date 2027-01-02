@@ -18,7 +18,7 @@ import { accountsKeys } from './accounts';
 
 type WireRegisterRow = components['schemas']['RegisterRowOutput'];
 type WirePagedRegisterRows = components['schemas']['PagedOutputOfRegisterRowOutput'];
-type WireCounterLeg = components['schemas']['RegisterRowCounterLeg'];
+type WireCounterLeg = components['schemas']['RegisterRowCounterLegOutput'];
 type WireRegisterSummary = components['schemas']['RegisterSummaryOutput'];
 
 export type ReconciliationStatus = 'Uncleared' | 'Cleared' | 'Reconciled';

@@ -23,7 +23,7 @@ internal sealed class BankStatementDetectionService : IBankStatementDetectionSer
         _importService = importService;
     }
 
-    public async Task<IReadOnlyList<DetectedImportOutcome>> DetectAndImportAsync(
+    public async Task<IReadOnlyList<DetectedImportOutput>> DetectAndImportAsync(
         IReadOnlyList<ImportFile> files,
         CancellationToken cancellationToken
     )
@@ -37,14 +37,14 @@ internal sealed class BankStatementDetectionService : IBankStatementDetectionSer
             .Where(b => b.AccountId != null)
             .ToListAsync(cancellationToken);
 
-        var outcomes = new List<DetectedImportOutcome>(files.Count);
+        var outcomes = new List<DetectedImportOutput>(files.Count);
         foreach (var file in files)
             outcomes.Add(await DetectOneAsync(file, ownedAccounts, cancellationToken));
 
         return outcomes;
     }
 
-    private async Task<DetectedImportOutcome> DetectOneAsync(
+    private async Task<DetectedImportOutput> DetectOneAsync(
         ImportFile file,
         IReadOnlyList<BankAccount> ownedAccounts,
         CancellationToken cancellationToken
@@ -96,7 +96,7 @@ internal sealed class BankStatementDetectionService : IBankStatementDetectionSer
 
         var result = await _importService.ImportAsync(account.Id, file.Content, cancellationToken);
         if (result.IsFailure)
-            return new DetectedImportOutcome(
+            return new DetectedImportOutput(
                 file.FileName,
                 ImportFileStatus.Failed,
                 account.Id,
@@ -106,7 +106,7 @@ internal sealed class BankStatementDetectionService : IBankStatementDetectionSer
                 result.Error!.Code
             );
 
-        return new DetectedImportOutcome(
+        return new DetectedImportOutput(
             file.FileName,
             ImportFileStatus.Imported,
             account.Id,
@@ -117,7 +117,7 @@ internal sealed class BankStatementDetectionService : IBankStatementDetectionSer
         );
     }
 
-    private static DetectedImportOutcome Unresolved(
+    private static DetectedImportOutput Unresolved(
         ImportFile file,
         ImportFileStatus status,
         string? anchor,

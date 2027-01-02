@@ -120,7 +120,7 @@ internal static class BankAccountEndpoints
 
     private static async Task<
         Results<
-            Ok<ImportResult>,
+            Ok<ImportOutput>,
             NotFound<ProblemDetails>,
             Conflict<ProblemDetails>,
             UnprocessableEntity<ProblemDetails>,

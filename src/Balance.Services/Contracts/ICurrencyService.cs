@@ -26,3 +26,16 @@ public interface ICurrencyService
 
     Task<Result> DeleteAsync(CurrencyCode code, CancellationToken cancellationToken);
 }
+
+public sealed record CreateCurrencyInput(
+    CurrencyCode Code,
+    string Name,
+    int MinorUnitScale,
+    string? Symbol
+);
+
+public sealed record UpdateCurrencyInput
+{
+    public required string Name { get; set; }
+    public string? Symbol { get; set; }
+}

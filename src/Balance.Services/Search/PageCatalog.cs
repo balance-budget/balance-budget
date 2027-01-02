@@ -32,7 +32,7 @@ internal static class PageCatalog
         new PageEntry("Settings · Tokens", "/settings/tokens", ["api", "pat"]),
     ];
 
-    public static IEnumerable<PageHit> Match(string needle)
+    public static IEnumerable<PageHitOutput> Match(string needle)
     {
         // Case-insensitive substring against the label or any keyword. Order is
         // intentional: declaration order matches the sidebar so primary
@@ -42,7 +42,7 @@ internal static class PageCatalog
                 e.Label.Contains(needle, StringComparison.OrdinalIgnoreCase)
                 || e.Keywords.Any(k => k.Contains(needle, StringComparison.OrdinalIgnoreCase))
             )
-            .Select(e => new PageHit(e.Label, e.Route));
+            .Select(e => new PageHitOutput(e.Label, e.Route));
     }
 
     private sealed record PageEntry(string Label, string Route, IReadOnlyList<string> Keywords);

@@ -159,8 +159,8 @@ internal sealed class DashboardService : IDashboardService
             .ToDictionary(
                 g => g.Key,
                 g =>
-                    (IReadOnlyList<TrendDelta>)
-                        [.. g.OrderBy(r => r.Date).Select(r => new TrendDelta(r.Date, r.Sum))]
+                    (IReadOnlyList<TrendDeltaOutput>)
+                        [.. g.OrderBy(r => r.Date).Select(r => new TrendDeltaOutput(r.Date, r.Sum))]
             );
 
         // Skip flat-zero accounts (zero opening *and* no in-window activity). Forward-fill
@@ -175,7 +175,7 @@ internal sealed class DashboardService : IDashboardService
                 Deltas = deltasByAccount.GetValueOrDefault(a.Id, []),
             })
             .Where(a => a.Opening != 0L || a.Deltas.Count > 0)
-            .Select(a => new AccountTrendSeries(a.Id, a.Name, a.Horizon, a.Opening, a.Deltas))
+            .Select(a => new AccountTrendSeriesOutput(a.Id, a.Name, a.Horizon, a.Opening, a.Deltas))
             .ToList();
 
         return new AccountBalanceTrendOutput(series, periodStart, today, range, currencyCode);
@@ -259,7 +259,7 @@ internal sealed class DashboardService : IDashboardService
             .OrderBy(r => r.Date)
             .ToListAsync(cancellationToken);
 
-        var points = new List<NetWorthPoint>();
+        var points = new List<NetWorthPointOutput>();
         var idx = 0;
         for (var month = startMonth; month <= currentMonthStart; month = month.AddMonths(1))
         {
@@ -273,7 +273,7 @@ internal sealed class DashboardService : IDashboardService
                 idx++;
             }
 
-            points.Add(new NetWorthPoint(asOf, cumAll, cumLiquid));
+            points.Add(new NetWorthPointOutput(asOf, cumAll, cumLiquid));
         }
 
         return new NetWorthTrendOutput(points, range, currencyCode);

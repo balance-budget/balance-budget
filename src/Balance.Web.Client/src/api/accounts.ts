@@ -9,7 +9,7 @@ import { createResourceCrud } from '../lib/resourceApi';
 
 type WireAccount = components['schemas']['AccountOutput'];
 type WirePagedAccounts = components['schemas']['PagedOutputOfAccountOutput'];
-type WireBankAccountSummary = components['schemas']['BankAccountSummary'];
+type WireBankAccountSummary = components['schemas']['BankAccountSummaryOutput'];
 type WireCreateRequest = components['schemas']['CreateAccountRequest'];
 type WireUpdateInput = components['schemas']['UpdateAccountInput'];
 

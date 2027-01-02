@@ -17,8 +17,8 @@ public sealed record MoneyFlowOutput(
     DateOnly From,
     DateOnly To,
     CurrencyCode CurrencyCode,
-    IReadOnlyList<MoneyFlowNode> Nodes,
-    IReadOnlyList<MoneyFlowLink> Links
+    IReadOnlyList<MoneyFlowNodeOutput> Nodes,
+    IReadOnlyList<MoneyFlowLinkOutput> Links
 );
 
 /// <summary>
@@ -31,7 +31,7 @@ public sealed record MoneyFlowOutput(
 /// movement this period — so the renderer shows an expand affordance only where a click does
 /// something.
 /// </summary>
-public sealed record MoneyFlowNode(
+public sealed record MoneyFlowNodeOutput(
     string Id,
     string Name,
     MoneyFlowNodeKind Kind,
@@ -40,10 +40,10 @@ public sealed record MoneyFlowNode(
 );
 
 /// <summary>
-/// One directed flow between two <see cref="MoneyFlowNode"/>s. <see cref="Value"/> is always a
+/// One directed flow between two <see cref="MoneyFlowNodeOutput"/>s. <see cref="Value"/> is always a
 /// positive magnitude (the absolute Net movement on that edge); direction encodes in/out.
 /// </summary>
-public sealed record MoneyFlowLink(string Source, string Target, Money Value);
+public sealed record MoneyFlowLinkOutput(string Source, string Target, Money Value);
 
 public enum MoneyFlowNodeKind
 {

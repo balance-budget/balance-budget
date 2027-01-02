@@ -21,8 +21,8 @@ type WirePagedBankAccounts = components['schemas']['PagedOutputOfBankAccountOutp
 type WireBankAccountImporter = components['schemas']['BankAccountImporterOutput'];
 type WireCreateRequest = components['schemas']['CreateBankAccountRequest'];
 type WireUpdateInput = components['schemas']['UpdateBankAccountInput'];
-type WireImportResult = components['schemas']['ImportResult'];
-type WireDetectedImportOutcome = components['schemas']['DetectedImportOutcome'];
+type WireImportResult = components['schemas']['ImportOutput'];
+type WireDetectedImportOutcome = components['schemas']['DetectedImportOutput'];
 
 export type BankAccountType = 'Current' | 'Savings' | 'Card';
 

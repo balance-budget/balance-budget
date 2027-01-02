@@ -25,7 +25,7 @@ internal sealed class BankTransactionImportService : IBankTransactionImportServi
         _extractorsByKey = extractors.ToDictionary(e => e.Key, StringComparer.Ordinal);
     }
 
-    public async Task<Result<ImportResult>> ImportAsync(
+    public async Task<Result<ImportOutput>> ImportAsync(
         BankAccountId bankAccountId,
         Stream stream,
         CancellationToken cancellationToken
@@ -74,7 +74,7 @@ internal sealed class BankTransactionImportService : IBankTransactionImportServi
 
         var extracted = extractResult.Value;
         if (extracted.Count == 0)
-            return new ImportResult(0, 0);
+            return new ImportOutput(0, 0);
 
         for (var attempt = 0; attempt <= MaxRetries; attempt++)
         {
@@ -99,7 +99,7 @@ internal sealed class BankTransactionImportService : IBankTransactionImportServi
         );
     }
 
-    private async Task<Result<ImportResult>> PartitionAndSaveAsync(
+    private async Task<Result<ImportOutput>> PartitionAndSaveAsync(
         BankAccountId bankAccountId,
         IReadOnlyList<BankTransaction> extracted,
         CancellationToken cancellationToken
@@ -126,7 +126,7 @@ internal sealed class BankTransactionImportService : IBankTransactionImportServi
         }
 
         if (toInsert.Count == 0)
-            return new ImportResult(0, skipped);
+            return new ImportOutput(0, skipped);
 
         await ResolveMetadataKeysAsync(toInsert, cancellationToken);
 
@@ -135,7 +135,7 @@ internal sealed class BankTransactionImportService : IBankTransactionImportServi
         if (saveResult.IsFailure)
             return saveResult.Error;
 
-        return new ImportResult(toInsert.Count, skipped);
+        return new ImportOutput(toInsert.Count, skipped);
     }
 
     // Extractors stage metadata as values whose `Key` nav carries the key Name but no Id
