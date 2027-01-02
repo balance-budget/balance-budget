@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AccountId, JournalLineId } from '../lib/domain';
 import { postJson } from '../lib/http';
-import { queryRoots } from './queryKeys';
+import { invalidate, LEDGER_ROOTS } from './queryKeys';
 
 /**
  * Bulk reassign: re-point the selected journal lines to another postable account of
@@ -21,9 +21,6 @@ export function useReassignJournalLines() {
                 'reassign journal lines',
             );
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: queryRoots.accounts });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.journalEntries });
-        },
+        onSuccess: () => invalidate(queryClient, LEDGER_ROOTS),
     });
 }
