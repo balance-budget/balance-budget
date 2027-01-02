@@ -1,8 +1,8 @@
 using Balance.Data.Entities;
 using Balance.Data.Entities.Ids;
 using Balance.Services.Contracts;
-using Balance.Web.Filters;
 using Balance.Web.Mappers;
+using Balance.Web.Validation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
@@ -70,7 +70,7 @@ internal static class AccountEndpoints
     )
     {
         var skip = request.Skip ?? 0;
-        var take = request.Take ?? ListAccountRegisterRequest.DefaultPageSize;
+        var take = request.Take ?? Paging.DefaultPageSize;
         var filter = new RegisterListFilter(
             request.Q,
             request.PostedAccountId,

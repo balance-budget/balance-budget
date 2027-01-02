@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace Balance.Web.Filters;
+namespace Balance.Web.Validation;
 
 internal static class ValidationEndpointFilterExtensions
 {

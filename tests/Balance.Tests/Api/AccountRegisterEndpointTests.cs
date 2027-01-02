@@ -283,7 +283,7 @@ internal sealed class AccountRegisterEndpointTests : EndpointsTestsBase
     }
 
     [Test]
-    public async Task GetRegister_take_zero_returns_empty_list()
+    public async Task GetRegister_take_zero_returns_400()
     {
         using var client = Factory.CreateClient();
         var currency = await CreateIsolatedCurrencyAsync(client);
@@ -293,25 +293,12 @@ internal sealed class AccountRegisterEndpointTests : EndpointsTestsBase
             "Asset",
             currency
         );
-        var salary = await CreateAccountAsync(
-            client,
-            $"Reg-T0-Salary-{Guid.NewGuid():N}",
-            "Income",
-            currency
+
+        using var response = await client.GetAsync(
+            new Uri($"/api/accounts/{checking.Id}/register?take=0", UriKind.Relative)
         );
 
-        await PostJournalEntryAsync(
-            client,
-            new DateOnly(2026, 5, 6),
-            [
-                new CreateJournalLineRequestDto(checking.Id, 100L, null),
-                new CreateJournalLineRequestDto(salary.Id, -100L, null),
-            ]
-        );
-
-        var rows = await GetRegisterAsync(client, checking.Id, skip: 0, take: 0);
-
-        await Assert.That(rows.Count).IsEqualTo(0);
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
     }
 
     [Test]

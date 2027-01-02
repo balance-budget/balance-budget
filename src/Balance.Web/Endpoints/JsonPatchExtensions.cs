@@ -2,7 +2,7 @@ using Balance.Services.Contracts;
 using FluentValidation;
 using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
 
-namespace Balance.Web.Filters;
+namespace Balance.Web.Endpoints;
 
 internal static class JsonPatchExtensions
 {
@@ -42,10 +42,7 @@ internal static class JsonPatchExtensions
             var result = await validator.ValidateAsync(snapshot, cancellationToken);
             if (!result.IsValid)
             {
-                var errors = result
-                    .Errors.GroupBy(e => e.PropertyName)
-                    .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
-                return new ValidationError(errors);
+                return new ValidationError(result.ToDictionary().AsReadOnly());
             }
         }
 
