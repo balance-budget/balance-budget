@@ -64,7 +64,7 @@ internal sealed class SearchEndpointTests : HostedTestsBase
     }
 
     [Test]
-    public async Task Search_pages_section_matches_label_case_insensitive()
+    public async Task Search_pages_section_matches_keywords()
     {
         using var client = Factory.CreateClient();
         using var response = await client.GetAsync(
@@ -72,7 +72,19 @@ internal sealed class SearchEndpointTests : HostedTestsBase
         );
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
         var output = await response.Content.ReadFromJsonAsync<SearchOutputDto>();
-        await Assert.That(output!.Pages.Items.Select(p => p.Label)).Contains("Journal");
+        await Assert.That(output!.Pages.Items.Select(p => p.Route)).Contains("/activity");
+    }
+
+    [Test]
+    public async Task Search_pages_section_matches_label_case_insensitive()
+    {
+        using var client = Factory.CreateClient();
+        using var response = await client.GetAsync(
+            new Uri("/api/search?q=ACTIVITY", UriKind.Relative)
+        );
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        var output = await response.Content.ReadFromJsonAsync<SearchOutputDto>();
+        await Assert.That(output!.Pages.Items.Select(p => p.Label)).Contains("Activity");
     }
 
     private static async Task<TOut> PostAsync<TIn, TOut>(HttpClient client, string url, TIn body)
