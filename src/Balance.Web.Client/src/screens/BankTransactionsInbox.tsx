@@ -5,7 +5,6 @@ import { plural, t } from '@lingui/core/macro';
 import { Plural, Trans, useLingui } from '@lingui/react/macro';
 import { useAccountIndex, useAccounts } from '../api/accounts';
 import {
-    bankAccountTypeIcon,
     formatBankAccountIdentifier,
     formatBankAccountLabel,
     useBankAccounts,
@@ -63,6 +62,7 @@ import {
     type RowStatus,
 } from './bankTransactionsInbox.state';
 import { useInboxEditor, type ActionBarProps } from './bankTransactionsInbox.hooks';
+import { bankAccountTypeIcon } from '../lib/visualHints';
 
 const PAGE_SIZE = 50;
 

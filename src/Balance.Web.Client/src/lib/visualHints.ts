@@ -1,10 +1,20 @@
 import type { IconName } from '../components/Icon';
-import type { AccountType } from './domain';
+import type { AccountType, BankAccountType } from './domain';
 
 export type VisualHint = {
     accentColor: string;
     iconName: IconName;
 };
+
+const ICON_BY_BANK_ACCOUNT_TYPE: Record<BankAccountType, IconName> = {
+    Current: 'landmark',
+    Savings: 'piggy-bank',
+    Card: 'credit-card',
+};
+
+export function bankAccountTypeIcon(type: BankAccountType): IconName {
+    return ICON_BY_BANK_ACCOUNT_TYPE[type];
+}
 
 const ICON_BY_TYPE: Record<AccountType, IconName> = {
     Asset: 'wallet',

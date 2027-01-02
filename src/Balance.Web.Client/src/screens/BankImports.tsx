@@ -3,7 +3,6 @@ import { DropZone, FileTrigger, Text, type FileDropItem } from 'react-aria-compo
 import { Link } from '@tanstack/react-router';
 import { Plural, Trans, useLingui } from '@lingui/react/macro';
 import {
-    bankAccountTypeIcon,
     formatBankAccountLabel,
     formatBankAccountSubline,
     useBankAccounts,
@@ -20,6 +19,7 @@ import { Select, SelectItem } from '../components/ui/Select';
 import { Panel, SectionHead } from '../components/Panel';
 import { Skeleton } from '../components/Skeleton';
 import { ApiError } from '../lib/http';
+import { bankAccountTypeIcon } from '../lib/visualHints';
 
 type ImportFeedback =
     { kind: 'success'; imported: number; skipped: number } | { kind: 'error'; message: string };

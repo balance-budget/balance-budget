@@ -5,7 +5,6 @@ import { msg, t } from '@lingui/core/macro';
 import type { MessageDescriptor } from '@lingui/core';
 import {
     BANK_ACCOUNT_OWNER_FILTERS,
-    bankAccountTypeIcon,
     formatBankAccountLabel,
     formatBankAccountSubline,
     useBankAccount,
@@ -33,6 +32,7 @@ import type { BankAccountId } from '../lib/domain';
 import { handleActionError } from '../lib/formErrors';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { BankAccountFormModal } from './BankAccountForm';
+import { bankAccountTypeIcon } from '../lib/visualHints';
 
 const PAGE_SIZE = 50;
 
