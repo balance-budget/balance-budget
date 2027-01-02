@@ -17,7 +17,7 @@ import { i18n } from '../i18n/i18n';
 import { BANK_ACCOUNT_TYPE_LABELS } from '../i18n/labels';
 import type { Page } from '../lib/paging';
 import { createResourceCrud } from '../lib/resourceApi';
-import { bankTransactionsKeys } from './bankTransactions';
+import { queryRoots } from './queryKeys';
 
 type WireBankAccount = components['schemas']['BankAccountOutput'];
 type WirePagedBankAccounts = components['schemas']['PagedOutputOfBankAccountOutput'];
@@ -111,7 +111,7 @@ export function formatBankAccountSubline(ba: BankAccount): string {
 }
 
 export const bankAccountsKeys = {
-    all: ['bank-accounts'] as const,
+    all: queryRoots.bankAccounts,
     list: () => [...bankAccountsKeys.all, 'list'] as const,
     page: (skip: number, take: number, q: string, owner: BankAccountOwnerFilter) =>
         [...bankAccountsKeys.all, 'page', { skip, take, q, owner }] as const,
@@ -275,7 +275,7 @@ export function useImportStatement() {
             await queryClient.invalidateQueries({
                 queryKey: bankAccountsKeys.detail(vars.bankAccountId),
             });
-            await queryClient.invalidateQueries({ queryKey: bankTransactionsKeys.all });
+            await queryClient.invalidateQueries({ queryKey: queryRoots.bankTransactions });
         },
     });
 }
@@ -301,7 +301,7 @@ export function useDetectAndImportStatements() {
         },
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: bankAccountsKeys.all });
-            await queryClient.invalidateQueries({ queryKey: bankTransactionsKeys.all });
+            await queryClient.invalidateQueries({ queryKey: queryRoots.bankTransactions });
         },
     });
 }

@@ -14,7 +14,7 @@ import { getJson } from '../lib/http';
 import { toMoney, type Money } from '../lib/money';
 import type { Page } from '../lib/paging';
 import type { RegisterSummaryBucketSize, RegisterSummaryRange } from '../lib/registerSummary';
-import { accountsKeys } from './accounts';
+import { queryRoots } from './queryKeys';
 
 type WireRegisterRow = components['schemas']['RegisterRowOutput'];
 type WirePagedRegisterRows = components['schemas']['PagedOutputOfRegisterRowOutput'];
@@ -61,7 +61,7 @@ export type RegisterFilters = {
 };
 
 export const registerKeys = {
-    all: [...accountsKeys.all, 'register'] as const,
+    all: [...queryRoots.accounts, 'register'] as const,
     list: (accountId: AccountId, skip: number, take: number, filters: RegisterFilters) =>
         [...registerKeys.all, accountId, { skip, take, ...filters }] as const,
     summary: (

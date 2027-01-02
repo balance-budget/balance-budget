@@ -38,13 +38,13 @@ const router = createRouter({
 
 function isAuthFlowQuery(queryKey: readonly unknown[]): boolean {
     // The /me bootstrap probe handles its own 401 (it's literally asking "am I logged in?").
-    return queryKey[0] === authKeys.me[0];
+    return queryKey[0] === authKeys.all[0];
 }
 
 function handleUnauthenticated() {
     const currentPath = window.location.pathname;
     if (currentPath === '/login' || currentPath === '/setup') return;
-    queryClient.setQueryData(authKeys.me, null);
+    queryClient.setQueryData(authKeys.me(), null);
     void router.navigate({
         to: '/login',
         search: { returnTo: currentPath },

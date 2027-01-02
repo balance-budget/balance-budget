@@ -3,11 +3,9 @@ import { useBlocker } from '@tanstack/react-router';
 import { type Selection } from 'react-aria-components';
 import { t } from '@lingui/core/macro';
 import { useQueryClient } from '@tanstack/react-query';
-import { accountsKeys } from '../api/accounts';
-import { bankAccountsKeys, type BankAccount } from '../api/bankAccounts';
-import { journalEntriesKeys } from '../api/journalEntries';
-import { bankTransactionsKeys, type BankTransaction } from '../api/bankTransactions';
-import { counterpartiesKeys, type Counterparty } from '../api/counterparties';
+import { type BankAccount } from '../api/bankAccounts';
+import { type BankTransaction } from '../api/bankTransactions';
+import { type Counterparty } from '../api/counterparties';
 import { type ComboBoxItem } from '../components/ui/combobox.state';
 import { useToast } from '../components/ui/Toast';
 import {
@@ -40,6 +38,7 @@ import {
     type SaveAllSummary,
 } from './bankTransactionsInbox.state';
 import type { components } from '../lib/api-types.gen';
+import { queryRoots } from '../api/queryKeys';
 
 type WireCounterparty = components['schemas']['CounterpartyOutput'];
 type WireJournalEntry = components['schemas']['JournalEntryOutput'];
@@ -423,11 +422,11 @@ export function useInboxEditor({
             },
         });
 
-        await queryClient.invalidateQueries({ queryKey: bankTransactionsKeys.all });
-        await queryClient.invalidateQueries({ queryKey: journalEntriesKeys.all });
-        await queryClient.invalidateQueries({ queryKey: counterpartiesKeys.all });
-        await queryClient.invalidateQueries({ queryKey: bankAccountsKeys.all });
-        await queryClient.invalidateQueries({ queryKey: accountsKeys.all });
+        await queryClient.invalidateQueries({ queryKey: queryRoots.bankTransactions });
+        await queryClient.invalidateQueries({ queryKey: queryRoots.journalEntries });
+        await queryClient.invalidateQueries({ queryKey: queryRoots.counterparties });
+        await queryClient.invalidateQueries({ queryKey: queryRoots.bankAccounts });
+        await queryClient.invalidateQueries({ queryKey: queryRoots.accounts });
 
         // Refetch settled — saved rows have left the inbox list, so drop the
         // optimistic-hidden shadow.
@@ -513,8 +512,8 @@ export function useInboxEditor({
             },
         });
 
-        await queryClient.invalidateQueries({ queryKey: bankTransactionsKeys.all });
-        await queryClient.invalidateQueries({ queryKey: journalEntriesKeys.all });
+        await queryClient.invalidateQueries({ queryKey: queryRoots.bankTransactions });
+        await queryClient.invalidateQueries({ queryKey: queryRoots.journalEntries });
 
         setSavedIds(new Set());
         setSaving(false);

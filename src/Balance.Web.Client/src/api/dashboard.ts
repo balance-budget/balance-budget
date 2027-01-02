@@ -3,6 +3,7 @@ import type { components } from '../lib/api-types.gen';
 import { asAccountId, type AccountId, type AccountTrend, type TrendPoint } from '../lib/domain';
 import { getJson } from '../lib/http';
 import { toMoney, type Money } from '../lib/money';
+import { queryRoots } from './queryKeys';
 
 type WireSummary = components['schemas']['DashboardSummaryOutput'];
 type WireTrend = components['schemas']['AccountBalanceTrendOutput'];
@@ -82,7 +83,7 @@ export type TopExpenses = {
 };
 
 export const dashboardKeys = {
-    all: ['dashboard'] as const,
+    all: queryRoots.dashboard,
     summary: () => [...dashboardKeys.all, 'summary'] as const,
     accountBalanceTrend: (range: TrendRange) =>
         [...dashboardKeys.all, 'account-balance-trend', range] as const,

@@ -6,6 +6,7 @@ import { type AccountId, type AccountType, type Horizon, asAccountId } from '../
 import { getJson } from '../lib/http';
 import { toMoney, type Money } from '../lib/money';
 import { createResourceCrud } from '../lib/resourceApi';
+import { queryRoots } from './queryKeys';
 
 type WireAccount = components['schemas']['AccountOutput'];
 type WirePagedAccounts = components['schemas']['PagedOutputOfAccountOutput'];
@@ -45,7 +46,7 @@ export type Account = {
 };
 
 export const accountsKeys = {
-    all: ['accounts'] as const,
+    all: queryRoots.accounts,
     list: () => [...accountsKeys.all, 'list'] as const,
     detail: (id: AccountId) => [...accountsKeys.all, 'detail', id] as const,
 };

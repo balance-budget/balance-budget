@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components } from '../lib/api-types.gen';
 import { getJson, postJsonNoContent, putJsonNoContent, refreshAntiforgeryToken } from '../lib/http';
+import { queryRoots } from './queryKeys';
 
 type WireCurrentUser = components['schemas']['CurrentUserResponse'];
 type WireLoginRequest = components['schemas']['LoginRequest'];
@@ -20,7 +21,8 @@ export type CurrentUser = {
 };
 
 export const authKeys = {
-    me: ['auth', 'me'] as const,
+    all: queryRoots.auth,
+    me: () => [...authKeys.all, 'me'] as const,
 };
 
 function toCurrentUser(wire: WireCurrentUser): CurrentUser {
@@ -38,7 +40,7 @@ function toCurrentUser(wire: WireCurrentUser): CurrentUser {
 
 export function useCurrentUser() {
     return useQuery({
-        queryKey: authKeys.me,
+        queryKey: authKeys.me(),
         queryFn: async ({ signal }) => {
             try {
                 const wire = await getJson<WireCurrentUser>(
@@ -72,7 +74,7 @@ export function useLogin() {
             await refreshAntiforgeryToken();
         },
         onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: authKeys.me });
+            await queryClient.invalidateQueries({ queryKey: authKeys.me() });
         },
     });
 }
@@ -84,7 +86,7 @@ export function useLogout() {
             await postJsonNoContent('/api/auth/logout', {}, 'log out');
         },
         onSuccess: () => {
-            queryClient.setQueryData(authKeys.me, null);
+            queryClient.setQueryData(authKeys.me(), null);
             queryClient.clear();
         },
     });
@@ -97,7 +99,7 @@ export function useUpdatePreferences() {
             await putJsonNoContent('/api/auth/me/preferences', request, 'save preferences');
         },
         onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: authKeys.me });
+            await queryClient.invalidateQueries({ queryKey: authKeys.me() });
         },
     });
 }
@@ -110,7 +112,7 @@ export function useSetup() {
             await refreshAntiforgeryToken();
         },
         onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: authKeys.me });
+            await queryClient.invalidateQueries({ queryKey: authKeys.me() });
         },
     });
 }

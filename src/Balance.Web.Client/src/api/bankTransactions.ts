@@ -17,10 +17,7 @@ import {
 import { getJson, postJson } from '../lib/http';
 import { toMoney, toNumber, type Money } from '../lib/money';
 import type { Page } from '../lib/paging';
-import { accountsKeys } from './accounts';
-import { bankAccountsKeys } from './bankAccounts';
-import { counterpartiesKeys } from './counterparties';
-import { journalEntriesKeys } from './journalEntries';
+import { queryRoots } from './queryKeys';
 
 type WireBankTransaction = components['schemas']['BankTransactionOutput'];
 type WirePagedBankTransactions = components['schemas']['PagedOutputOfBankTransactionOutput'];
@@ -128,10 +125,12 @@ export type BankTransactionDetail = BankTransaction & {
 };
 
 export const bankTransactionsKeys = {
-    all: ['bank-transactions'] as const,
+    all: queryRoots.bankTransactions,
     list: (skip: number, take: number, filter: BankTransactionFilter, q: string) =>
         [...bankTransactionsKeys.all, 'list', { skip, take, filter, q }] as const,
     detail: (id: BankTransactionId) => [...bankTransactionsKeys.all, 'detail', id] as const,
+    attachCandidates: (id: BankTransactionId | null, dateWindowDays: number) =>
+        [...bankTransactionsKeys.all, 'attach-candidates', id, dateWindowDays] as const,
 };
 
 function toBankTransaction(wire: WireBankTransaction): BankTransaction {
@@ -283,16 +282,15 @@ export function useCategorizeBankTransaction() {
                 args.request,
                 'categorize bank transaction',
             );
-            // Brand the escaping id at the boundary (ADR-0006). Mapped inline rather than
-            // through journalEntries' toEntry to avoid deepening the existing import cycle.
+            // Callers only need the new entry's id; brand it at the boundary (ADR-0006).
             return { ...wire, id: asJournalEntryId(wire.id) };
         },
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: bankTransactionsKeys.all });
-            await queryClient.invalidateQueries({ queryKey: journalEntriesKeys.all });
-            await queryClient.invalidateQueries({ queryKey: counterpartiesKeys.all });
-            await queryClient.invalidateQueries({ queryKey: bankAccountsKeys.all });
-            await queryClient.invalidateQueries({ queryKey: accountsKeys.all });
+            await queryClient.invalidateQueries({ queryKey: queryRoots.journalEntries });
+            await queryClient.invalidateQueries({ queryKey: queryRoots.counterparties });
+            await queryClient.invalidateQueries({ queryKey: queryRoots.bankAccounts });
+            await queryClient.invalidateQueries({ queryKey: queryRoots.accounts });
         },
     });
 }
@@ -327,7 +325,7 @@ export function useAttachBankTransaction() {
         },
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: bankTransactionsKeys.all });
-            await queryClient.invalidateQueries({ queryKey: journalEntriesKeys.all });
+            await queryClient.invalidateQueries({ queryKey: queryRoots.journalEntries });
         },
     });
 }
@@ -345,14 +343,14 @@ export function useDetachBankTransaction() {
         },
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: bankTransactionsKeys.all });
-            await queryClient.invalidateQueries({ queryKey: journalEntriesKeys.all });
+            await queryClient.invalidateQueries({ queryKey: queryRoots.journalEntries });
         },
     });
 }
 
 export function useAttachCandidates(id: BankTransactionId | null, dateWindowDays: number) {
     return useQuery({
-        queryKey: [...bankTransactionsKeys.all, 'attach-candidates', id, dateWindowDays] as const,
+        queryKey: bankTransactionsKeys.attachCandidates(id, dateWindowDays),
         enabled: id !== null,
         queryFn: async ({ signal }) => {
             const wire = await getJson<WireAttachCandidate[]>(

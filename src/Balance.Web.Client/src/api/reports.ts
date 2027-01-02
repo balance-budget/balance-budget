@@ -4,6 +4,7 @@ import { asAccountId, type AccountId } from '../lib/domain';
 import { getJson } from '../lib/http';
 import type { ReportPeriod } from '../lib/reportPeriod';
 import { toMoney, type Money } from '../lib/money';
+import { queryRoots } from './queryKeys';
 
 type WireDistribution = components['schemas']['DistributionOutput'];
 type WireDistributionSlice = components['schemas']['DistributionSliceOutput'];
@@ -56,7 +57,7 @@ export type MoneyFlow = {
 export const HUB_NODE_ID = 'hub';
 
 export const reportKeys = {
-    all: ['reports'] as const,
+    all: queryRoots.reports,
     distribution: (
         type: DistributionType,
         period: ReportPeriod,

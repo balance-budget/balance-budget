@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components } from '../lib/api-types.gen';
 import { getJson, postJson, postJsonNoContent } from '../lib/http';
+import { queryRoots } from './queryKeys';
 
 type WireUser = components['schemas']['UserOutput'];
 type WireCreateUser = components['schemas']['CreateUserRequest'];
@@ -13,13 +14,14 @@ export type Token = WireToken;
 export type CreatedToken = WireCreatedToken;
 
 export const adminKeys = {
-    users: ['admin', 'users'] as const,
-    tokens: ['admin', 'tokens'] as const,
+    all: queryRoots.admin,
+    users: () => [...adminKeys.all, 'users'] as const,
+    tokens: () => [...adminKeys.all, 'tokens'] as const,
 };
 
 export function useUsers() {
     return useQuery({
-        queryKey: adminKeys.users,
+        queryKey: adminKeys.users(),
         queryFn: ({ signal }) => getJson<WireUser[]>('/api/admin/users', signal, 'list users'),
     });
 }
@@ -30,7 +32,7 @@ export function useCreateUser() {
         mutationFn: async (request: WireCreateUser) => {
             return postJson<WireUser>('/api/admin/users', request, 'create user');
         },
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.users }),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.users() }),
     });
 }
 
@@ -41,13 +43,13 @@ export function useToggleUserActive() {
             const action = active ? 'enable' : 'disable';
             await postJsonNoContent(`/api/admin/users/${id}/${action}`, {}, `${action} user`);
         },
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.users }),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.users() }),
     });
 }
 
 export function useTokens() {
     return useQuery({
-        queryKey: adminKeys.tokens,
+        queryKey: adminKeys.tokens(),
         queryFn: ({ signal }) => getJson<WireToken[]>('/api/admin/tokens', signal, 'list tokens'),
     });
 }
@@ -58,7 +60,7 @@ export function useCreateToken() {
         mutationFn: async (request: WireCreateToken) => {
             return postJson<WireCreatedToken>('/api/admin/tokens', request, 'create token');
         },
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.tokens }),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.tokens() }),
     });
 }
 
@@ -68,6 +70,6 @@ export function useRevokeToken() {
         mutationFn: async (id: string) => {
             await postJsonNoContent(`/api/admin/tokens/${id}/revoke`, {}, 'revoke token');
         },
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.tokens }),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.tokens() }),
     });
 }

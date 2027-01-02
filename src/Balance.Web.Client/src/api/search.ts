@@ -15,6 +15,7 @@ import {
     type JournalEntryId,
 } from '../lib/domain';
 import { getJson } from '../lib/http';
+import { queryRoots } from './queryKeys';
 
 type WireSearchOutput = components['schemas']['SearchOutput'];
 
@@ -100,7 +101,7 @@ function toPage(wire: WireSearchOutput['pages']['items'][number]): PageHit {
 }
 
 export const searchKeys = {
-    all: ['search'] as const,
+    all: queryRoots.search,
     query: (q: string) => [...searchKeys.all, q] as const,
 };
 
