@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Balance.Tests.Services;
 
-internal sealed class UserServiceTests : EndpointsTestsBase
+internal sealed class UserServiceTests : HostedTestsBase
 {
     [Test]
     public async Task DisableAsync_refuses_the_last_active_user(CancellationToken cancellationToken)

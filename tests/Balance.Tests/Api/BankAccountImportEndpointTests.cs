@@ -7,7 +7,7 @@ using Balance.Tests.Api.Helpers;
 
 namespace Balance.Tests.Api;
 
-internal sealed class BankAccountImportEndpointTests : EndpointsTestsBase
+internal sealed class BankAccountImportEndpointTests : HostedTestsBase
 {
     private const string Header =
         "\"Date\";\"Name / Description\";\"Account\";\"Counterparty\";\"Code\";"

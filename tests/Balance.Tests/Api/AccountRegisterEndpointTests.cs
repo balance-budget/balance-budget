@@ -3,7 +3,7 @@ using Balance.Tests.Api.Helpers;
 
 namespace Balance.Tests.Api;
 
-internal sealed class AccountRegisterEndpointTests : EndpointsTestsBase
+internal sealed class AccountRegisterEndpointTests : HostedTestsBase
 {
     [Test]
     public async Task GetRegister_for_unknown_account_returns_404()
@@ -817,24 +817,3 @@ internal sealed class AccountRegisterEndpointTests : EndpointsTestsBase
         return code;
     }
 }
-
-internal sealed record RegisterRowDto(
-    Guid JournalEntryId,
-    Guid JournalLineId,
-    Guid AccountId,
-    string AccountName,
-    DateOnly Date,
-    string? EntryDescription,
-    Guid? CounterpartyId,
-    string? CounterpartyName,
-    string? LineDescription,
-    string ReconciliationStatus,
-    MoneyDto Amount,
-    IReadOnlyList<RegisterRowCounterLegDto> Counter
-);
-
-internal sealed record RegisterRowCounterLegDto(
-    Guid AccountId,
-    string AccountName,
-    MoneyDto Amount
-);

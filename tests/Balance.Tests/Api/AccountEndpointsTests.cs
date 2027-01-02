@@ -3,7 +3,7 @@ using Balance.Tests.Api.Helpers;
 
 namespace Balance.Tests.Api;
 
-internal sealed class AccountEndpointsTests : EndpointsTestsBase
+internal sealed class AccountEndpointsTests : HostedTestsBase
 {
     [Test]
     public async Task ListAccounts_returns_seeded_opening_balances()
@@ -586,38 +586,7 @@ internal sealed class AccountEndpointsTests : EndpointsTestsBase
     }
 }
 
-internal sealed record AccountDto(
-    Guid Id,
-    string Name,
-    string AccountType,
-    string CurrencyCode,
-    string? Code = null,
-    bool IsPostable = true,
-    bool IsLiquid = true,
-    string Horizon = "ShortTerm",
-    Guid? ParentAccountId = null,
-    MoneyDto? Balance = null,
-    BankAccountSummaryDto? BankAccount = null,
-    string? IconName = null
-);
-
-internal sealed record BankAccountSummaryDto(
-    string? Iban,
-    string? AccountNumber,
-    string? Bic,
-    string? BankName
-);
-
 // The positional shape stays (Name, AccountType, CurrencyCode) for the many tests that don't care
 // about the chart-of-accounts tree. Code is required and globally unique server-side (ADR-0019), so
 // it defaults to a freshly-generated value; tree tests set Code / IsPostable / ParentAccountId via
 // an object initializer or `with`.
-internal sealed record CreateAccountRequestDto(string Name, string AccountType, string CurrencyCode)
-{
-    public string Code { get; init; } = $"AC{Guid.NewGuid():N}"[..16];
-    public bool IsPostable { get; init; } = true;
-    public bool IsLiquid { get; init; } = true;
-    public string Horizon { get; init; } = "ShortTerm";
-    public Guid? ParentAccountId { get; init; }
-    public string? IconName { get; init; }
-}

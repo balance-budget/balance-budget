@@ -3,7 +3,7 @@ using Balance.Tests.Api.Helpers;
 
 namespace Balance.Tests.Api;
 
-internal sealed class SearchEndpointTests : EndpointsTestsBase
+internal sealed class SearchEndpointTests : HostedTestsBase
 {
     [Test]
     public async Task Search_returns_grouped_hits_across_entity_types()

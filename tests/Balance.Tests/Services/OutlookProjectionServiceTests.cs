@@ -12,7 +12,7 @@ namespace Balance.Tests.Services;
 /// candidate detection. Seeded relative to the real clock the host's TimeProvider reports, anchored
 /// to month boundaries so the trailing window is deterministic.
 /// </summary>
-internal sealed class OutlookProjectionServiceTests : EndpointsTestsBase
+internal sealed class OutlookProjectionServiceTests : HostedTestsBase
 {
     private static DateOnly AnchorMonth()
     {

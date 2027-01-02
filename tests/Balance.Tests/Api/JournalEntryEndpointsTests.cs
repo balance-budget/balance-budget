@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Balance.Tests.Api;
 
-internal sealed class JournalEntryEndpointsTests : EndpointsTestsBase
+internal sealed class JournalEntryEndpointsTests : HostedTestsBase
 {
     [Test]
     public async Task ListJournalEntries_returns_ok()
@@ -1268,37 +1268,6 @@ internal sealed class JournalEntryEndpointsTests : EndpointsTestsBase
         return dto!;
     }
 }
-
-internal sealed record JournalEntryDto(
-    Guid Id,
-    DateOnly Date,
-    string? Description,
-    Guid? CounterpartyId,
-    IReadOnlyList<JournalLineDto> Lines,
-    DateTime CreatedAt,
-    DateTime UpdatedAt
-);
-
-internal sealed record JournalLineDto(
-    Guid Id,
-    Guid AccountId,
-    long Amount,
-    string ReconciliationStatus,
-    string? Description
-);
-
-internal sealed record CreateJournalEntryRequestDto(
-    DateOnly Date,
-    string? Description,
-    Guid? CounterpartyId,
-    IReadOnlyList<CreateJournalLineRequestDto> Lines
-);
-
-internal sealed record CreateJournalLineRequestDto(
-    Guid AccountId,
-    long Amount,
-    string? Description
-);
 
 internal sealed record ReplaceJournalEntryRequestDto(
     DateOnly Date,

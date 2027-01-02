@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Balance.Tests.Data;
 
-internal sealed class TimestampTests : EndpointsTestsBase
+internal sealed class TimestampTests : HostedTestsBase
 {
     [Test]
     public async Task Insert_stamps_CreatedAt_and_UpdatedAt(CancellationToken cancellationToken)

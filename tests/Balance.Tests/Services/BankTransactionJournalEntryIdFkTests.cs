@@ -15,7 +15,7 @@ namespace Balance.Tests.Services;
 /// for self-transfer Attach — see ADR 0012); today every JE has 0 or 1
 /// referencing BT, but the schema permits multiple.
 /// </summary>
-internal sealed class BankTransactionJournalEntryIdFkTests : EndpointsTestsBase
+internal sealed class BankTransactionJournalEntryIdFkTests : HostedTestsBase
 {
     [Test]
     public async Task Categorizing_a_BT_sets_BankTransaction_JournalEntryId_to_new_entry(

@@ -3,7 +3,7 @@ using Balance.Tests.Api.Helpers;
 
 namespace Balance.Tests.Api;
 
-internal sealed class CounterpartyEndpointsTests : EndpointsTestsBase
+internal sealed class CounterpartyEndpointsTests : HostedTestsBase
 {
     [Test]
     public async Task ListCounterparties_returns_ok()
@@ -236,7 +236,3 @@ internal sealed class CounterpartyEndpointsTests : EndpointsTestsBase
         await Assert.That(getResponse.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
     }
 }
-
-internal sealed record CounterpartyDto(Guid Id, string Name);
-
-internal sealed record CreateCounterpartyRequestDto(string Name);

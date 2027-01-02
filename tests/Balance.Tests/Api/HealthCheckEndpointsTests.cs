@@ -3,7 +3,7 @@ using Balance.Tests.Api.Helpers;
 
 namespace Balance.Tests.Api;
 
-internal sealed class HealthCheckEndpointsTests : EndpointsTestsBase
+internal sealed class HealthCheckEndpointsTests : HostedTestsBase
 {
     [Test]
     public async Task Liveness_probe_returns_200_when_app_is_up()

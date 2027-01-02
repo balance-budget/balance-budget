@@ -3,7 +3,7 @@ using Balance.Tests.Api.Helpers;
 
 namespace Balance.Tests.Api;
 
-internal sealed class AccountRegisterSummaryEndpointTests : EndpointsTestsBase
+internal sealed class AccountRegisterSummaryEndpointTests : HostedTestsBase
 {
     [Test]
     public async Task GetSummary_for_unknown_account_returns_404()

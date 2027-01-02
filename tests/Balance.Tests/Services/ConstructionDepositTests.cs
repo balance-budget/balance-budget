@@ -11,7 +11,7 @@ namespace Balance.Tests.Services;
 // Behavior of the construction-deposit model (ADR-0037): the payment proposal's Deposit
 // settlement leg, the Deposit-interest credit landing in the balance, generalized Attach for the
 // Verrekening row, and the net-during-construction / gross-at-zero headline.
-internal sealed class ConstructionDepositTests : EndpointsTestsBase
+internal sealed class ConstructionDepositTests : HostedTestsBase
 {
     private static readonly CurrencyCode Eur = new("EUR");
 

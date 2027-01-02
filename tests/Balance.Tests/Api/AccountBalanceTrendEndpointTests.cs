@@ -3,7 +3,7 @@ using Balance.Tests.Api.Helpers;
 
 namespace Balance.Tests.Api;
 
-internal sealed class AccountBalanceTrendEndpointTests : EndpointsTestsBase
+internal sealed class AccountBalanceTrendEndpointTests : HostedTestsBase
 {
     [Test]
     public async Task GetTrend_defaults_to_three_months_and_ends_today()

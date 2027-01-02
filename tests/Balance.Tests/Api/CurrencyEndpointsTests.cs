@@ -3,7 +3,7 @@ using Balance.Tests.Api.Helpers;
 
 namespace Balance.Tests.Api;
 
-internal sealed class CurrencyEndpointsTests : EndpointsTestsBase
+internal sealed class CurrencyEndpointsTests : HostedTestsBase
 {
     [Test]
     public async Task ListCurrencies_returns_seeded_currencies()
@@ -213,10 +213,3 @@ internal sealed class CurrencyEndpointsTests : EndpointsTestsBase
 }
 
 internal sealed record CurrencyDto(string Code, string Name, int MinorUnitScale, string? Symbol);
-
-internal sealed record CreateCurrencyRequestDto(
-    string Code,
-    string Name,
-    int MinorUnitScale,
-    string? Symbol
-);

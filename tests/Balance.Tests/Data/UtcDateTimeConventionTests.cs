@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Balance.Tests.Data;
 
-internal sealed class UtcDateTimeConventionTests : EndpointsTestsBase
+internal sealed class UtcDateTimeConventionTests : HostedTestsBase
 {
     [Test]
     public async Task DateTime_columns_round_trip_as_utc(CancellationToken cancellationToken)

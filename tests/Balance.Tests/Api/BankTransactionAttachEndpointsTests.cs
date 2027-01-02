@@ -10,7 +10,7 @@ namespace Balance.Tests.Api;
 ///  * GET  /api/bank-transactions/{id}/attach-candidates
 ///  * Inbox list endpoint surfaces a MatchingJournalEntry hint when the predicate uniquely matches.
 /// </summary>
-internal sealed class BankTransactionAttachEndpointsTests : EndpointsTestsBase
+internal sealed class BankTransactionAttachEndpointsTests : HostedTestsBase
 {
     [Test]
     public async Task Attach_round_trip_flips_line_to_cleared_and_links_BT(

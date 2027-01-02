@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Balance.Tests.Services;
 
-internal sealed class LoanCategorizationTests : EndpointsTestsBase
+internal sealed class LoanCategorizationTests : HostedTestsBase
 {
     private static readonly CurrencyCode Eur = new("EUR");
 

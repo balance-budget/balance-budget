@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Balance.Tests.Services;
 
-internal sealed class BankTransactionImportServiceTests : EndpointsTestsBase
+internal sealed class BankTransactionImportServiceTests : HostedTestsBase
 {
     private const string Header =
         "\"Date\";\"Name / Description\";\"Account\";\"Counterparty\";\"Code\";"
