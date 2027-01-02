@@ -1,10 +1,10 @@
 using Balance.Data.Entities;
 
-namespace Balance.Integration.Rabobank.Helpers;
+namespace Balance.Integration.Importing;
 
 // Collects BankTransactionMetadata entries (ADR 0009). Blank values are skipped so a key only
 // exists when the statement row actually carried it.
-internal sealed class MetadataBuilder
+public sealed class MetadataBuilder
 {
     private readonly List<BankTransactionMetadataValue> _entries = [];
 
@@ -38,5 +38,5 @@ internal sealed class MetadataBuilder
         return this;
     }
 
-    public List<BankTransactionMetadataValue> Build() => _entries;
+    public ICollection<BankTransactionMetadataValue> Build() => _entries;
 }
