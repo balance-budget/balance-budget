@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components } from '../lib/api-types.gen';
 import { ApiError, getJson, postJson, putJson, refreshAntiforgeryToken } from '../lib/http';
 import { queryRoots } from './queryKeys';
@@ -38,25 +38,29 @@ function toCurrentUser(wire: WireCurrentUser): CurrentUser {
     };
 }
 
+/** The signed-in user, or null when signed out. Shared by `useCurrentUser` and the
+ *  router's authentication guard. */
+export const currentUserQuery = queryOptions({
+    queryKey: authKeys.me(),
+    queryFn: async ({ signal }) => {
+        try {
+            const wire = await getJson<WireCurrentUser>(
+                '/api/auth/me',
+                signal,
+                'fetch current user',
+            );
+            return toCurrentUser(wire);
+        } catch (err) {
+            if (err instanceof ApiError && err.status === 401) return null;
+            throw err;
+        }
+    },
+    staleTime: 60_000,
+    retry: false,
+});
+
 export function useCurrentUser() {
-    return useQuery({
-        queryKey: authKeys.me(),
-        queryFn: async ({ signal }) => {
-            try {
-                const wire = await getJson<WireCurrentUser>(
-                    '/api/auth/me',
-                    signal,
-                    'fetch current user',
-                );
-                return toCurrentUser(wire);
-            } catch (err) {
-                if (err instanceof ApiError && err.status === 401) return null;
-                throw err;
-            }
-        },
-        staleTime: 60_000,
-        retry: false,
-    });
+    return useQuery(currentUserQuery);
 }
 
 export function useLogin() {

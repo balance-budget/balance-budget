@@ -9,289 +9,303 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as AccountsRouteImport } from './routes/accounts'
-import { Route as ActivityRouteImport } from './routes/activity'
-import { Route as BankImportsRouteImport } from './routes/bank-imports'
-import { Route as BankTransactionsRouteImport } from './routes/bank-transactions'
-import { Route as CounterpartiesRouteImport } from './routes/counterparties'
-import { Route as JournalRouteImport } from './routes/journal'
-import { Route as LoansRouteImport } from './routes/loans'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as OutlookRouteImport } from './routes/outlook'
-import { Route as ReportsRouteImport } from './routes/reports'
-import { Route as SettingsRouteImport } from './routes/settings'
-import { Route as SetupRouteImport } from './routes/setup'
-import { Route as AccountsIndexRouteImport } from './routes/accounts.index'
-import { Route as AccountsIdRouteImport } from './routes/accounts.$id'
-import { Route as BankTransactionsIndexRouteImport } from './routes/bank-transactions.index'
-import { Route as CounterpartiesIndexRouteImport } from './routes/counterparties.index'
-import { Route as CounterpartiesIdRouteImport } from './routes/counterparties.$id'
-import { Route as JournalIdRouteImport } from './routes/journal.$id'
-import { Route as JournalNewRouteImport } from './routes/journal.new'
-import { Route as LoansIndexRouteImport } from './routes/loans.index'
-import { Route as LoansIdRouteImport } from './routes/loans.$id'
-import { Route as SettingsIndexRouteImport } from './routes/settings.index'
-import { Route as SettingsBankAccountsRouteImport } from './routes/settings.bank-accounts'
-import { Route as SettingsCurrenciesRouteImport } from './routes/settings.currencies'
-import { Route as SettingsPreferencesRouteImport } from './routes/settings.preferences'
-import { Route as SettingsTokensRouteImport } from './routes/settings.tokens'
-import { Route as SettingsUsersRouteImport } from './routes/settings.users'
-import { Route as BankTransactionsIdCategorizeRouteImport } from './routes/bank-transactions.$id.categorize'
-import { Route as SettingsBankAccountsIndexRouteImport } from './routes/settings.bank-accounts.index'
-import { Route as SettingsBankAccountsIdRouteImport } from './routes/settings.bank-accounts.$id'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as AuthRouteImport } from './routes/_auth'
+import { Route as AppIndexRouteImport } from './routes/_app.index'
+import { Route as AppAccountsRouteImport } from './routes/_app.accounts'
+import { Route as AppActivityRouteImport } from './routes/_app.activity'
+import { Route as AppBankImportsRouteImport } from './routes/_app.bank-imports'
+import { Route as AppBankTransactionsRouteImport } from './routes/_app.bank-transactions'
+import { Route as AppCounterpartiesRouteImport } from './routes/_app.counterparties'
+import { Route as AppJournalRouteImport } from './routes/_app.journal'
+import { Route as AppLoansRouteImport } from './routes/_app.loans'
+import { Route as AppOutlookRouteImport } from './routes/_app.outlook'
+import { Route as AppReportsRouteImport } from './routes/_app.reports'
+import { Route as AppSettingsRouteImport } from './routes/_app.settings'
+import { Route as AuthLoginRouteImport } from './routes/_auth.login'
+import { Route as AuthSetupRouteImport } from './routes/_auth.setup'
+import { Route as AppAccountsIndexRouteImport } from './routes/_app.accounts.index'
+import { Route as AppAccountsIdRouteImport } from './routes/_app.accounts.$id'
+import { Route as AppBankTransactionsIndexRouteImport } from './routes/_app.bank-transactions.index'
+import { Route as AppCounterpartiesIndexRouteImport } from './routes/_app.counterparties.index'
+import { Route as AppCounterpartiesIdRouteImport } from './routes/_app.counterparties.$id'
+import { Route as AppJournalIdRouteImport } from './routes/_app.journal.$id'
+import { Route as AppJournalNewRouteImport } from './routes/_app.journal.new'
+import { Route as AppLoansIndexRouteImport } from './routes/_app.loans.index'
+import { Route as AppLoansIdRouteImport } from './routes/_app.loans.$id'
+import { Route as AppSettingsIndexRouteImport } from './routes/_app.settings.index'
+import { Route as AppSettingsBankAccountsRouteImport } from './routes/_app.settings.bank-accounts'
+import { Route as AppSettingsCurrenciesRouteImport } from './routes/_app.settings.currencies'
+import { Route as AppSettingsPreferencesRouteImport } from './routes/_app.settings.preferences'
+import { Route as AppSettingsTokensRouteImport } from './routes/_app.settings.tokens'
+import { Route as AppSettingsUsersRouteImport } from './routes/_app.settings.users'
+import { Route as AppBankTransactionsIdCategorizeRouteImport } from './routes/_app.bank-transactions.$id.categorize'
+import { Route as AppSettingsBankAccountsIndexRouteImport } from './routes/_app.settings.bank-accounts.index'
+import { Route as AppSettingsBankAccountsIdRouteImport } from './routes/_app.settings.bank-accounts.$id'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AccountsRoute = AccountsRouteImport.update({
+const AuthRoute = AuthRouteImport.update({
+  id: '/_auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppIndexRoute = AppIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAccountsRoute = AppAccountsRouteImport.update({
   id: '/accounts',
   path: '/accounts',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ActivityRoute = ActivityRouteImport.update({
+const AppActivityRoute = AppActivityRouteImport.update({
   id: '/activity',
   path: '/activity',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const BankImportsRoute = BankImportsRouteImport.update({
+const AppBankImportsRoute = AppBankImportsRouteImport.update({
   id: '/bank-imports',
   path: '/bank-imports',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const BankTransactionsRoute = BankTransactionsRouteImport.update({
+const AppBankTransactionsRoute = AppBankTransactionsRouteImport.update({
   id: '/bank-transactions',
   path: '/bank-transactions',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const CounterpartiesRoute = CounterpartiesRouteImport.update({
+const AppCounterpartiesRoute = AppCounterpartiesRouteImport.update({
   id: '/counterparties',
   path: '/counterparties',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const JournalRoute = JournalRouteImport.update({
+const AppJournalRoute = AppJournalRouteImport.update({
   id: '/journal',
   path: '/journal',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const LoansRoute = LoansRouteImport.update({
+const AppLoansRoute = AppLoansRouteImport.update({
   id: '/loans',
   path: '/loans',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OutlookRoute = OutlookRouteImport.update({
+const AppOutlookRoute = AppOutlookRouteImport.update({
   id: '/outlook',
   path: '/outlook',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ReportsRoute = ReportsRouteImport.update({
+const AppReportsRoute = AppReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const SettingsRoute = SettingsRouteImport.update({
+const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const SetupRoute = SetupRouteImport.update({
+const AuthLoginRoute = AuthLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSetupRoute = AuthSetupRouteImport.update({
   id: '/setup',
   path: '/setup',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthRoute,
 } as any)
-const AccountsIndexRoute = AccountsIndexRouteImport.update({
+const AppAccountsIndexRoute = AppAccountsIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AccountsRoute,
+  getParentRoute: () => AppAccountsRoute,
 } as any)
-const AccountsIdRoute = AccountsIdRouteImport.update({
+const AppAccountsIdRoute = AppAccountsIdRouteImport.update({
   id: '/$id',
   path: '/$id',
-  getParentRoute: () => AccountsRoute,
+  getParentRoute: () => AppAccountsRoute,
 } as any)
-const BankTransactionsIndexRoute = BankTransactionsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => BankTransactionsRoute,
-} as any)
-const CounterpartiesIndexRoute = CounterpartiesIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => CounterpartiesRoute,
-} as any)
-const CounterpartiesIdRoute = CounterpartiesIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => CounterpartiesRoute,
-} as any)
-const JournalIdRoute = JournalIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => JournalRoute,
-} as any)
-const JournalNewRoute = JournalNewRouteImport.update({
-  id: '/new',
-  path: '/new',
-  getParentRoute: () => JournalRoute,
-} as any)
-const LoansIndexRoute = LoansIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => LoansRoute,
-} as any)
-const LoansIdRoute = LoansIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => LoansRoute,
-} as any)
-const SettingsIndexRoute = SettingsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsBankAccountsRoute = SettingsBankAccountsRouteImport.update({
-  id: '/bank-accounts',
-  path: '/bank-accounts',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsCurrenciesRoute = SettingsCurrenciesRouteImport.update({
-  id: '/currencies',
-  path: '/currencies',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsPreferencesRoute = SettingsPreferencesRouteImport.update({
-  id: '/preferences',
-  path: '/preferences',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsTokensRoute = SettingsTokensRouteImport.update({
-  id: '/tokens',
-  path: '/tokens',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsUsersRoute = SettingsUsersRouteImport.update({
-  id: '/users',
-  path: '/users',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const BankTransactionsIdCategorizeRoute =
-  BankTransactionsIdCategorizeRouteImport.update({
-    id: '/$id/categorize',
-    path: '/$id/categorize',
-    getParentRoute: () => BankTransactionsRoute,
-  } as any)
-const SettingsBankAccountsIndexRoute =
-  SettingsBankAccountsIndexRouteImport.update({
+const AppBankTransactionsIndexRoute =
+  AppBankTransactionsIndexRouteImport.update({
     id: '/',
     path: '/',
-    getParentRoute: () => SettingsBankAccountsRoute,
+    getParentRoute: () => AppBankTransactionsRoute,
   } as any)
-const SettingsBankAccountsIdRoute = SettingsBankAccountsIdRouteImport.update({
+const AppCounterpartiesIndexRoute = AppCounterpartiesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppCounterpartiesRoute,
+} as any)
+const AppCounterpartiesIdRoute = AppCounterpartiesIdRouteImport.update({
   id: '/$id',
   path: '/$id',
-  getParentRoute: () => SettingsBankAccountsRoute,
+  getParentRoute: () => AppCounterpartiesRoute,
 } as any)
+const AppJournalIdRoute = AppJournalIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppJournalRoute,
+} as any)
+const AppJournalNewRoute = AppJournalNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppJournalRoute,
+} as any)
+const AppLoansIndexRoute = AppLoansIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppLoansRoute,
+} as any)
+const AppLoansIdRoute = AppLoansIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppLoansRoute,
+} as any)
+const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsBankAccountsRoute = AppSettingsBankAccountsRouteImport.update({
+  id: '/bank-accounts',
+  path: '/bank-accounts',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsCurrenciesRoute = AppSettingsCurrenciesRouteImport.update({
+  id: '/currencies',
+  path: '/currencies',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsPreferencesRoute = AppSettingsPreferencesRouteImport.update({
+  id: '/preferences',
+  path: '/preferences',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsTokensRoute = AppSettingsTokensRouteImport.update({
+  id: '/tokens',
+  path: '/tokens',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsUsersRoute = AppSettingsUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppBankTransactionsIdCategorizeRoute =
+  AppBankTransactionsIdCategorizeRouteImport.update({
+    id: '/$id/categorize',
+    path: '/$id/categorize',
+    getParentRoute: () => AppBankTransactionsRoute,
+  } as any)
+const AppSettingsBankAccountsIndexRoute =
+  AppSettingsBankAccountsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppSettingsBankAccountsRoute,
+  } as any)
+const AppSettingsBankAccountsIdRoute =
+  AppSettingsBankAccountsIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AppSettingsBankAccountsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/accounts': typeof AccountsRouteWithChildren
-  '/activity': typeof ActivityRoute
-  '/bank-imports': typeof BankImportsRoute
-  '/bank-transactions': typeof BankTransactionsRouteWithChildren
-  '/counterparties': typeof CounterpartiesRouteWithChildren
-  '/journal': typeof JournalRouteWithChildren
-  '/loans': typeof LoansRouteWithChildren
-  '/login': typeof LoginRoute
-  '/outlook': typeof OutlookRoute
-  '/reports': typeof ReportsRoute
-  '/settings': typeof SettingsRouteWithChildren
-  '/setup': typeof SetupRoute
-  '/accounts/$id': typeof AccountsIdRoute
-  '/counterparties/$id': typeof CounterpartiesIdRoute
-  '/journal/$id': typeof JournalIdRoute
-  '/journal/new': typeof JournalNewRoute
-  '/loans/$id': typeof LoansIdRoute
-  '/settings/bank-accounts': typeof SettingsBankAccountsRouteWithChildren
-  '/settings/currencies': typeof SettingsCurrenciesRoute
-  '/settings/preferences': typeof SettingsPreferencesRoute
-  '/settings/tokens': typeof SettingsTokensRoute
-  '/settings/users': typeof SettingsUsersRoute
-  '/accounts/': typeof AccountsIndexRoute
-  '/bank-transactions/': typeof BankTransactionsIndexRoute
-  '/counterparties/': typeof CounterpartiesIndexRoute
-  '/loans/': typeof LoansIndexRoute
-  '/settings/': typeof SettingsIndexRoute
-  '/bank-transactions/$id/categorize': typeof BankTransactionsIdCategorizeRoute
-  '/settings/bank-accounts/$id': typeof SettingsBankAccountsIdRoute
-  '/settings/bank-accounts/': typeof SettingsBankAccountsIndexRoute
+  '/': typeof AppIndexRoute
+  '/accounts': typeof AppAccountsRouteWithChildren
+  '/activity': typeof AppActivityRoute
+  '/bank-imports': typeof AppBankImportsRoute
+  '/bank-transactions': typeof AppBankTransactionsRouteWithChildren
+  '/counterparties': typeof AppCounterpartiesRouteWithChildren
+  '/journal': typeof AppJournalRouteWithChildren
+  '/loans': typeof AppLoansRouteWithChildren
+  '/outlook': typeof AppOutlookRoute
+  '/reports': typeof AppReportsRoute
+  '/settings': typeof AppSettingsRouteWithChildren
+  '/login': typeof AuthLoginRoute
+  '/setup': typeof AuthSetupRoute
+  '/accounts/$id': typeof AppAccountsIdRoute
+  '/counterparties/$id': typeof AppCounterpartiesIdRoute
+  '/journal/$id': typeof AppJournalIdRoute
+  '/journal/new': typeof AppJournalNewRoute
+  '/loans/$id': typeof AppLoansIdRoute
+  '/settings/bank-accounts': typeof AppSettingsBankAccountsRouteWithChildren
+  '/settings/currencies': typeof AppSettingsCurrenciesRoute
+  '/settings/preferences': typeof AppSettingsPreferencesRoute
+  '/settings/tokens': typeof AppSettingsTokensRoute
+  '/settings/users': typeof AppSettingsUsersRoute
+  '/accounts/': typeof AppAccountsIndexRoute
+  '/bank-transactions/': typeof AppBankTransactionsIndexRoute
+  '/counterparties/': typeof AppCounterpartiesIndexRoute
+  '/loans/': typeof AppLoansIndexRoute
+  '/settings/': typeof AppSettingsIndexRoute
+  '/bank-transactions/$id/categorize': typeof AppBankTransactionsIdCategorizeRoute
+  '/settings/bank-accounts/$id': typeof AppSettingsBankAccountsIdRoute
+  '/settings/bank-accounts/': typeof AppSettingsBankAccountsIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/activity': typeof ActivityRoute
-  '/bank-imports': typeof BankImportsRoute
-  '/journal': typeof JournalRouteWithChildren
-  '/login': typeof LoginRoute
-  '/outlook': typeof OutlookRoute
-  '/reports': typeof ReportsRoute
-  '/setup': typeof SetupRoute
-  '/accounts/$id': typeof AccountsIdRoute
-  '/counterparties/$id': typeof CounterpartiesIdRoute
-  '/journal/$id': typeof JournalIdRoute
-  '/journal/new': typeof JournalNewRoute
-  '/loans/$id': typeof LoansIdRoute
-  '/settings/currencies': typeof SettingsCurrenciesRoute
-  '/settings/preferences': typeof SettingsPreferencesRoute
-  '/settings/tokens': typeof SettingsTokensRoute
-  '/settings/users': typeof SettingsUsersRoute
-  '/accounts': typeof AccountsIndexRoute
-  '/bank-transactions': typeof BankTransactionsIndexRoute
-  '/counterparties': typeof CounterpartiesIndexRoute
-  '/loans': typeof LoansIndexRoute
-  '/settings': typeof SettingsIndexRoute
-  '/bank-transactions/$id/categorize': typeof BankTransactionsIdCategorizeRoute
-  '/settings/bank-accounts/$id': typeof SettingsBankAccountsIdRoute
-  '/settings/bank-accounts': typeof SettingsBankAccountsIndexRoute
+  '/': typeof AppIndexRoute
+  '/activity': typeof AppActivityRoute
+  '/bank-imports': typeof AppBankImportsRoute
+  '/journal': typeof AppJournalRouteWithChildren
+  '/outlook': typeof AppOutlookRoute
+  '/reports': typeof AppReportsRoute
+  '/login': typeof AuthLoginRoute
+  '/setup': typeof AuthSetupRoute
+  '/accounts/$id': typeof AppAccountsIdRoute
+  '/counterparties/$id': typeof AppCounterpartiesIdRoute
+  '/journal/$id': typeof AppJournalIdRoute
+  '/journal/new': typeof AppJournalNewRoute
+  '/loans/$id': typeof AppLoansIdRoute
+  '/settings/currencies': typeof AppSettingsCurrenciesRoute
+  '/settings/preferences': typeof AppSettingsPreferencesRoute
+  '/settings/tokens': typeof AppSettingsTokensRoute
+  '/settings/users': typeof AppSettingsUsersRoute
+  '/accounts': typeof AppAccountsIndexRoute
+  '/bank-transactions': typeof AppBankTransactionsIndexRoute
+  '/counterparties': typeof AppCounterpartiesIndexRoute
+  '/loans': typeof AppLoansIndexRoute
+  '/settings': typeof AppSettingsIndexRoute
+  '/bank-transactions/$id/categorize': typeof AppBankTransactionsIdCategorizeRoute
+  '/settings/bank-accounts/$id': typeof AppSettingsBankAccountsIdRoute
+  '/settings/bank-accounts': typeof AppSettingsBankAccountsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/accounts': typeof AccountsRouteWithChildren
-  '/activity': typeof ActivityRoute
-  '/bank-imports': typeof BankImportsRoute
-  '/bank-transactions': typeof BankTransactionsRouteWithChildren
-  '/counterparties': typeof CounterpartiesRouteWithChildren
-  '/journal': typeof JournalRouteWithChildren
-  '/loans': typeof LoansRouteWithChildren
-  '/login': typeof LoginRoute
-  '/outlook': typeof OutlookRoute
-  '/reports': typeof ReportsRoute
-  '/settings': typeof SettingsRouteWithChildren
-  '/setup': typeof SetupRoute
-  '/accounts/$id': typeof AccountsIdRoute
-  '/counterparties/$id': typeof CounterpartiesIdRoute
-  '/journal/$id': typeof JournalIdRoute
-  '/journal/new': typeof JournalNewRoute
-  '/loans/$id': typeof LoansIdRoute
-  '/settings/bank-accounts': typeof SettingsBankAccountsRouteWithChildren
-  '/settings/currencies': typeof SettingsCurrenciesRoute
-  '/settings/preferences': typeof SettingsPreferencesRoute
-  '/settings/tokens': typeof SettingsTokensRoute
-  '/settings/users': typeof SettingsUsersRoute
-  '/accounts/': typeof AccountsIndexRoute
-  '/bank-transactions/': typeof BankTransactionsIndexRoute
-  '/counterparties/': typeof CounterpartiesIndexRoute
-  '/loans/': typeof LoansIndexRoute
-  '/settings/': typeof SettingsIndexRoute
-  '/bank-transactions/$id/categorize': typeof BankTransactionsIdCategorizeRoute
-  '/settings/bank-accounts/$id': typeof SettingsBankAccountsIdRoute
-  '/settings/bank-accounts/': typeof SettingsBankAccountsIndexRoute
+  '/_app': typeof AppRouteWithChildren
+  '/_auth': typeof AuthRouteWithChildren
+  '/_app/accounts': typeof AppAccountsRouteWithChildren
+  '/_app/activity': typeof AppActivityRoute
+  '/_app/bank-imports': typeof AppBankImportsRoute
+  '/_app/bank-transactions': typeof AppBankTransactionsRouteWithChildren
+  '/_app/counterparties': typeof AppCounterpartiesRouteWithChildren
+  '/_app/journal': typeof AppJournalRouteWithChildren
+  '/_app/loans': typeof AppLoansRouteWithChildren
+  '/_app/outlook': typeof AppOutlookRoute
+  '/_app/reports': typeof AppReportsRoute
+  '/_app/settings': typeof AppSettingsRouteWithChildren
+  '/_auth/login': typeof AuthLoginRoute
+  '/_auth/setup': typeof AuthSetupRoute
+  '/_app/': typeof AppIndexRoute
+  '/_app/accounts/$id': typeof AppAccountsIdRoute
+  '/_app/counterparties/$id': typeof AppCounterpartiesIdRoute
+  '/_app/journal/$id': typeof AppJournalIdRoute
+  '/_app/journal/new': typeof AppJournalNewRoute
+  '/_app/loans/$id': typeof AppLoansIdRoute
+  '/_app/settings/bank-accounts': typeof AppSettingsBankAccountsRouteWithChildren
+  '/_app/settings/currencies': typeof AppSettingsCurrenciesRoute
+  '/_app/settings/preferences': typeof AppSettingsPreferencesRoute
+  '/_app/settings/tokens': typeof AppSettingsTokensRoute
+  '/_app/settings/users': typeof AppSettingsUsersRoute
+  '/_app/accounts/': typeof AppAccountsIndexRoute
+  '/_app/bank-transactions/': typeof AppBankTransactionsIndexRoute
+  '/_app/counterparties/': typeof AppCounterpartiesIndexRoute
+  '/_app/loans/': typeof AppLoansIndexRoute
+  '/_app/settings/': typeof AppSettingsIndexRoute
+  '/_app/bank-transactions/$id/categorize': typeof AppBankTransactionsIdCategorizeRoute
+  '/_app/settings/bank-accounts/$id': typeof AppSettingsBankAccountsIdRoute
+  '/_app/settings/bank-accounts/': typeof AppSettingsBankAccountsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -304,10 +318,10 @@ export interface FileRouteTypes {
     | '/counterparties'
     | '/journal'
     | '/loans'
-    | '/login'
     | '/outlook'
     | '/reports'
     | '/settings'
+    | '/login'
     | '/setup'
     | '/accounts/$id'
     | '/counterparties/$id'
@@ -333,9 +347,9 @@ export interface FileRouteTypes {
     | '/activity'
     | '/bank-imports'
     | '/journal'
-    | '/login'
     | '/outlook'
     | '/reports'
+    | '/login'
     | '/setup'
     | '/accounts/$id'
     | '/counterparties/$id'
@@ -356,392 +370,433 @@ export interface FileRouteTypes {
     | '/settings/bank-accounts'
   id:
     | '__root__'
-    | '/'
-    | '/accounts'
-    | '/activity'
-    | '/bank-imports'
-    | '/bank-transactions'
-    | '/counterparties'
-    | '/journal'
-    | '/loans'
-    | '/login'
-    | '/outlook'
-    | '/reports'
-    | '/settings'
-    | '/setup'
-    | '/accounts/$id'
-    | '/counterparties/$id'
-    | '/journal/$id'
-    | '/journal/new'
-    | '/loans/$id'
-    | '/settings/bank-accounts'
-    | '/settings/currencies'
-    | '/settings/preferences'
-    | '/settings/tokens'
-    | '/settings/users'
-    | '/accounts/'
-    | '/bank-transactions/'
-    | '/counterparties/'
-    | '/loans/'
-    | '/settings/'
-    | '/bank-transactions/$id/categorize'
-    | '/settings/bank-accounts/$id'
-    | '/settings/bank-accounts/'
+    | '/_app'
+    | '/_auth'
+    | '/_app/accounts'
+    | '/_app/activity'
+    | '/_app/bank-imports'
+    | '/_app/bank-transactions'
+    | '/_app/counterparties'
+    | '/_app/journal'
+    | '/_app/loans'
+    | '/_app/outlook'
+    | '/_app/reports'
+    | '/_app/settings'
+    | '/_auth/login'
+    | '/_auth/setup'
+    | '/_app/'
+    | '/_app/accounts/$id'
+    | '/_app/counterparties/$id'
+    | '/_app/journal/$id'
+    | '/_app/journal/new'
+    | '/_app/loans/$id'
+    | '/_app/settings/bank-accounts'
+    | '/_app/settings/currencies'
+    | '/_app/settings/preferences'
+    | '/_app/settings/tokens'
+    | '/_app/settings/users'
+    | '/_app/accounts/'
+    | '/_app/bank-transactions/'
+    | '/_app/counterparties/'
+    | '/_app/loans/'
+    | '/_app/settings/'
+    | '/_app/bank-transactions/$id/categorize'
+    | '/_app/settings/bank-accounts/$id'
+    | '/_app/settings/bank-accounts/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  AccountsRoute: typeof AccountsRouteWithChildren
-  ActivityRoute: typeof ActivityRoute
-  BankImportsRoute: typeof BankImportsRoute
-  BankTransactionsRoute: typeof BankTransactionsRouteWithChildren
-  CounterpartiesRoute: typeof CounterpartiesRouteWithChildren
-  JournalRoute: typeof JournalRouteWithChildren
-  LoansRoute: typeof LoansRouteWithChildren
-  LoginRoute: typeof LoginRoute
-  OutlookRoute: typeof OutlookRoute
-  ReportsRoute: typeof ReportsRoute
-  SettingsRoute: typeof SettingsRouteWithChildren
-  SetupRoute: typeof SetupRoute
+  AppRoute: typeof AppRouteWithChildren
+  AuthRoute: typeof AuthRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_auth': {
+      id: '/_auth'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/': {
+      id: '/_app/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/accounts': {
-      id: '/accounts'
+    '/_app/accounts': {
+      id: '/_app/accounts'
       path: '/accounts'
       fullPath: '/accounts'
-      preLoaderRoute: typeof AccountsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppAccountsRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/activity': {
-      id: '/activity'
+    '/_app/activity': {
+      id: '/_app/activity'
       path: '/activity'
       fullPath: '/activity'
-      preLoaderRoute: typeof ActivityRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppActivityRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/bank-imports': {
-      id: '/bank-imports'
+    '/_app/bank-imports': {
+      id: '/_app/bank-imports'
       path: '/bank-imports'
       fullPath: '/bank-imports'
-      preLoaderRoute: typeof BankImportsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppBankImportsRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/bank-transactions': {
-      id: '/bank-transactions'
+    '/_app/bank-transactions': {
+      id: '/_app/bank-transactions'
       path: '/bank-transactions'
       fullPath: '/bank-transactions'
-      preLoaderRoute: typeof BankTransactionsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppBankTransactionsRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/counterparties': {
-      id: '/counterparties'
+    '/_app/counterparties': {
+      id: '/_app/counterparties'
       path: '/counterparties'
       fullPath: '/counterparties'
-      preLoaderRoute: typeof CounterpartiesRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppCounterpartiesRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/journal': {
-      id: '/journal'
+    '/_app/journal': {
+      id: '/_app/journal'
       path: '/journal'
       fullPath: '/journal'
-      preLoaderRoute: typeof JournalRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppJournalRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/loans': {
-      id: '/loans'
+    '/_app/loans': {
+      id: '/_app/loans'
       path: '/loans'
       fullPath: '/loans'
-      preLoaderRoute: typeof LoansRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppLoansRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/outlook': {
-      id: '/outlook'
+    '/_app/outlook': {
+      id: '/_app/outlook'
       path: '/outlook'
       fullPath: '/outlook'
-      preLoaderRoute: typeof OutlookRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppOutlookRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/reports': {
-      id: '/reports'
+    '/_app/reports': {
+      id: '/_app/reports'
       path: '/reports'
       fullPath: '/reports'
-      preLoaderRoute: typeof ReportsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppReportsRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/settings': {
-      id: '/settings'
+    '/_app/settings': {
+      id: '/_app/settings'
       path: '/settings'
       fullPath: '/settings'
-      preLoaderRoute: typeof SettingsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/setup': {
-      id: '/setup'
+    '/_auth/login': {
+      id: '/_auth/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof AuthLoginRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/setup': {
+      id: '/_auth/setup'
       path: '/setup'
       fullPath: '/setup'
-      preLoaderRoute: typeof SetupRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthSetupRouteImport
+      parentRoute: typeof AuthRoute
     }
-    '/accounts/': {
-      id: '/accounts/'
+    '/_app/accounts/': {
+      id: '/_app/accounts/'
       path: '/'
       fullPath: '/accounts/'
-      preLoaderRoute: typeof AccountsIndexRouteImport
-      parentRoute: typeof AccountsRoute
+      preLoaderRoute: typeof AppAccountsIndexRouteImport
+      parentRoute: typeof AppAccountsRoute
     }
-    '/accounts/$id': {
-      id: '/accounts/$id'
+    '/_app/accounts/$id': {
+      id: '/_app/accounts/$id'
       path: '/$id'
       fullPath: '/accounts/$id'
-      preLoaderRoute: typeof AccountsIdRouteImport
-      parentRoute: typeof AccountsRoute
+      preLoaderRoute: typeof AppAccountsIdRouteImport
+      parentRoute: typeof AppAccountsRoute
     }
-    '/bank-transactions/': {
-      id: '/bank-transactions/'
+    '/_app/bank-transactions/': {
+      id: '/_app/bank-transactions/'
       path: '/'
       fullPath: '/bank-transactions/'
-      preLoaderRoute: typeof BankTransactionsIndexRouteImport
-      parentRoute: typeof BankTransactionsRoute
+      preLoaderRoute: typeof AppBankTransactionsIndexRouteImport
+      parentRoute: typeof AppBankTransactionsRoute
     }
-    '/counterparties/': {
-      id: '/counterparties/'
+    '/_app/counterparties/': {
+      id: '/_app/counterparties/'
       path: '/'
       fullPath: '/counterparties/'
-      preLoaderRoute: typeof CounterpartiesIndexRouteImport
-      parentRoute: typeof CounterpartiesRoute
+      preLoaderRoute: typeof AppCounterpartiesIndexRouteImport
+      parentRoute: typeof AppCounterpartiesRoute
     }
-    '/counterparties/$id': {
-      id: '/counterparties/$id'
+    '/_app/counterparties/$id': {
+      id: '/_app/counterparties/$id'
       path: '/$id'
       fullPath: '/counterparties/$id'
-      preLoaderRoute: typeof CounterpartiesIdRouteImport
-      parentRoute: typeof CounterpartiesRoute
+      preLoaderRoute: typeof AppCounterpartiesIdRouteImport
+      parentRoute: typeof AppCounterpartiesRoute
     }
-    '/journal/$id': {
-      id: '/journal/$id'
+    '/_app/journal/$id': {
+      id: '/_app/journal/$id'
       path: '/$id'
       fullPath: '/journal/$id'
-      preLoaderRoute: typeof JournalIdRouteImport
-      parentRoute: typeof JournalRoute
+      preLoaderRoute: typeof AppJournalIdRouteImport
+      parentRoute: typeof AppJournalRoute
     }
-    '/journal/new': {
-      id: '/journal/new'
+    '/_app/journal/new': {
+      id: '/_app/journal/new'
       path: '/new'
       fullPath: '/journal/new'
-      preLoaderRoute: typeof JournalNewRouteImport
-      parentRoute: typeof JournalRoute
+      preLoaderRoute: typeof AppJournalNewRouteImport
+      parentRoute: typeof AppJournalRoute
     }
-    '/loans/': {
-      id: '/loans/'
+    '/_app/loans/': {
+      id: '/_app/loans/'
       path: '/'
       fullPath: '/loans/'
-      preLoaderRoute: typeof LoansIndexRouteImport
-      parentRoute: typeof LoansRoute
+      preLoaderRoute: typeof AppLoansIndexRouteImport
+      parentRoute: typeof AppLoansRoute
     }
-    '/loans/$id': {
-      id: '/loans/$id'
+    '/_app/loans/$id': {
+      id: '/_app/loans/$id'
       path: '/$id'
       fullPath: '/loans/$id'
-      preLoaderRoute: typeof LoansIdRouteImport
-      parentRoute: typeof LoansRoute
+      preLoaderRoute: typeof AppLoansIdRouteImport
+      parentRoute: typeof AppLoansRoute
     }
-    '/settings/': {
-      id: '/settings/'
+    '/_app/settings/': {
+      id: '/_app/settings/'
       path: '/'
       fullPath: '/settings/'
-      preLoaderRoute: typeof SettingsIndexRouteImport
-      parentRoute: typeof SettingsRoute
+      preLoaderRoute: typeof AppSettingsIndexRouteImport
+      parentRoute: typeof AppSettingsRoute
     }
-    '/settings/bank-accounts': {
-      id: '/settings/bank-accounts'
+    '/_app/settings/bank-accounts': {
+      id: '/_app/settings/bank-accounts'
       path: '/bank-accounts'
       fullPath: '/settings/bank-accounts'
-      preLoaderRoute: typeof SettingsBankAccountsRouteImport
-      parentRoute: typeof SettingsRoute
+      preLoaderRoute: typeof AppSettingsBankAccountsRouteImport
+      parentRoute: typeof AppSettingsRoute
     }
-    '/settings/currencies': {
-      id: '/settings/currencies'
+    '/_app/settings/currencies': {
+      id: '/_app/settings/currencies'
       path: '/currencies'
       fullPath: '/settings/currencies'
-      preLoaderRoute: typeof SettingsCurrenciesRouteImport
-      parentRoute: typeof SettingsRoute
+      preLoaderRoute: typeof AppSettingsCurrenciesRouteImport
+      parentRoute: typeof AppSettingsRoute
     }
-    '/settings/preferences': {
-      id: '/settings/preferences'
+    '/_app/settings/preferences': {
+      id: '/_app/settings/preferences'
       path: '/preferences'
       fullPath: '/settings/preferences'
-      preLoaderRoute: typeof SettingsPreferencesRouteImport
-      parentRoute: typeof SettingsRoute
+      preLoaderRoute: typeof AppSettingsPreferencesRouteImport
+      parentRoute: typeof AppSettingsRoute
     }
-    '/settings/tokens': {
-      id: '/settings/tokens'
+    '/_app/settings/tokens': {
+      id: '/_app/settings/tokens'
       path: '/tokens'
       fullPath: '/settings/tokens'
-      preLoaderRoute: typeof SettingsTokensRouteImport
-      parentRoute: typeof SettingsRoute
+      preLoaderRoute: typeof AppSettingsTokensRouteImport
+      parentRoute: typeof AppSettingsRoute
     }
-    '/settings/users': {
-      id: '/settings/users'
+    '/_app/settings/users': {
+      id: '/_app/settings/users'
       path: '/users'
       fullPath: '/settings/users'
-      preLoaderRoute: typeof SettingsUsersRouteImport
-      parentRoute: typeof SettingsRoute
+      preLoaderRoute: typeof AppSettingsUsersRouteImport
+      parentRoute: typeof AppSettingsRoute
     }
-    '/bank-transactions/$id/categorize': {
-      id: '/bank-transactions/$id/categorize'
+    '/_app/bank-transactions/$id/categorize': {
+      id: '/_app/bank-transactions/$id/categorize'
       path: '/$id/categorize'
       fullPath: '/bank-transactions/$id/categorize'
-      preLoaderRoute: typeof BankTransactionsIdCategorizeRouteImport
-      parentRoute: typeof BankTransactionsRoute
+      preLoaderRoute: typeof AppBankTransactionsIdCategorizeRouteImport
+      parentRoute: typeof AppBankTransactionsRoute
     }
-    '/settings/bank-accounts/': {
-      id: '/settings/bank-accounts/'
+    '/_app/settings/bank-accounts/': {
+      id: '/_app/settings/bank-accounts/'
       path: '/'
       fullPath: '/settings/bank-accounts/'
-      preLoaderRoute: typeof SettingsBankAccountsIndexRouteImport
-      parentRoute: typeof SettingsBankAccountsRoute
+      preLoaderRoute: typeof AppSettingsBankAccountsIndexRouteImport
+      parentRoute: typeof AppSettingsBankAccountsRoute
     }
-    '/settings/bank-accounts/$id': {
-      id: '/settings/bank-accounts/$id'
+    '/_app/settings/bank-accounts/$id': {
+      id: '/_app/settings/bank-accounts/$id'
       path: '/$id'
       fullPath: '/settings/bank-accounts/$id'
-      preLoaderRoute: typeof SettingsBankAccountsIdRouteImport
-      parentRoute: typeof SettingsBankAccountsRoute
+      preLoaderRoute: typeof AppSettingsBankAccountsIdRouteImport
+      parentRoute: typeof AppSettingsBankAccountsRoute
     }
   }
 }
 
-interface AccountsRouteChildren {
-  AccountsIdRoute: typeof AccountsIdRoute
-  AccountsIndexRoute: typeof AccountsIndexRoute
+interface AppAccountsRouteChildren {
+  AppAccountsIdRoute: typeof AppAccountsIdRoute
+  AppAccountsIndexRoute: typeof AppAccountsIndexRoute
 }
 
-const AccountsRouteChildren: AccountsRouteChildren = {
-  AccountsIdRoute: AccountsIdRoute,
-  AccountsIndexRoute: AccountsIndexRoute,
+const AppAccountsRouteChildren: AppAccountsRouteChildren = {
+  AppAccountsIdRoute: AppAccountsIdRoute,
+  AppAccountsIndexRoute: AppAccountsIndexRoute,
 }
 
-const AccountsRouteWithChildren = AccountsRoute._addFileChildren(
-  AccountsRouteChildren,
+const AppAccountsRouteWithChildren = AppAccountsRoute._addFileChildren(
+  AppAccountsRouteChildren,
 )
 
-interface BankTransactionsRouteChildren {
-  BankTransactionsIndexRoute: typeof BankTransactionsIndexRoute
-  BankTransactionsIdCategorizeRoute: typeof BankTransactionsIdCategorizeRoute
+interface AppBankTransactionsRouteChildren {
+  AppBankTransactionsIndexRoute: typeof AppBankTransactionsIndexRoute
+  AppBankTransactionsIdCategorizeRoute: typeof AppBankTransactionsIdCategorizeRoute
 }
 
-const BankTransactionsRouteChildren: BankTransactionsRouteChildren = {
-  BankTransactionsIndexRoute: BankTransactionsIndexRoute,
-  BankTransactionsIdCategorizeRoute: BankTransactionsIdCategorizeRoute,
+const AppBankTransactionsRouteChildren: AppBankTransactionsRouteChildren = {
+  AppBankTransactionsIndexRoute: AppBankTransactionsIndexRoute,
+  AppBankTransactionsIdCategorizeRoute: AppBankTransactionsIdCategorizeRoute,
 }
 
-const BankTransactionsRouteWithChildren =
-  BankTransactionsRoute._addFileChildren(BankTransactionsRouteChildren)
+const AppBankTransactionsRouteWithChildren =
+  AppBankTransactionsRoute._addFileChildren(AppBankTransactionsRouteChildren)
 
-interface CounterpartiesRouteChildren {
-  CounterpartiesIdRoute: typeof CounterpartiesIdRoute
-  CounterpartiesIndexRoute: typeof CounterpartiesIndexRoute
+interface AppCounterpartiesRouteChildren {
+  AppCounterpartiesIdRoute: typeof AppCounterpartiesIdRoute
+  AppCounterpartiesIndexRoute: typeof AppCounterpartiesIndexRoute
 }
 
-const CounterpartiesRouteChildren: CounterpartiesRouteChildren = {
-  CounterpartiesIdRoute: CounterpartiesIdRoute,
-  CounterpartiesIndexRoute: CounterpartiesIndexRoute,
+const AppCounterpartiesRouteChildren: AppCounterpartiesRouteChildren = {
+  AppCounterpartiesIdRoute: AppCounterpartiesIdRoute,
+  AppCounterpartiesIndexRoute: AppCounterpartiesIndexRoute,
 }
 
-const CounterpartiesRouteWithChildren = CounterpartiesRoute._addFileChildren(
-  CounterpartiesRouteChildren,
+const AppCounterpartiesRouteWithChildren =
+  AppCounterpartiesRoute._addFileChildren(AppCounterpartiesRouteChildren)
+
+interface AppJournalRouteChildren {
+  AppJournalIdRoute: typeof AppJournalIdRoute
+  AppJournalNewRoute: typeof AppJournalNewRoute
+}
+
+const AppJournalRouteChildren: AppJournalRouteChildren = {
+  AppJournalIdRoute: AppJournalIdRoute,
+  AppJournalNewRoute: AppJournalNewRoute,
+}
+
+const AppJournalRouteWithChildren = AppJournalRoute._addFileChildren(
+  AppJournalRouteChildren,
 )
 
-interface JournalRouteChildren {
-  JournalIdRoute: typeof JournalIdRoute
-  JournalNewRoute: typeof JournalNewRoute
+interface AppLoansRouteChildren {
+  AppLoansIdRoute: typeof AppLoansIdRoute
+  AppLoansIndexRoute: typeof AppLoansIndexRoute
 }
 
-const JournalRouteChildren: JournalRouteChildren = {
-  JournalIdRoute: JournalIdRoute,
-  JournalNewRoute: JournalNewRoute,
+const AppLoansRouteChildren: AppLoansRouteChildren = {
+  AppLoansIdRoute: AppLoansIdRoute,
+  AppLoansIndexRoute: AppLoansIndexRoute,
 }
 
-const JournalRouteWithChildren =
-  JournalRoute._addFileChildren(JournalRouteChildren)
-
-interface LoansRouteChildren {
-  LoansIdRoute: typeof LoansIdRoute
-  LoansIndexRoute: typeof LoansIndexRoute
-}
-
-const LoansRouteChildren: LoansRouteChildren = {
-  LoansIdRoute: LoansIdRoute,
-  LoansIndexRoute: LoansIndexRoute,
-}
-
-const LoansRouteWithChildren = LoansRoute._addFileChildren(LoansRouteChildren)
-
-interface SettingsBankAccountsRouteChildren {
-  SettingsBankAccountsIdRoute: typeof SettingsBankAccountsIdRoute
-  SettingsBankAccountsIndexRoute: typeof SettingsBankAccountsIndexRoute
-}
-
-const SettingsBankAccountsRouteChildren: SettingsBankAccountsRouteChildren = {
-  SettingsBankAccountsIdRoute: SettingsBankAccountsIdRoute,
-  SettingsBankAccountsIndexRoute: SettingsBankAccountsIndexRoute,
-}
-
-const SettingsBankAccountsRouteWithChildren =
-  SettingsBankAccountsRoute._addFileChildren(SettingsBankAccountsRouteChildren)
-
-interface SettingsRouteChildren {
-  SettingsBankAccountsRoute: typeof SettingsBankAccountsRouteWithChildren
-  SettingsCurrenciesRoute: typeof SettingsCurrenciesRoute
-  SettingsPreferencesRoute: typeof SettingsPreferencesRoute
-  SettingsTokensRoute: typeof SettingsTokensRoute
-  SettingsUsersRoute: typeof SettingsUsersRoute
-  SettingsIndexRoute: typeof SettingsIndexRoute
-}
-
-const SettingsRouteChildren: SettingsRouteChildren = {
-  SettingsBankAccountsRoute: SettingsBankAccountsRouteWithChildren,
-  SettingsCurrenciesRoute: SettingsCurrenciesRoute,
-  SettingsPreferencesRoute: SettingsPreferencesRoute,
-  SettingsTokensRoute: SettingsTokensRoute,
-  SettingsUsersRoute: SettingsUsersRoute,
-  SettingsIndexRoute: SettingsIndexRoute,
-}
-
-const SettingsRouteWithChildren = SettingsRoute._addFileChildren(
-  SettingsRouteChildren,
+const AppLoansRouteWithChildren = AppLoansRoute._addFileChildren(
+  AppLoansRouteChildren,
 )
+
+interface AppSettingsBankAccountsRouteChildren {
+  AppSettingsBankAccountsIdRoute: typeof AppSettingsBankAccountsIdRoute
+  AppSettingsBankAccountsIndexRoute: typeof AppSettingsBankAccountsIndexRoute
+}
+
+const AppSettingsBankAccountsRouteChildren: AppSettingsBankAccountsRouteChildren =
+  {
+    AppSettingsBankAccountsIdRoute: AppSettingsBankAccountsIdRoute,
+    AppSettingsBankAccountsIndexRoute: AppSettingsBankAccountsIndexRoute,
+  }
+
+const AppSettingsBankAccountsRouteWithChildren =
+  AppSettingsBankAccountsRoute._addFileChildren(
+    AppSettingsBankAccountsRouteChildren,
+  )
+
+interface AppSettingsRouteChildren {
+  AppSettingsBankAccountsRoute: typeof AppSettingsBankAccountsRouteWithChildren
+  AppSettingsCurrenciesRoute: typeof AppSettingsCurrenciesRoute
+  AppSettingsPreferencesRoute: typeof AppSettingsPreferencesRoute
+  AppSettingsTokensRoute: typeof AppSettingsTokensRoute
+  AppSettingsUsersRoute: typeof AppSettingsUsersRoute
+  AppSettingsIndexRoute: typeof AppSettingsIndexRoute
+}
+
+const AppSettingsRouteChildren: AppSettingsRouteChildren = {
+  AppSettingsBankAccountsRoute: AppSettingsBankAccountsRouteWithChildren,
+  AppSettingsCurrenciesRoute: AppSettingsCurrenciesRoute,
+  AppSettingsPreferencesRoute: AppSettingsPreferencesRoute,
+  AppSettingsTokensRoute: AppSettingsTokensRoute,
+  AppSettingsUsersRoute: AppSettingsUsersRoute,
+  AppSettingsIndexRoute: AppSettingsIndexRoute,
+}
+
+const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
+  AppSettingsRouteChildren,
+)
+
+interface AppRouteChildren {
+  AppAccountsRoute: typeof AppAccountsRouteWithChildren
+  AppActivityRoute: typeof AppActivityRoute
+  AppBankImportsRoute: typeof AppBankImportsRoute
+  AppBankTransactionsRoute: typeof AppBankTransactionsRouteWithChildren
+  AppCounterpartiesRoute: typeof AppCounterpartiesRouteWithChildren
+  AppJournalRoute: typeof AppJournalRouteWithChildren
+  AppLoansRoute: typeof AppLoansRouteWithChildren
+  AppOutlookRoute: typeof AppOutlookRoute
+  AppReportsRoute: typeof AppReportsRoute
+  AppSettingsRoute: typeof AppSettingsRouteWithChildren
+  AppIndexRoute: typeof AppIndexRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppAccountsRoute: AppAccountsRouteWithChildren,
+  AppActivityRoute: AppActivityRoute,
+  AppBankImportsRoute: AppBankImportsRoute,
+  AppBankTransactionsRoute: AppBankTransactionsRouteWithChildren,
+  AppCounterpartiesRoute: AppCounterpartiesRouteWithChildren,
+  AppJournalRoute: AppJournalRouteWithChildren,
+  AppLoansRoute: AppLoansRouteWithChildren,
+  AppOutlookRoute: AppOutlookRoute,
+  AppReportsRoute: AppReportsRoute,
+  AppSettingsRoute: AppSettingsRouteWithChildren,
+  AppIndexRoute: AppIndexRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
+interface AuthRouteChildren {
+  AuthLoginRoute: typeof AuthLoginRoute
+  AuthSetupRoute: typeof AuthSetupRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthLoginRoute: AuthLoginRoute,
+  AuthSetupRoute: AuthSetupRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  AccountsRoute: AccountsRouteWithChildren,
-  ActivityRoute: ActivityRoute,
-  BankImportsRoute: BankImportsRoute,
-  BankTransactionsRoute: BankTransactionsRouteWithChildren,
-  CounterpartiesRoute: CounterpartiesRouteWithChildren,
-  JournalRoute: JournalRouteWithChildren,
-  LoansRoute: LoansRouteWithChildren,
-  LoginRoute: LoginRoute,
-  OutlookRoute: OutlookRoute,
-  ReportsRoute: ReportsRoute,
-  SettingsRoute: SettingsRouteWithChildren,
-  SetupRoute: SetupRoute,
+  AppRoute: AppRouteWithChildren,
+  AuthRoute: AuthRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

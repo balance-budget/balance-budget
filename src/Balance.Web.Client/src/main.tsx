@@ -31,25 +31,12 @@ import { LocaleProvider } from './i18n/LocaleProvider';
 import { ApiError } from './lib/http';
 import { routeTree } from './routeTree.gen';
 
-const router = createRouter({
-    routeTree,
-    defaultErrorComponent: RouteError,
-});
-
-function isAuthFlowQuery(queryKey: readonly unknown[]): boolean {
-    // The /me bootstrap probe handles its own 401 (it's literally asking "am I logged in?").
-    return queryKey[0] === authKeys.all[0];
-}
-
-function handleUnauthenticated() {
-    const currentPath = window.location.pathname;
-    if (currentPath === '/login' || currentPath === '/setup') return;
+// A request rejected as unauthenticated means the session ended: record that the
+// user is signed out and re-run the route guards, which send them to the login page.
+function handleUnauthenticated(error: Error) {
+    if (!(error instanceof ApiError) || error.status !== 401) return;
     queryClient.setQueryData(authKeys.me(), null);
-    void router.navigate({
-        to: '/login',
-        search: { returnTo: currentPath },
-        replace: true,
-    });
+    void router.invalidate();
 }
 
 const queryClient = new QueryClient({
@@ -60,24 +47,14 @@ const queryClient = new QueryClient({
             retry: 1,
         },
     },
-    queryCache: new QueryCache({
-        onError: (error, query) => {
-            if (
-                error instanceof ApiError &&
-                error.status === 401 &&
-                !isAuthFlowQuery(query.queryKey)
-            ) {
-                handleUnauthenticated();
-            }
-        },
-    }),
-    mutationCache: new MutationCache({
-        onError: error => {
-            if (error instanceof ApiError && error.status === 401) {
-                handleUnauthenticated();
-            }
-        },
-    }),
+    queryCache: new QueryCache({ onError: handleUnauthenticated }),
+    mutationCache: new MutationCache({ onError: handleUnauthenticated }),
+});
+
+const router = createRouter({
+    routeTree,
+    context: { queryClient },
+    defaultErrorComponent: RouteError,
 });
 
 /* eslint-disable @typescript-eslint/consistent-type-definitions --
