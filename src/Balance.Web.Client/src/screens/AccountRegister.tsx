@@ -59,7 +59,7 @@ export type RegisterFilterState = {
     status: RegisterStatusFilter;
 };
 
-export function AccountDetail({
+export function AccountRegister({
     id,
     page,
     q,
