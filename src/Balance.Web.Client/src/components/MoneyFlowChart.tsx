@@ -25,7 +25,7 @@ type MoneyFlowChartProps = {
 
 // One color per node kind. The hub is neutral; the five AccountType kinds reuse
 // the single ACCENT_BY_TYPE source so the diagram reads the same way as avatars
-// and the distribution donut (and the two can never drift apart).
+// and account dots.
 const KIND_COLOR: Record<MoneyFlowNodeKind, string> = {
     Hub: 'var(--color-fg-2)',
     ...ACCENT_BY_TYPE,
