@@ -26,13 +26,9 @@ export function Login({ returnTo }: { returnTo?: string }) {
     }
 
     const errorMessage =
-        login.error instanceof ApiError
-            ? login.error.status === 401
-                ? t`Email or password is incorrect.`
-                : login.error.message
-            : login.error instanceof Error
-              ? login.error.message
-              : null;
+        login.error instanceof ApiError && login.error.status === 401
+            ? t`Email or password is incorrect.`
+            : (login.error?.message ?? null);
 
     return (
         <div className="w-full max-w-[380px] bg-bg-1 border border-border-soft rounded-xl shadow-overlay">

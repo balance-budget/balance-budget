@@ -33,13 +33,9 @@ export function Setup() {
     }
 
     const errorMessage =
-        setup.error instanceof ApiError
-            ? setup.error.status === 404
-                ? t`Setup is unavailable. Either a user already exists, or the setup token does not match.`
-                : setup.error.message
-            : setup.error instanceof Error
-              ? setup.error.message
-              : null;
+        setup.error instanceof ApiError && setup.error.status === 404
+            ? t`Setup is unavailable. Either a user already exists, or the setup token does not match.`
+            : (setup.error?.message ?? null);
 
     return (
         <div className="w-full max-w-[480px] bg-bg-1 border border-border-soft rounded-xl shadow-overlay">
