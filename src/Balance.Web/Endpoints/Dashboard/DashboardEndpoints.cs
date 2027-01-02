@@ -9,9 +9,6 @@ internal static class DashboardEndpoints
 {
     public const string PathPrefix = "/dashboard";
 
-    // Hardcoded fallback until per-user currency preferences land.
-    private static readonly CurrencyCode DefaultCurrency = new("EUR");
-
     private const TrendRange DefaultTrendRange = TrendRange.ThreeMonths;
 
     private const NetWorthRange DefaultNetWorthRange = NetWorthRange.OneYear;
@@ -37,7 +34,7 @@ internal static class DashboardEndpoints
     )
     {
         var output = await dashboardService.GetSummaryAsync(
-            currency ?? DefaultCurrency,
+            currency ?? ReportingDefaults.Currency,
             cancellationToken
         );
         return TypedResults.Ok(output);
@@ -51,7 +48,7 @@ internal static class DashboardEndpoints
     )
     {
         var output = await dashboardService.GetAccountBalanceTrendAsync(
-            currency ?? DefaultCurrency,
+            currency ?? ReportingDefaults.Currency,
             range ?? DefaultTrendRange,
             cancellationToken
         );
@@ -66,7 +63,7 @@ internal static class DashboardEndpoints
     )
     {
         var output = await dashboardService.GetNetWorthTrendAsync(
-            currency ?? DefaultCurrency,
+            currency ?? ReportingDefaults.Currency,
             range ?? DefaultNetWorthRange,
             cancellationToken
         );
@@ -80,7 +77,7 @@ internal static class DashboardEndpoints
     )
     {
         var output = await dashboardService.GetTopExpensesAsync(
-            currency ?? DefaultCurrency,
+            currency ?? ReportingDefaults.Currency,
             TopExpenseCount,
             cancellationToken
         );

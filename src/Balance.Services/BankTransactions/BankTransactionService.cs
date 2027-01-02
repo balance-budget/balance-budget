@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using Balance.Data;
 using Balance.Data.Entities;
@@ -53,7 +54,7 @@ internal sealed class BankTransactionService : IBankTransactionService
                 b.DismissedAt != null
             ),
             BankTransactionListFilter.All => _dbContext.BankTransactions,
-            _ => throw new ArgumentOutOfRangeException(nameof(filter), filter, null),
+            _ => throw new UnreachableException($"Unknown BankTransactionListFilter '{filter}'."),
         };
 
         var needle = search?.Trim();

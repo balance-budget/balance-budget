@@ -11,9 +11,6 @@ internal static class OutlookEndpoints
 {
     public const string TemplatesPathPrefix = "/outlook/templates";
 
-    // Hardcoded fallback until per-user currency preferences land (matches the Dashboard).
-    private static readonly CurrencyCode DefaultCurrency = new("EUR");
-
     private const int DefaultHorizonMonths = 12;
 
     public static void MapOutlook(this IEndpointRouteBuilder app)
@@ -135,7 +132,7 @@ internal static class OutlookEndpoints
     )
     {
         var output = await service.GetProjectionAsync(
-            currency ?? DefaultCurrency,
+            currency ?? ReportingDefaults.Currency,
             horizon ?? DefaultHorizonMonths,
             scenario: null,
             cancellationToken
@@ -152,7 +149,7 @@ internal static class OutlookEndpoints
     )
     {
         var output = await service.GetProjectionAsync(
-            currency ?? DefaultCurrency,
+            currency ?? ReportingDefaults.Currency,
             horizon ?? DefaultHorizonMonths,
             request.ToInput(),
             cancellationToken
