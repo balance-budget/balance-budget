@@ -60,17 +60,11 @@ export function DateTimePicker({
             className={composeTailwindRenderProps(props.className, 'group flex flex-col gap-1')}
         >
             {label !== undefined && <Label>{label}</Label>}
-            <Group
-                className={cx(
-                    groupStyles,
-                    'group-data-[invalid]:border-danger px-3',
-                    fieldClassName,
-                )}
-            >
+            <Group className={cx(groupStyles, 'group-invalid:border-danger px-3', fieldClassName)}>
                 <StyledDateInput className="flex flex-1 items-center" />
                 <Button
                     aria-label={t`Open calendar`}
-                    className="flex items-center px-1 text-fg-3 outline-none cursor-pointer data-[hovered]:text-fg-1 data-[focus-visible]:text-fg-1 data-[disabled]:opacity-60"
+                    className="flex items-center px-1 text-fg-3 outline-none cursor-pointer hover:text-fg-1 focus-visible:text-fg-1 disabled:opacity-60"
                 >
                     <CalendarClock size={15} strokeWidth={2} aria-hidden="true" />
                 </Button>

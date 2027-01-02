@@ -40,9 +40,9 @@ export function RowActions({ actions }: { actions: RowAction[] }) {
                     }
                     className={cx(
                         'inline-flex items-center justify-center p-2 rounded-lg text-fg-3 outline-none cursor-pointer',
-                        'data-[hovered]:bg-surface-2 data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary',
+                        'hover:bg-surface-2 focus-visible:ring-1 focus-visible:ring-brand-primary',
                         'disabled:opacity-40 disabled:cursor-default',
-                        action.danger ? 'data-[hovered]:text-danger' : 'data-[hovered]:text-fg-1',
+                        action.danger ? 'hover:text-danger' : 'hover:text-fg-1',
                     )}
                 >
                     <Icon name={action.icon} size={16} strokeWidth={2} />

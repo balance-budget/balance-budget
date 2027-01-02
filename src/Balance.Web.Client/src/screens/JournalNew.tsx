@@ -335,10 +335,10 @@ function ModeToggle({
     const { t } = useLingui();
     const segmentClass = (selected: boolean) =>
         cx(
-            'px-2 py-1 rounded-lg outline-none cursor-pointer data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary',
+            'px-2 py-1 rounded-lg outline-none cursor-pointer focus-visible:ring-1 focus-visible:ring-brand-primary',
             selected
                 ? 'bg-surface-1 text-fg-1'
-                : 'text-fg-3 data-[hovered]:text-fg-1 data-[disabled]:opacity-40 data-[disabled]:cursor-not-allowed',
+                : 'text-fg-3 hover:text-fg-1 disabled:opacity-40 disabled:cursor-not-allowed',
         );
 
     return (
@@ -516,7 +516,7 @@ function SimpleLegColumn({
                             }}
                             isDisabled={legs.length === 1}
                             aria-label={t`Remove this leg`}
-                            className="shrink-0 mt-[2px] p-2 data-[hovered]:text-danger data-[hovered]:bg-transparent"
+                            className="shrink-0 mt-[2px] p-2 hover:text-danger hover:bg-transparent"
                         >
                             <Icon name="trash" size={14} strokeWidth={2} />
                         </IconButton>
@@ -629,7 +629,7 @@ function AdvancedLines({
                             }}
                             isDisabled={advanced.length <= 2}
                             aria-label={t`Remove this line`}
-                            className="self-start mt-[2px] data-[hovered]:text-danger data-[hovered]:bg-transparent"
+                            className="self-start mt-[2px] hover:text-danger hover:bg-transparent"
                         >
                             <Icon name="trash" size={14} strokeWidth={2} />
                         </IconButton>

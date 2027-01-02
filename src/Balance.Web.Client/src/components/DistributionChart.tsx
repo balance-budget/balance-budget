@@ -343,7 +343,7 @@ function SliceRow({
                 className={cx(
                     rowClass,
                     'w-full text-left cursor-pointer rounded-lg px-1 -mx-1 outline-none',
-                    'data-[hovered]:bg-surface-2 data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary',
+                    'hover:bg-surface-2 focus-visible:ring-1 focus-visible:ring-brand-primary',
                 )}
             >
                 {content}

@@ -148,11 +148,11 @@ const TREE_FILL = [
 ] as const;
 const TREE_HOVER = [
     '',
-    'group-data-[hovered]:bg-sidebar-tree-1 group-data-[focus-visible]:bg-sidebar-tree-1',
-    'group-data-[hovered]:bg-sidebar-tree-2 group-data-[focus-visible]:bg-sidebar-tree-2',
-    'group-data-[hovered]:bg-sidebar-tree-3 group-data-[focus-visible]:bg-sidebar-tree-3',
-    'group-data-[hovered]:bg-sidebar-tree-4 group-data-[focus-visible]:bg-sidebar-tree-4',
-    'group-data-[hovered]:bg-sidebar-tree-5 group-data-[focus-visible]:bg-sidebar-tree-5',
+    'group-hover:bg-sidebar-tree-1 group-focus-visible:bg-sidebar-tree-1',
+    'group-hover:bg-sidebar-tree-2 group-focus-visible:bg-sidebar-tree-2',
+    'group-hover:bg-sidebar-tree-3 group-focus-visible:bg-sidebar-tree-3',
+    'group-hover:bg-sidebar-tree-4 group-focus-visible:bg-sidebar-tree-4',
+    'group-hover:bg-sidebar-tree-5 group-focus-visible:bg-sidebar-tree-5',
 ] as const;
 
 function SidebarAccountRow({ account, ctx }: { account: Account; ctx: AccountRowContext }) {
@@ -412,9 +412,9 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
                 if (!isOpen) onClose();
             }}
             isDismissable
-            className="fixed inset-0 z-40 bg-surface-overlay backdrop-blur-sm transition-opacity data-[entering]:opacity-0 data-[exiting]:opacity-0"
+            className="fixed inset-0 z-40 bg-surface-overlay backdrop-blur-sm transition-opacity entering:opacity-0 exiting:opacity-0"
         >
-            <Modal className="fixed top-0 left-0 transition-transform data-[entering]:-translate-x-full data-[exiting]:-translate-x-full">
+            <Modal className="fixed top-0 left-0 transition-transform entering:-translate-x-full exiting:-translate-x-full">
                 <Dialog
                     aria-label={t`Navigation`}
                     className={cx(SIDEBAR_CLASS, 'border-r outline-none')}

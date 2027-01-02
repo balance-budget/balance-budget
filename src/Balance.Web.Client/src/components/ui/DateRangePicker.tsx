@@ -78,7 +78,7 @@ export function DateRangePicker({
             <Group
                 className={cx(
                     groupStyles,
-                    'group-data-[invalid]:border-danger w-fit px-3',
+                    'group-invalid:border-danger w-fit px-3',
                     fieldClassName,
                 )}
             >
@@ -89,7 +89,7 @@ export function DateRangePicker({
                 <StyledDateInput slot="end" className="flex items-center" />
                 <Button
                     aria-label={t`Open calendar`}
-                    className="flex items-center pl-2 pr-1 text-fg-3 outline-none cursor-pointer data-[hovered]:text-fg-1 data-[focus-visible]:text-fg-1 data-[disabled]:opacity-60"
+                    className="flex items-center pl-2 pr-1 text-fg-3 outline-none cursor-pointer hover:text-fg-1 focus-visible:text-fg-1 disabled:opacity-60"
                 >
                     <CalendarDays size={15} strokeWidth={2} aria-hidden="true" />
                 </Button>

@@ -13,7 +13,7 @@ export function ErrorState({ message, onRetry }: ErrorStateProps) {
             {onRetry && (
                 <Button
                     onPress={onRetry}
-                    className="self-start text-xs font-medium underline cursor-pointer outline-none data-[hovered]:no-underline data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary rounded-sm"
+                    className="self-start text-xs font-medium underline cursor-pointer outline-none hover:no-underline focus-visible:ring-1 focus-visible:ring-brand-primary rounded-sm"
                 >
                     <Trans>Retry</Trans>
                 </Button>

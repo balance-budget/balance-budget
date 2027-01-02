@@ -17,7 +17,7 @@ export type CheckboxProps = CheckboxFieldProps & {
 export function Checkbox({ errorMessage, ...props }: CheckboxProps) {
     return (
         <CheckboxField {...props} className="flex flex-col gap-1">
-            <CheckboxButton className="group flex items-start gap-2 text-fg-1 cursor-pointer data-[disabled]:opacity-60 outline-none">
+            <CheckboxButton className="group flex items-start gap-2 text-fg-1 cursor-pointer disabled:opacity-60 outline-none">
                 {composeRenderProps(props.children, (children, { isSelected, isIndeterminate }) => (
                     <>
                         <CheckboxIndicator
@@ -54,10 +54,10 @@ export function CheckboxIndicator({
             className={cx(
                 'flex size-4 shrink-0 items-center justify-center rounded-sm border transition-colors',
                 'border-border-strong bg-surface-2',
-                'group-data-[selected]:border-brand-primary group-data-[selected]:bg-brand-primary',
-                'group-data-[indeterminate]:border-brand-primary group-data-[indeterminate]:bg-brand-primary',
-                'group-data-[focus-visible]:ring-1 group-data-[focus-visible]:ring-brand-primary',
-                'group-data-[disabled]:opacity-40',
+                'group-selected:border-brand-primary group-selected:bg-brand-primary',
+                'group-indeterminate:border-brand-primary group-indeterminate:bg-brand-primary',
+                'group-focus-visible:ring-1 group-focus-visible:ring-brand-primary',
+                'group-disabled:opacity-40',
                 className,
             )}
         >

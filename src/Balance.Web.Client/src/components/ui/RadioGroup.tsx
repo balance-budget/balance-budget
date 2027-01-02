@@ -51,7 +51,7 @@ export function RadioGroup({
 export function Radio(props: RadioFieldProps) {
     return (
         <RadioField {...props}>
-            <RadioButton className="group flex items-center gap-2 text-sm text-fg-1 cursor-pointer data-[disabled]:opacity-60 outline-none">
+            <RadioButton className="group flex items-center gap-2 text-sm text-fg-1 cursor-pointer disabled:opacity-60 outline-none">
                 {composeRenderProps(props.children, children => (
                     <>
                         <span
@@ -59,11 +59,11 @@ export function Radio(props: RadioFieldProps) {
                             className={
                                 'flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors ' +
                                 'border-border-strong bg-surface-2 ' +
-                                'group-data-[selected]:border-brand-primary ' +
-                                'group-data-[focus-visible]:ring-1 group-data-[focus-visible]:ring-brand-primary'
+                                'group-selected:border-brand-primary ' +
+                                'group-focus-visible:ring-1 group-focus-visible:ring-brand-primary'
                             }
                         >
-                            <span className="size-2 rounded-full bg-brand-primary opacity-0 transition-opacity group-data-[selected]:opacity-100" />
+                            <span className="size-2 rounded-full bg-brand-primary opacity-0 transition-opacity group-selected:opacity-100" />
                         </span>
                         {children}
                     </>

@@ -23,7 +23,7 @@ export function TopBar({ title, breadcrumb, period, onMenuClick, onSearchClick }
             <TopBarButton
                 onPress={onMenuClick}
                 aria-label={t`Open navigation`}
-                className="md:hidden -ml-1 p-2 rounded-lg text-fg-2 data-[hovered]:text-fg-1 data-[hovered]:bg-surface-2"
+                className="md:hidden -ml-1 p-2 rounded-lg text-fg-2 hover:text-fg-1 hover:bg-surface-2"
             >
                 <Icon name="menu" size={20} strokeWidth={2} />
             </TopBarButton>
@@ -50,7 +50,7 @@ export function TopBar({ title, breadcrumb, period, onMenuClick, onSearchClick }
                 <TopBarButton
                     onPress={onSearchClick}
                     aria-label={t`Search`}
-                    className="hidden md:flex w-[240px] h-9 px-[14px] items-center gap-2 rounded-lg bg-surface-2 border border-border-soft text-fg-3 text-sm data-[hovered]:bg-surface-3 data-[hovered]:text-fg-1"
+                    className="hidden md:flex w-[240px] h-9 px-[14px] items-center gap-2 rounded-lg bg-surface-2 border border-border-soft text-fg-3 text-sm hover:bg-surface-3 hover:text-fg-1"
                 >
                     <Icon name="search" size={16} strokeWidth={1.75} />
                     <span className="flex-1 min-w-0 text-left truncate">
@@ -63,7 +63,7 @@ export function TopBar({ title, breadcrumb, period, onMenuClick, onSearchClick }
                 <TopBarButton
                     onPress={onSearchClick}
                     aria-label={t`Search`}
-                    className="md:hidden w-9 h-9 rounded-lg bg-surface-2 border border-border-soft flex items-center justify-center text-fg-2 data-[hovered]:bg-surface-3 data-[hovered]:text-fg-1"
+                    className="md:hidden w-9 h-9 rounded-lg bg-surface-2 border border-border-soft flex items-center justify-center text-fg-2 hover:bg-surface-3 hover:text-fg-1"
                 >
                     <Icon name="search" size={18} strokeWidth={1.75} />
                 </TopBarButton>
@@ -81,7 +81,7 @@ function ThemeToggle() {
         <TopBarButton
             onPress={toggle}
             aria-label={goingDark ? t`Switch to dark theme` : t`Switch to light theme`}
-            className="w-9 h-9 rounded-lg bg-surface-2 border border-border-soft flex items-center justify-center text-fg-2 data-[hovered]:bg-surface-3 data-[hovered]:text-fg-1"
+            className="w-9 h-9 rounded-lg bg-surface-2 border border-border-soft flex items-center justify-center text-fg-2 hover:bg-surface-3 hover:text-fg-1"
         >
             <Icon name={goingDark ? 'moon' : 'sun'} size={18} strokeWidth={1.75} />
         </TopBarButton>
@@ -94,7 +94,7 @@ function TopBarButton(props: React.ComponentProps<typeof Button>) {
             {...props}
             className={composeTailwindRenderProps(
                 props.className,
-                'outline-none cursor-pointer data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary',
+                'outline-none cursor-pointer focus-visible:ring-1 focus-visible:ring-brand-primary',
             )}
         />
     );

@@ -115,10 +115,10 @@ function PageNumber({ page, current, href }: { page: number; current: number; hr
             href={isCurrent ? undefined : href}
             className={cx(
                 'min-w-[28px] px-2 py-1 rounded-lg text-xs tabular-nums text-center outline-none',
-                'data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary',
+                'focus-visible:ring-1 focus-visible:ring-brand-primary',
                 isCurrent
                     ? 'bg-surface-2 text-fg-1 font-medium cursor-default'
-                    : 'text-fg-3 cursor-pointer data-[hovered]:text-fg-1 data-[hovered]:bg-surface-2',
+                    : 'text-fg-3 cursor-pointer hover:text-fg-1 hover:bg-surface-2',
             )}
         >
             {page}
@@ -148,8 +148,8 @@ function PageButton({
             href={href}
             className={cx(
                 'p-2 rounded-lg text-fg-3 outline-none cursor-pointer',
-                'data-[hovered]:text-fg-1 data-[hovered]:bg-surface-2',
-                'data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary',
+                'hover:text-fg-1 hover:bg-surface-2',
+                'focus-visible:ring-1 focus-visible:ring-brand-primary',
                 disabled && 'opacity-30 cursor-not-allowed',
             )}
         >

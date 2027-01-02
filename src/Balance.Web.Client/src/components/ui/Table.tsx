@@ -89,8 +89,8 @@ export function Row<T extends object>({
             className={composeTailwindRenderProps(
                 props.className,
                 'group border-b border-border-soft last:border-b-0 outline-none ' +
-                    'data-[hovered]:bg-surface-2 data-[selected]:bg-brand-primary-soft ' +
-                    'data-[focus-visible]:ring-1 data-[focus-visible]:ring-inset data-[focus-visible]:ring-brand-primary ' +
+                    'hover:bg-surface-2 selected:bg-brand-primary-soft ' +
+                    'focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-brand-primary ' +
                     (props.href ? 'cursor-pointer ' : ''),
             )}
         >

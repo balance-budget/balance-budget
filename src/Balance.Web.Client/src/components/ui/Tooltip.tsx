@@ -24,7 +24,7 @@ export function Tooltip({ children, ...props }: TooltipProps) {
             className={composeTailwindRenderProps(
                 props.className,
                 'max-w-xs rounded-lg bg-fg-1 px-2.5 py-1.5 text-xs text-bg-0 shadow-lg outline-none ' +
-                    'data-[entering]:opacity-0 data-[exiting]:opacity-0 transition-opacity duration-120',
+                    'entering:opacity-0 exiting:opacity-0 transition-opacity duration-120',
             )}
         >
             <OverlayArrow>

@@ -36,7 +36,7 @@ export function SearchField({ placeholder, ...props }: SearchFieldProps) {
                         '[&::-webkit-search-cancel-button]:appearance-none'
                     }
                 />
-                <Button className="flex items-center text-fg-3 data-[hovered]:text-fg-1 outline-none group-data-[empty]:invisible">
+                <Button className="flex items-center text-fg-3 hover:text-fg-1 outline-none group-empty:invisible">
                     <X size={13} strokeWidth={2} aria-hidden="true" />
                 </Button>
             </div>

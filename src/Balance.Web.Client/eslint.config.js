@@ -86,6 +86,8 @@ export default defineConfig([
                         // followed by - / : / [, or a data-[...] variant).
                         '(^|\\s)(bg|text|border|rounded|flex|grid|gap|p[xytblr]?|m[xytblr]?|w|h|min|max|size|outline|ring|shrink|grow|items|justify|self|absolute|relative|fixed|sticky|inline|block|hidden|font|opacity|cursor|select|transition|duration|ease|z|top|bottom|left|right|overflow|truncate|whitespace|leading|tracking|object|aspect|order|col|row|group|peer)[-:[]',
                         'data-\\[',
+                        // Class lists that start with a state variant ('hover:', 'group-selected:').
+                        '(^|\\s)(group-|peer-)?(hover|focus|focus-visible|pressed|selected|disabled|invalid|entering|exiting|current|indeterminate|not-[a-z-]+):',
                     ],
                     // Attribute / prop / property names whose string values are
                     // identifiers, routes, class names, enums, or chart/style keys —

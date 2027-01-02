@@ -58,7 +58,7 @@ export function Launcher({ open, onClose }: LauncherProps) {
             className={
                 'fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 overflow-y-auto ' +
                 'bg-surface-overlay backdrop-blur-sm ' +
-                'data-[entering]:opacity-0 data-[exiting]:opacity-0 transition-opacity duration-120'
+                'entering:opacity-0 exiting:opacity-0 transition-opacity duration-120'
             }
         >
             <AriaModal className="w-[calc(100vw-32px)] max-w-[560px]">
@@ -288,7 +288,7 @@ function ResultItem({
             {...props}
             className={
                 'w-full flex items-center gap-3 px-2 py-2 rounded-lg text-left cursor-pointer outline-none ' +
-                'data-[focused]:bg-surface-2 data-[hovered]:bg-surface-2'
+                'focus:bg-surface-2 hover:bg-surface-2'
             }
         >
             {icon ? (

@@ -31,7 +31,7 @@ export function SuggestedAccountChips({
                     aria-label={t`Use ${accountPathText(byId, accountId, '')}`}
                     className={cx(
                         'max-w-full px-1.5 py-0.5 rounded-md text-xs text-fg-2 border border-border-soft cursor-pointer outline-none',
-                        'data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary data-[hovered]:text-fg-1 data-[hovered]:bg-surface-2',
+                        'focus-visible:ring-1 focus-visible:ring-brand-primary hover:text-fg-1 hover:bg-surface-2',
                         'disabled:opacity-60 disabled:cursor-default',
                     )}
                 >

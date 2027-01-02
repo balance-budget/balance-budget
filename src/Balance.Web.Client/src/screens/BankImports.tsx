@@ -325,7 +325,7 @@ function StatementDropZone({ importableAccounts }: { importableAccounts: BankAcc
                         await runDetect(dropped);
                     })();
                 }}
-                className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border-soft bg-surface-2 px-6 py-8 text-center data-[drop-target]:border-brand-primary data-[drop-target]:bg-brand-primary-soft"
+                className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border-soft bg-surface-2 px-6 py-8 text-center drop-target:border-brand-primary drop-target:bg-brand-primary-soft"
             >
                 <Text slot="label" className="text-sm text-fg-2">
                     {detect.isPending ? (

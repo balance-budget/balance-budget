@@ -36,7 +36,7 @@ export function Modal({ open, onClose, title, description, children, width = 'md
             className={
                 'fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto ' +
                 'bg-surface-overlay backdrop-blur-sm ' +
-                'data-[entering]:opacity-0 data-[exiting]:opacity-0 transition-opacity duration-120'
+                'entering:opacity-0 exiting:opacity-0 transition-opacity duration-120'
             }
         >
             <AriaModal className={cx('w-[calc(100vw-32px)]', WIDTH_CLASS[width])}>

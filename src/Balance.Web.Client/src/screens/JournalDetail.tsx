@@ -694,7 +694,7 @@ function EditLineRow({
                 }}
                 isDisabled={locked}
                 aria-label={locked ? t`Frozen: line can't be removed` : t`Remove this line`}
-                className="self-end lg:self-start mt-[6px] data-[hovered]:text-danger data-[hovered]:bg-transparent"
+                className="self-end lg:self-start mt-[6px] hover:text-danger hover:bg-transparent"
             >
                 <Icon name="trash" size={14} strokeWidth={2} />
             </IconButton>

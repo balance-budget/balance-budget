@@ -10,7 +10,7 @@ import { CheckboxIndicator } from './Checkbox';
 export function CollectionSelectionCheckbox() {
     return (
         <CheckboxField slot="selection">
-            <CheckboxButton className="group flex items-center outline-none data-[disabled]:cursor-not-allowed cursor-pointer">
+            <CheckboxButton className="group flex items-center outline-none disabled:cursor-not-allowed cursor-pointer">
                 {({ isSelected, isIndeterminate }) => (
                     <CheckboxIndicator isSelected={isSelected} isIndeterminate={isIndeterminate} />
                 )}

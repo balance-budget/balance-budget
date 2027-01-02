@@ -30,7 +30,7 @@ export function RowLink({
             href={href}
             className={cx(
                 'text-inherit outline-none rounded-sm cursor-pointer',
-                'data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary',
+                'focus-visible:ring-1 focus-visible:ring-brand-primary',
                 className,
             )}
         >

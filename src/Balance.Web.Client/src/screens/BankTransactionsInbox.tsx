@@ -65,8 +65,7 @@ import { EmptyState } from '../components/EmptyState';
 
 const PAGE_SIZE = 50;
 
-const IN_ROW_FOCUS =
-    'outline-none data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary';
+const IN_ROW_FOCUS = 'outline-none focus-visible:ring-1 focus-visible:ring-brand-primary';
 
 function filterLabel(filter: BankTransactionFilter): string {
     const labels: Record<BankTransactionFilter, string> = {
@@ -1245,7 +1244,7 @@ function LoanPaymentHintBadge({
                 }}
                 className={cx(
                     IN_ROW_FOCUS,
-                    'text-xs text-brand-primary mt-1 truncate inline-flex items-center gap-1 rounded-sm cursor-pointer data-[hovered]:underline',
+                    'text-xs text-brand-primary mt-1 truncate inline-flex items-center gap-1 rounded-sm cursor-pointer hover:underline',
                 )}
             >
                 <Icon name="landmark" size={11} strokeWidth={2} />
@@ -1386,7 +1385,7 @@ function InboxRowActions({
                         aria-label={t`Attach to ${hintPath}`}
                         className={cx(
                             IN_ROW_FOCUS,
-                            'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-brand-primary cursor-pointer data-[hovered]:bg-brand-primary-soft disabled:opacity-60 disabled:cursor-default',
+                            'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-brand-primary cursor-pointer hover:bg-brand-primary-soft disabled:opacity-60 disabled:cursor-default',
                         )}
                     >
                         <Icon name="link" size={14} strokeWidth={2} />
@@ -1403,7 +1402,7 @@ function InboxRowActions({
                     aria-label={t`Edit details`}
                     className={cx(
                         IN_ROW_FOCUS,
-                        'inline-flex items-center justify-center p-1 rounded-lg text-fg-3 cursor-pointer data-[hovered]:text-fg-1 data-[hovered]:bg-surface-2',
+                        'inline-flex items-center justify-center p-1 rounded-lg text-fg-3 cursor-pointer hover:text-fg-1 hover:bg-surface-2',
                     )}
                 >
                     <Icon name="pencil" size={14} strokeWidth={2} />
@@ -1416,7 +1415,7 @@ function InboxRowActions({
                     aria-label={t`Reset draft`}
                     className={cx(
                         IN_ROW_FOCUS,
-                        'inline-flex items-center justify-center p-1 rounded-lg text-fg-3 cursor-pointer data-[hovered]:text-fg-1 data-[hovered]:bg-surface-2 disabled:opacity-40 disabled:cursor-not-allowed',
+                        'inline-flex items-center justify-center p-1 rounded-lg text-fg-3 cursor-pointer hover:text-fg-1 hover:bg-surface-2 disabled:opacity-40 disabled:cursor-not-allowed',
                     )}
                 >
                     <Icon name="repeat" size={14} strokeWidth={2} />
@@ -1431,7 +1430,7 @@ function InboxRowActions({
                     aria-label={t`Dismiss`}
                     className={cx(
                         IN_ROW_FOCUS,
-                        'inline-flex items-center justify-center p-1 rounded-lg text-fg-3 cursor-pointer data-[hovered]:text-danger data-[hovered]:bg-surface-2 disabled:opacity-40 disabled:cursor-default',
+                        'inline-flex items-center justify-center p-1 rounded-lg text-fg-3 cursor-pointer hover:text-danger hover:bg-surface-2 disabled:opacity-40 disabled:cursor-default',
                     )}
                 >
                     <Icon name="x" size={14} strokeWidth={2} />

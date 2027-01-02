@@ -44,12 +44,12 @@ export function GridList<T extends object>({
 const ITEM_CHROME: Record<GridListVariant, string> = {
     card:
         'group rounded-lg border border-border-soft bg-surface-2 outline-none ' +
-        'data-[hovered]:border-border-strong data-[selected]:border-brand-primary data-[selected]:bg-brand-primary-soft ' +
-        'data-[focus-visible]:ring-1 data-[focus-visible]:ring-inset data-[focus-visible]:ring-brand-primary',
+        'hover:border-border-strong selected:border-brand-primary selected:bg-brand-primary-soft ' +
+        'focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-brand-primary',
     flat:
         'group border-b border-border-soft last:border-b-0 outline-none ' +
-        'data-[hovered]:bg-surface-2 data-[selected]:bg-brand-primary-soft ' +
-        'data-[focus-visible]:ring-1 data-[focus-visible]:ring-inset data-[focus-visible]:ring-brand-primary',
+        'hover:bg-surface-2 selected:bg-brand-primary-soft ' +
+        'focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-brand-primary',
 };
 
 export function GridListItem({
