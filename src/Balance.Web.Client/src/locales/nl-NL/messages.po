@@ -2546,8 +2546,8 @@ msgstr "Niet-uitgekeerd hypotheekgeld bestemd voor de bouw. De rente compenseert
 msgid "Undismiss"
 msgstr "Negeren ongedaan maken"
 
-msgid "Unknown account"
-msgstr "Onbekende rekening"
+#~ msgid "Unknown account"
+#~ msgstr "Onbekende rekening"
 
 msgid "Unknown counterparty"
 msgstr "Onbekende tegenpartij"

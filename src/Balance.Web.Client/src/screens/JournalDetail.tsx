@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useNavigate } from '@tanstack/react-router';
-import { useAccounts, type Account } from '../api/accounts';
+import { useAccountIndex, type Account } from '../api/accounts';
 import {
     useDeleteJournalEntry,
     useJournalEntry,
@@ -60,7 +60,6 @@ import { RECONCILIATION_STATUS_LABELS } from '../i18n/labels';
 export function JournalDetail({ id }: { id: JournalEntryId }) {
     const { t } = useLingui();
     const query = useJournalEntry(id);
-    const accounts = useAccounts();
     const catalog = useCurrencyCatalog();
     const [editing, setEditing] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -74,10 +73,7 @@ export function JournalDetail({ id }: { id: JournalEntryId }) {
         breadcrumb: [{ label: t`Activity`, href: { to: '/activity' } }],
     });
 
-    const accountById = useMemo(
-        () => new Map<AccountId, Account>((accounts.data ?? []).map(a => [a.id, a])),
-        [accounts.data],
-    );
+    const accountById = useAccountIndex();
 
     if (query.isPending) {
         return (
@@ -106,7 +102,6 @@ export function JournalDetail({ id }: { id: JournalEntryId }) {
         return (
             <EditJournalEntry
                 entry={entry}
-                accounts={accounts.data ?? []}
                 onCancel={() => {
                     setEditing(false);
                 }}
@@ -369,12 +364,10 @@ function ReconciliationChip({ status }: { status: JournalLine['reconciliationSta
 
 function EditJournalEntry({
     entry,
-    accounts,
     onCancel,
     onSaved,
 }: {
     entry: JournalEntryDetail;
-    accounts: Account[];
     onCancel: () => void;
     onSaved: () => void;
 }) {
@@ -384,10 +377,7 @@ function EditJournalEntry({
     const catalog = useCurrencyCatalog();
     const toast = useToast();
 
-    const accountsById = useMemo(
-        () => new Map<AccountId, Account>(accounts.map(a => [a.id, a])),
-        [accounts],
-    );
+    const accountsById = useAccountIndex();
 
     const currencyCode = useMemo(() => {
         for (const line of entry.lines) {

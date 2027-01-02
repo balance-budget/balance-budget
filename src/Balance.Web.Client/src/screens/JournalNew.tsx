@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Form, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useNavigate } from '@tanstack/react-router';
-import { useAccounts, type Account } from '../api/accounts';
+import { useAccountIndex, useAccounts, type Account } from '../api/accounts';
 import { useCounterparties, useCreateCounterparty } from '../api/counterparties';
 import { useCurrencyCatalog, type CurrencyCatalog } from '../api/currencies';
 import { useCreateJournalEntry } from '../api/journalEntries';
@@ -41,6 +41,7 @@ import {
 } from './journalNew.state';
 import { MoneyField } from '../components/MoneyField';
 import { CounterpartySelect } from '../components/CounterpartySelect';
+import type { AccountIndex } from '../lib/accountTree';
 
 /** Currency-styled Intl options for amount fields; plain decimal until an
  *  account (and thus a currency) is known. */
@@ -116,11 +117,7 @@ function JournalNewForm({
     const [topError, setTopError] = useState<string | null>(null);
     const [fieldErrors, setFieldErrors] = useState<FieldErrors | null>(null);
 
-    const accountsById = useMemo(() => {
-        const m = new Map<AccountId, Account>();
-        for (const a of accounts) m.set(a.id, a);
-        return m;
-    }, [accounts]);
+    const accountsById = useAccountIndex();
 
     const scaleLookup: ScaleLookup = id => {
         const account = accountsById.get(id);
@@ -372,7 +369,7 @@ function ModeToggle({
     );
 }
 
-function pickAnchorCurrency(form: FormState, accountsById: Map<AccountId, Account>): string | null {
+function pickAnchorCurrency(form: FormState, accountsById: AccountIndex): string | null {
     const legs = form.mode === 'simple' ? [...form.simple.from, ...form.simple.to] : form.advanced;
     for (const leg of legs) {
         if (leg.accountId === null) continue;
@@ -389,7 +386,7 @@ function SimpleLines({
     onChange,
 }: {
     simple: FormState['simple'];
-    accountsById: Map<AccountId, Account>;
+    accountsById: AccountIndex;
     anchorCurrency: string | null;
     onChange: (updater: (s: FormState['simple']) => FormState['simple']) => void;
 }) {
@@ -464,7 +461,7 @@ function SimpleLegColumn({
     side: 'from' | 'to';
     legs: SimpleLeg[];
     anchorCurrency: string | null;
-    accountsById: Map<AccountId, Account>;
+    accountsById: AccountIndex;
     onChange: (side: 'from' | 'to', index: number, patch: Partial<SimpleLeg>) => void;
     onAdd: () => void;
     onRemove: (index: number) => void;
@@ -536,7 +533,7 @@ function AdvancedLines({
     onChange,
 }: {
     advanced: AdvancedLine[];
-    accountsById: Map<AccountId, Account>;
+    accountsById: AccountIndex;
     anchorCurrency: string | null;
     catalog: CurrencyCatalog;
     scaleLookup: ScaleLookup;

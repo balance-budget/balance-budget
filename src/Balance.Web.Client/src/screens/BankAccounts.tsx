@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { ToOptions } from '@tanstack/react-router';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { t } from '@lingui/core/macro';
 import {
     BANK_ACCOUNT_OWNER_FILTERS,
     formatBankAccountLabel,
@@ -12,7 +11,6 @@ import {
     type BankAccount,
     type BankAccountOwnerFilter,
 } from '../api/bankAccounts';
-import { useAccounts } from '../api/accounts';
 import { useCounterparties } from '../api/counterparties';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/ErrorState';
@@ -35,6 +33,7 @@ import { bankAccountTypeIcon } from '../lib/visualHints';
 import { EntityActions } from '../components/EntityActions';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/EmptyState';
+import { AccountLabel } from '../components/AccountLabel';
 
 const PAGE_SIZE = 50;
 
@@ -142,7 +141,6 @@ function BankAccountList({
     const skip = (page - 1) * PAGE_SIZE;
     const debouncedQ = useDebouncedValue(q, 200);
     const query = useBankAccountsPage(skip, PAGE_SIZE, debouncedQ, owner);
-    const accounts = useAccounts();
     const counterparties = useCounterparties();
 
     if (query.isPending) {
@@ -167,11 +165,7 @@ function BankAccountList({
     const items = query.data.items;
 
     if (items.length === 0 && debouncedQ !== '') {
-        return (
-            <div className="py-8 text-center text-sm text-fg-2">
-                <Trans>No matches for “{debouncedQ}”.</Trans>
-            </div>
-        );
+        return <EmptyState title={<Trans>No matches for “{debouncedQ}”.</Trans>} />;
     }
 
     if (items.length === 0 && page === 1) {
@@ -186,7 +180,6 @@ function BankAccountList({
         return <EmptyState title={title} hint={hint} />;
     }
 
-    const accountsById = new Map((accounts.data ?? []).map(a => [a.id, a]));
     const counterpartiesById = new Map((counterparties.data ?? []).map(c => [c.id, c]));
 
     return (
@@ -205,7 +198,11 @@ function BankAccountList({
                         {ba => (
                             <BankAccountRow
                                 bankAccount={ba}
-                                ownerLabel={resolveOwnerLabel(ba, accountsById, counterpartiesById)}
+                                counterpartyName={
+                                    ba.counterpartyId === null
+                                        ? null
+                                        : (counterpartiesById.get(ba.counterpartyId)?.name ?? null)
+                                }
                             />
                         )}
                     </TableBody>
@@ -221,26 +218,12 @@ function BankAccountList({
     );
 }
 
-function resolveOwnerLabel(
-    ba: BankAccount,
-    accountsById: Map<string, { name: string }>,
-    counterpartiesById: Map<string, { name: string }>,
-): string {
-    if (ba.accountId) {
-        return accountsById.get(ba.accountId)?.name ?? t`Unknown account`;
-    }
-    if (ba.counterpartyId) {
-        return counterpartiesById.get(ba.counterpartyId)?.name ?? t`Unknown counterparty`;
-    }
-    return '—';
-}
-
 function BankAccountRow({
     bankAccount,
-    ownerLabel,
+    counterpartyName,
 }: {
     bankAccount: BankAccount;
-    ownerLabel: string;
+    counterpartyName: string | null;
 }) {
     const { t } = useLingui();
     const ownerKind = bankAccount.accountId ? t`Account` : t`Counterparty`;
@@ -273,7 +256,17 @@ function BankAccountRow({
             <Cell>
                 <div className="flex flex-col leading-tight">
                     <span className="text-xs text-fg-3 uppercase tracking-wider">{ownerKind}</span>
-                    <span className="text-xs text-fg-2 truncate max-w-[200px]">{ownerLabel}</span>
+                    <span className="text-xs text-fg-2 max-w-[200px]">
+                        {bankAccount.accountId !== null ? (
+                            <AccountLabel accountId={bankAccount.accountId} glyph="dot" />
+                        ) : bankAccount.counterpartyId !== null ? (
+                            <span className="block truncate">
+                                {counterpartyName ?? t`Unknown counterparty`}
+                            </span>
+                        ) : (
+                            '—'
+                        )}
+                    </span>
                 </div>
             </Cell>
         </Row>
