@@ -435,9 +435,13 @@ msgstr "Assets"
 msgid "Assumed rate after fixation (%)"
 msgstr "Assumed rate after fixation (%)"
 
+#. placeholder {0}: formatPercent(loan.constructionDeposit.annualRatePercent)
+msgid "at {0}, interest offsets the payment until it drains."
+msgstr "at {0}, interest offsets the payment until it drains."
+
 #. placeholder {0}: loan.constructionDeposit.annualRatePercent.toFixed(2)
-msgid "at {0}%, interest offsets the payment until it drains."
-msgstr "at {0}%, interest offsets the payment until it drains."
+#~ msgid "at {0}%, interest offsets the payment until it drains."
+#~ msgstr "at {0}%, interest offsets the payment until it drains."
 
 msgid "At least two lines are required."
 msgstr "At least two lines are required."
@@ -2425,11 +2429,17 @@ msgstr "Symbol (optional)"
 msgid "Target"
 msgstr "Target"
 
+#. placeholder {0}: formatPercent(deletingRate.rate.annualRatePercent)
+#. placeholder {1}: formatTableDate(deletingRate.rate.effectiveDate)
+#. placeholder {2}: deletingRate.part.label
+msgid "The {0} rate effective {1} is removed from {2}. Projections recompute; posted entries are untouched."
+msgstr "The {0} rate effective {1} is removed from {2}. Projections recompute; posted entries are untouched."
+
 #. placeholder {0}: deletingRate.rate.annualRatePercent.toFixed(2)
 #. placeholder {1}: formatTableDate(deletingRate.rate.effectiveDate)
 #. placeholder {2}: deletingRate.part.label
-msgid "The {0}% rate effective {1} is removed from {2}. Projections recompute; posted entries are untouched."
-msgstr "The {0}% rate effective {1} is removed from {2}. Projections recompute; posted entries are untouched."
+#~ msgid "The {0}% rate effective {1} is removed from {2}. Projections recompute; posted entries are untouched."
+#~ msgstr "The {0}% rate effective {1} is removed from {2}. Projections recompute; posted entries are untouched."
 
 msgid "The account this card is paid off from."
 msgstr "The account this card is paid off from."
