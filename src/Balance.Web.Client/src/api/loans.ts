@@ -15,7 +15,7 @@ import {
 } from '../lib/domain';
 import { deleteJson, getJson, patchJson, patchJsonBody, postJson, withQuery } from '../lib/http';
 import { toNumber } from '../lib/money';
-import { queryRoots } from './queryKeys';
+import { invalidate, queryRoots } from './queryKeys';
 
 type WireLoan = components['schemas']['LoanOutput'];
 type WireLoanDetail = components['schemas']['LoanDetailOutput'];
@@ -365,10 +365,7 @@ export function useCreateLoan() {
             const wire = await postJson<WireLoanDetail>('/api/loans', request, 'create loan');
             return toLoanDetail(wire);
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: loansKeys.all });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.accounts });
-        },
+        onSuccess: () => invalidate(queryClient, ['loans', 'accounts']),
     });
 }
 
@@ -378,10 +375,7 @@ export function useDeleteLoan() {
         mutationFn: async (id: LoanId) => {
             await deleteJson(`/api/loans/${id}`, 'delete loan');
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: loansKeys.all });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.accounts });
-        },
+        onSuccess: () => invalidate(queryClient, ['loans', 'accounts']),
     });
 }
 
@@ -396,10 +390,7 @@ export function useAddLoanPart() {
             );
             return toLoanDetail(wire);
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: loansKeys.all });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.accounts });
-        },
+        onSuccess: () => invalidate(queryClient, ['loans', 'accounts']),
     });
 }
 
@@ -418,9 +409,7 @@ export function useAddRatePeriod() {
             );
             return toLoanDetail(wire);
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: loansKeys.all });
-        },
+        onSuccess: () => invalidate(queryClient, ['loans']),
     });
 }
 
@@ -440,10 +429,7 @@ export function useUpdateLoan() {
             );
             return toLoanDetail(wire);
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: loansKeys.all });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.accounts });
-        },
+        onSuccess: () => invalidate(queryClient, ['loans', 'accounts']),
     });
 }
 
@@ -462,9 +448,7 @@ export function useUpdateLoanPart() {
             );
             return toLoanDetail(wire);
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: loansKeys.all });
-        },
+        onSuccess: () => invalidate(queryClient, ['loans']),
     });
 }
 
@@ -478,10 +462,7 @@ export function useDeleteLoanPart() {
             );
             return toLoanDetail(wire);
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: loansKeys.all });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.accounts });
-        },
+        onSuccess: () => invalidate(queryClient, ['loans', 'accounts']),
     });
 }
 
@@ -501,9 +482,7 @@ export function useUpdateRatePeriod() {
             );
             return toLoanDetail(wire);
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: loansKeys.all });
-        },
+        onSuccess: () => invalidate(queryClient, ['loans']),
     });
 }
 
@@ -521,8 +500,6 @@ export function useDeleteRatePeriod() {
             );
             return toLoanDetail(wire);
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: loansKeys.all });
-        },
+        onSuccess: () => invalidate(queryClient, ['loans']),
     });
 }

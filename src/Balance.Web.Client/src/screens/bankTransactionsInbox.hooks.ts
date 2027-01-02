@@ -36,7 +36,7 @@ import {
     type SaveAllRow,
     type SaveAllSummary,
 } from './bankTransactionsInbox.state';
-import { queryRoots } from '../api/queryKeys';
+import { invalidate, LEDGER_ROOTS } from '../api/queryKeys';
 
 /**
  * Props for the combined selection-actions + save-controls bar. Picker values
@@ -400,11 +400,7 @@ export function useInboxEditor({
             },
         });
 
-        await queryClient.invalidateQueries({ queryKey: queryRoots.bankTransactions });
-        await queryClient.invalidateQueries({ queryKey: queryRoots.journalEntries });
-        await queryClient.invalidateQueries({ queryKey: queryRoots.counterparties });
-        await queryClient.invalidateQueries({ queryKey: queryRoots.bankAccounts });
-        await queryClient.invalidateQueries({ queryKey: queryRoots.accounts });
+        await invalidate(queryClient, LEDGER_ROOTS);
 
         // Refetch settled — saved rows have left the inbox list, so drop the
         // optimistic-hidden shadow.
@@ -486,8 +482,7 @@ export function useInboxEditor({
             },
         });
 
-        await queryClient.invalidateQueries({ queryKey: queryRoots.bankTransactions });
-        await queryClient.invalidateQueries({ queryKey: queryRoots.journalEntries });
+        await invalidate(queryClient, LEDGER_ROOTS);
 
         setSavedIds(new Set());
         setSaving(false);

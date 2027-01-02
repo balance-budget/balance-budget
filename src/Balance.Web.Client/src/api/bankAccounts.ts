@@ -16,7 +16,7 @@ import { i18n } from '../i18n/i18n';
 import { BANK_ACCOUNT_TYPE_LABELS } from '../i18n/labels';
 import { toPage, type Page } from '../lib/paging';
 import { createResourceCrud } from '../lib/resourceApi';
-import { queryRoots } from './queryKeys';
+import { invalidate, queryRoots } from './queryKeys';
 
 type WireBankAccount = components['schemas']['BankAccountOutput'];
 type WirePagedBankAccounts = components['schemas']['PagedOutputOfBankAccountOutput'];
@@ -249,10 +249,12 @@ export function useImportStatement() {
         onSuccess: async (_result, vars) => {
             // Importing creates BankTransactions for this BankAccount, so refresh both
             // the BankAccount (its derived figures) and the BankTransactions inbox/list.
-            await queryClient.invalidateQueries({
-                queryKey: bankAccountsKeys.detail(vars.bankAccountId),
-            });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.bankTransactions });
+            await Promise.all([
+                queryClient.invalidateQueries({
+                    queryKey: bankAccountsKeys.detail(vars.bankAccountId),
+                }),
+                invalidate(queryClient, ['bankTransactions']),
+            ]);
         },
     });
 }
@@ -276,9 +278,6 @@ export function useDetectAndImportStatements() {
             );
             return wire.map(toDetectedImportOutcome);
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: bankAccountsKeys.all });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.bankTransactions });
-        },
+        onSuccess: () => invalidate(queryClient, ['bankAccounts', 'bankTransactions']),
     });
 }

@@ -10,7 +10,7 @@ import { deleteJson, getJson, patchJson, postJson } from './http';
  *   (batch flows that create as one step of a larger unit of work).
  * - `useDetail(id)` — GET the item and map it through `toView`.
  * - `useCreate()` — POST the create request, map the result, invalidate the resource.
- * - `useUpdate()` — RFC-6902 `compare(original, edited)` PATCH, map, invalidate item + resource.
+ * - `useUpdate()` — RFC-6902 `compare(original, edited)` PATCH, map, invalidate the resource.
  * - `useDelete()` — DELETE the item, invalidate the resource.
  *
  * List queries and bespoke endpoints (search/paging, importers, suggestions, …)
@@ -57,9 +57,7 @@ export function createResourceCrud<
         const queryClient = useQueryClient();
         return useMutation({
             mutationFn: create,
-            onSuccess: async () => {
-                await queryClient.invalidateQueries({ queryKey: allKey });
-            },
+            onSuccess: () => queryClient.invalidateQueries({ queryKey: allKey }),
         });
     }
 
@@ -75,10 +73,7 @@ export function createResourceCrud<
                 );
                 return toView(wire);
             },
-            onSuccess: async (_data, vars) => {
-                await queryClient.invalidateQueries({ queryKey: allKey });
-                await queryClient.invalidateQueries({ queryKey: detailKey(vars.id) });
-            },
+            onSuccess: () => queryClient.invalidateQueries({ queryKey: allKey }),
         });
     }
 
@@ -88,9 +83,7 @@ export function createResourceCrud<
             mutationFn: async (id: TId) => {
                 await deleteJson(`${basePath}/${id}`, `delete ${label}`);
             },
-            onSuccess: async () => {
-                await queryClient.invalidateQueries({ queryKey: allKey });
-            },
+            onSuccess: () => queryClient.invalidateQueries({ queryKey: allKey }),
         });
     }
 

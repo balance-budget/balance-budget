@@ -14,7 +14,7 @@ import {
 import { deleteJson, getJson, postJson, putJson, withQuery } from '../lib/http';
 import { toNumber } from '../lib/money';
 import { toPage, type Page } from '../lib/paging';
-import { queryRoots } from './queryKeys';
+import { invalidate, LEDGER_ROOTS, queryRoots } from './queryKeys';
 
 type WireCreateRequest = components['schemas']['CreateJournalEntryRequest'];
 type WireReplaceRequest = components['schemas']['ReplaceJournalEntryRequest'];
@@ -166,16 +166,7 @@ export function useCreateJournalEntry() {
             );
             return toEntryDetail(wire);
         },
-        // A journal entry posts lines to accounts and references a counterparty, so its
-        // creation changes account balances (and the register, keyed under accounts),
-        // bank-account figures, and counterparty-derived views — mirror the invalidation
-        // set of useCategorizeBankTransaction, which also creates a journal entry.
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: journalEntriesKeys.all });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.accounts });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.counterparties });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.bankAccounts });
-        },
+        onSuccess: () => invalidate(queryClient, LEDGER_ROOTS),
     });
 }
 
@@ -190,15 +181,7 @@ export function useReplaceJournalEntry() {
             );
             return toEntryDetail(wire);
         },
-        onSuccess: async (_data, vars) => {
-            await queryClient.invalidateQueries({ queryKey: journalEntriesKeys.all });
-            await queryClient.invalidateQueries({
-                queryKey: journalEntriesKeys.detail(vars.id),
-            });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.accounts });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.counterparties });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.bankAccounts });
-        },
+        onSuccess: () => invalidate(queryClient, LEDGER_ROOTS),
     });
 }
 
@@ -208,14 +191,6 @@ export function useDeleteJournalEntry() {
         mutationFn: async (id: JournalEntryId) => {
             await deleteJson(`/api/journal-entries/${id}`, 'delete journal entry');
         },
-        // Deleting also releases any attached bank transactions back to the inbox, so
-        // invalidate bank transactions on top of the balance-affecting keys.
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: journalEntriesKeys.all });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.accounts });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.counterparties });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.bankAccounts });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.bankTransactions });
-        },
+        onSuccess: () => invalidate(queryClient, LEDGER_ROOTS),
     });
 }

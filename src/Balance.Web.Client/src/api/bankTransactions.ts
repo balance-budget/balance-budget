@@ -17,7 +17,7 @@ import {
 import { getJson, postJson, withQuery } from '../lib/http';
 import { toMoney, toNumber, type Money } from '../lib/money';
 import { toPage, type Page } from '../lib/paging';
-import { queryRoots } from './queryKeys';
+import { invalidate, LEDGER_ROOTS, queryRoots } from './queryKeys';
 
 type WireBankTransaction = components['schemas']['BankTransactionOutput'];
 type WirePagedBankTransactions = components['schemas']['PagedOutputOfBankTransactionOutput'];
@@ -305,13 +305,7 @@ export function useCategorizeBankTransaction() {
     return useMutation({
         mutationFn: (args: { id: BankTransactionId; request: WireCategorizeRequest }) =>
             categorizeBankTransaction(args.id, args.request),
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: bankTransactionsKeys.all });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.journalEntries });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.counterparties });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.bankAccounts });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.accounts });
-        },
+        onSuccess: () => invalidate(queryClient, LEDGER_ROOTS),
     });
 }
 
@@ -320,9 +314,7 @@ export function useDismissBankTransaction() {
     return useMutation({
         mutationFn: (args: { id: BankTransactionId; reason: string }) =>
             dismissBankTransaction(args.id, args.reason),
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: bankTransactionsKeys.all });
-        },
+        onSuccess: () => invalidate(queryClient, ['bankTransactions']),
     });
 }
 
@@ -331,10 +323,7 @@ export function useAttachBankTransaction() {
     return useMutation({
         mutationFn: (args: { id: BankTransactionId; journalEntryId: JournalEntryId }) =>
             attachBankTransaction(args.id, args.journalEntryId),
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: bankTransactionsKeys.all });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.journalEntries });
-        },
+        onSuccess: () => invalidate(queryClient, LEDGER_ROOTS),
     });
 }
 
@@ -349,10 +338,7 @@ export function useDetachBankTransaction() {
             );
             return asJournalEntryId(wire.id);
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: bankTransactionsKeys.all });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.journalEntries });
-        },
+        onSuccess: () => invalidate(queryClient, LEDGER_ROOTS),
     });
 }
 
@@ -382,8 +368,6 @@ export function useUndismissBankTransaction() {
             );
             return toBankTransaction(wire);
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: bankTransactionsKeys.all });
-        },
+        onSuccess: () => invalidate(queryClient, ['bankTransactions']),
     });
 }

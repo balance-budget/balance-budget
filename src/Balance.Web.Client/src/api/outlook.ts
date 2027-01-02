@@ -11,7 +11,7 @@ import {
 } from '../lib/domain';
 import { deleteJson, getJson, postJson, putJson, withQuery } from '../lib/http';
 import { toNumber } from '../lib/money';
-import { queryRoots } from './queryKeys';
+import { invalidate, queryRoots } from './queryKeys';
 
 type WireTemplate = components['schemas']['JournalEntryTemplateOutput'];
 type WireCandidate = components['schemas']['TemplateCandidateOutput'];
@@ -318,9 +318,7 @@ export function useCreateTemplate() {
             );
             return toTemplate(wire);
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: outlookKeys.all });
-        },
+        onSuccess: () => invalidate(queryClient, ['outlook']),
     });
 }
 
@@ -338,9 +336,7 @@ export function useUpdateTemplate() {
             );
             return toTemplate(wire);
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: outlookKeys.all });
-        },
+        onSuccess: () => invalidate(queryClient, ['outlook']),
     });
 }
 
@@ -350,9 +346,6 @@ export function useDeleteTemplate() {
         mutationFn: async (id: JournalEntryTemplateId) => {
             await deleteJson(`/api/outlook/templates/${id}`, 'delete recurring item');
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: outlookKeys.all });
-            await queryClient.invalidateQueries({ queryKey: queryRoots.accounts });
-        },
+        onSuccess: () => invalidate(queryClient, ['outlook', 'accounts']),
     });
 }
