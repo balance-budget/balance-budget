@@ -21,7 +21,7 @@ Without this, the same decision lived in four places: a description badge, an in
 - **Categorize still refuses only a unique match** (ADR-0041). With several matches the user may genuinely need a new entry, and the refusal message could not name a single entry to attach to.
 - **Bulk Apply skips matched rows.** When the user applies a Counterparty and Account to a selection, rows with any Attach match are left out, and the bar says how many were skipped.
 - **Deferred siblings attach in the same save.** When both legs of one self-transfer are saved together, the earlier leg creates the entry and the same save then attaches the later leg to it. If the Attach predicate refuses, the later leg stays in the Inbox with its normal proposal.
-- **The slot has three modes.** A read-only line says what the row will do (the entry it attaches to, a deferred leg). Chips offer proposals to pick from: several Attach matches, the Loan payment hint, or a Suggestion's candidate Accounts under its Counterparty guess. Each chip row ends in one way out to the pickers. The pickers edit the row by hand, and a row never shows chips and pickers at once.
+- **The slot has three modes.** A selected chip says what the row will do (the entry it attaches to, a deferred leg). Unselected chips offer proposals to pick from: several Attach matches, the Loan payment hint, or a Suggestion's candidate Accounts under its Counterparty guess. Each chip row ends in one way out to the pickers. The pickers edit the row by hand, and a row never shows chips and pickers at once.
 - **The wide JE-picker is the escape hatch** on both pages, offered as *Find another entry…*. Whatever the user picks there becomes the row's Attach draft.
 
 ## Considered options
