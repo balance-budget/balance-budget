@@ -45,7 +45,6 @@ app.UseStatusCodePages();
 app.UseForwardedHeaders();
 app.UseDefaultFiles();
 app.UseRouting();
-app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 

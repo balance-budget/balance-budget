@@ -106,7 +106,7 @@ internal sealed class CurrencyService : ICurrencyService
         ArgumentNullException.ThrowIfNull(input);
 
         var trimmedName = input.Name.Trim();
-        var trimmedSymbol = string.IsNullOrWhiteSpace(input.Symbol) ? null : input.Symbol.Trim();
+        var trimmedSymbol = input.Symbol.TrimToNull();
 
         var exists = await _dbContext.Currencies.AnyAsync(
             c => c.Code == input.Code,

@@ -6,7 +6,6 @@ namespace Balance.Data.Entities;
 /// A value object pairing an integer amount of minor units (cents, satoshi, etc.) with a Currency.
 /// Same-currency arithmetic is type-checked; cross-currency arithmetic throws
 /// <see cref="InvalidOperationException"/> (a programmer error, not a domain error).
-/// Human-readable formatting/parsing lives in <see cref="MoneyExtensions"/> and requires a Currency.
 /// </summary>
 public readonly record struct Money(long Amount, CurrencyCode CurrencyCode)
 {
@@ -32,14 +31,6 @@ public readonly record struct Money(long Amount, CurrencyCode CurrencyCode)
         new(checked(money.Amount * factor), money.CurrencyCode);
 
     public static Money operator *(long factor, Money money) => money * factor;
-
-    public static Money Add(Money left, Money right) => left + right;
-
-    public static Money Subtract(Money left, Money right) => left - right;
-
-    public static Money Negate(Money money) => -money;
-
-    public static Money Multiply(Money money, long factor) => money * factor;
 
     private static void EnsureSameCurrency(Money left, Money right)
     {

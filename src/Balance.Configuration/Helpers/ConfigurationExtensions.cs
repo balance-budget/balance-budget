@@ -14,11 +14,4 @@ public static class ConfigurationExtensions
                 $"Configuration section '{T.Section}' is missing or invalid."
             );
     }
-
-    public static T? GetSectionOrDefault<T>(this IConfiguration configuration)
-        where T : class, IOptionsSection
-    {
-        ArgumentNullException.ThrowIfNull(configuration);
-        return configuration.GetSection(T.Section).Get<T>();
-    }
 }

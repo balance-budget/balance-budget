@@ -1,4 +1,4 @@
-namespace Balance.Data.Helpers;
+namespace Balance.Services.Helpers;
 
 internal static class StringExtensions
 {

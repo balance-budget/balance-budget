@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <InternalsVisibleTo Include="Balance.Services" />
     <InternalsVisibleTo Include="Balance.Tests" />
   </ItemGroup>
 
@@ -9,8 +8,6 @@
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
-    <PackageReference Include="PhenX.EntityFrameworkCore.BulkInsert.PostgreSql" />
-    <PackageReference Include="PhenX.EntityFrameworkCore.BulkInsert.Sqlite" />
     <PackageReference Include="StronglyTypedId" PrivateAssets="all" ExcludeAssets="runtime" />
   </ItemGroup>
 

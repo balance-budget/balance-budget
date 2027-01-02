@@ -8,9 +8,6 @@ public static class HostEnvironmentExtensions
     public static bool IsContainer(this IHostEnvironment _) =>
         Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true";
 
-    public static bool IsContainerFastMode(this IHostEnvironment _) =>
-        Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER_FAST_MODE") == "true";
-
     /// <summary>
     /// Checks if the application is running for integration testing.
     /// </summary>

@@ -10,13 +10,10 @@ internal static class ServiceCollectionAuthExtensions
 {
     public static IServiceCollection AddBalanceAuth(
         this IServiceCollection services,
-        IConfiguration configuration,
         IHostEnvironment environment
     )
     {
-        ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(environment);
-        _ = configuration;
 
         // SignInManager lives on the web side because it brings in scheme dependencies (the cookie
         // scheme handler etc.) that Balance.Data does not reference. IdentityCore itself is already
