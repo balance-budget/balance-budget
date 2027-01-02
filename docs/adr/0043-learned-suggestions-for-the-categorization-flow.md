@@ -27,7 +27,7 @@ The engine is a small nearest-neighbor search written in plain C#, with no machi
 - **Learned from:** BankTransactions whose entry has exactly one counter-side line, labeled with that line's _current_ Account and the entry's Counterparty, so a Reassign corrects the label.
 - **Excluded from learning:** self-transfers, Loan-managed entries, splits, Dismissed rows, and entries shared by several BankTransactions. Their own flows are already exact.
 - **Candidates:** only Postable, non-Loan-managed Accounts in the BankTransaction's Currency.
-- **No Suggestion** for a row with an Attach hint or a loan hint (ADR-0041).
+- **No Suggestion** for a row with any Attach match or a Loan payment hint (ADR-0044).
 - **Self-transfers** stay an exact rule (ADR-0013(e)): when the Counter-side BankAccount is one of your own, the Suggestion is that own Account, always pre-filled.
 - **New Counterparty name:** when no Counterparty is confidently known, the statement's counterparty name is cleaned up (digits dropped, ALL CAPS title-cased) and matched against existing Counterparty names. Without a match, it becomes the default name for a new one, which the user can correct.
 - **Confirming:** pre-filled rows stay untouched drafts until the user confirms them with **Confirm suggestions** (the selected rows, or all of them). **Save all** only commits rows the user edited, so confirming a Suggestion is always a deliberate action. Rows below the cutoff show the candidate Accounts as one-click picks.
