@@ -1609,6 +1609,9 @@ msgstr "Komt overeen met journaalpost ·"
 #~ msgid "Matches journal entry · {0}"
 #~ msgstr "Komt overeen met journaalpost · {0}"
 
+msgid "Matching journal entries"
+msgstr "Overeenkomende journaalposten"
+
 msgid "Medium-term · Reserves"
 msgstr "Middellange termijn · Reserves"
 

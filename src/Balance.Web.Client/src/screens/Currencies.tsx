@@ -17,6 +17,7 @@ import { Cell, Column, Row, Table, TableBody, TableHeader } from '../components/
 import { useToast } from '../components/ui/Toast';
 import { handleActionError } from '../lib/formErrors';
 import { CurrencyFormModal } from './CurrencyForm';
+import { Button } from '../components/ui/Button';
 
 export function Currencies() {
     const { t } = useLingui();
@@ -42,16 +43,15 @@ export function Currencies() {
                 <SectionHead
                     subtitle={t`The currencies your accounts and amounts are denominated in.`}
                     action={
-                        <button
-                            type="button"
-                            onClick={() => {
+                        <Button
+                            variant="primary"
+                            onPress={() => {
                                 setCreating(true);
                             }}
-                            className="inline-flex items-center gap-2 px-3 py-[7px] rounded-lg bg-brand-primary text-white text-sm font-medium hover:bg-brand-primary-dark"
                         >
                             <Icon name="plus" size={14} strokeWidth={2} />
                             <Trans>New currency</Trans>
-                        </button>
+                        </Button>
                     }
                 />
                 <div className="mb-4">

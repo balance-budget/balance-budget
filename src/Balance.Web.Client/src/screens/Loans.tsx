@@ -10,6 +10,7 @@ import { RowLink } from '../components/ui/RowLink';
 import { Skeleton } from '../components/Skeleton';
 import { Cell, Column, Row, Table, TableBody, TableHeader } from '../components/ui/Table';
 import { LoanFormModal } from './LoanForm';
+import { Button } from '../components/ui/Button';
 
 /**
  * The Loans section: the debt position at a glance — outstanding balance,
@@ -29,16 +30,15 @@ export function Loans() {
                         </Trans>
                     }
                     action={
-                        <button
-                            type="button"
-                            onClick={() => {
+                        <Button
+                            variant="primary"
+                            onPress={() => {
                                 setCreating(true);
                             }}
-                            className="inline-flex items-center gap-2 px-3 py-[7px] rounded-lg bg-brand-primary text-white text-sm font-medium hover:bg-brand-primary-dark"
                         >
                             <Icon name="plus" size={14} strokeWidth={2} />
                             <Trans>New loan</Trans>
-                        </button>
+                        </Button>
                     }
                 />
                 <LoanList loans={loans} />

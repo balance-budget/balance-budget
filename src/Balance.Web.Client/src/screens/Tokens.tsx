@@ -70,7 +70,6 @@ export function Tokens() {
                             onPress={() => {
                                 setJustCreated(null);
                             }}
-                            className="py-[5px] text-xs"
                         >
                             <Trans>I've copied it</Trans>
                         </Button>
@@ -185,7 +184,7 @@ function TokenRow({ token, onRevoke }: { token: Token; onRevoke: () => void }) {
                         <Trans>Expired</Trans>
                     </span>
                 ) : (
-                    <Button onPress={onRevoke} className="py-[5px] text-xs">
+                    <Button onPress={onRevoke}>
                         <Trans>Revoke</Trans>
                     </Button>
                 )}

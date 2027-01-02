@@ -1609,6 +1609,9 @@ msgstr "符合日記帳分錄 ·"
 #~ msgid "Matches journal entry · {0}"
 #~ msgstr "符合日記帳分錄 · {0}"
 
+msgid "Matching journal entries"
+msgstr "相符的日記帳分錄"
+
 msgid "Medium-term · Reserves"
 msgstr "中期 · 儲備"
 

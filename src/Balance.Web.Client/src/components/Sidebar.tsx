@@ -2,7 +2,7 @@ import { msg } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { type MessageDescriptor } from '@lingui/core';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { Button, Dialog, Modal, ModalOverlay } from 'react-aria-components';
+import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import logo from '../assets/logo.svg';
 import { Icon, type IconName } from './Icon';
@@ -11,6 +11,7 @@ import { useCurrentUser, useLogout } from '../api/auth';
 import { useCurrencyCatalog } from '../api/currencies';
 import { AccountAvatar } from './AccountAvatar';
 import { AccountTreeSections, type AccountRowContext } from './AccountTree';
+import { IconButton } from './ui/Button';
 import { RowLink } from './ui/RowLink';
 import { TreeExpandButton } from './ui/Tree';
 import { Skeleton } from './Skeleton';
@@ -375,16 +376,15 @@ function CurrentUserCard() {
                 <span className="text-sm font-medium text-fg-1 truncate">{displayName}</span>
                 <span className="text-sm text-fg-3 truncate">{email}</span>
             </div>
-            <Button
+            <IconButton
                 onPress={() => {
                     void signOut();
                 }}
                 isDisabled={logout.isPending}
-                className="text-fg-3 cursor-pointer outline-none data-[hovered]:text-fg-1 data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary rounded-sm"
                 aria-label={t`Sign out`}
             >
                 <Icon name="log-out" size={16} />
-            </Button>
+            </IconButton>
         </div>
     );
 }

@@ -33,6 +33,8 @@ import { handleActionError } from '../lib/formErrors';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { BankAccountFormModal } from './BankAccountForm';
 import { bankAccountTypeIcon } from '../lib/visualHints';
+import { EntityActions } from '../components/EntityActions';
+import { Button } from '../components/ui/Button';
 
 const PAGE_SIZE = 50;
 
@@ -67,16 +69,15 @@ export function BankAccounts({
                 <SectionHead
                     subtitle={t`The real-world bank accounts behind your ledger accounts and counterparties.`}
                     action={
-                        <button
-                            type="button"
-                            onClick={() => {
+                        <Button
+                            variant="primary"
+                            onPress={() => {
                                 setCreating(true);
                             }}
-                            className="inline-flex items-center gap-2 px-3 py-[7px] rounded-lg bg-brand-primary text-white text-sm font-medium hover:bg-brand-primary-dark"
                         >
                             <Icon name="plus" size={14} strokeWidth={2} />
                             <Trans>New bank account</Trans>
-                        </button>
+                        </Button>
                     }
                 />
                 <OwnerFilterChips value={owner} onChange={onOwnerChange} />
@@ -331,28 +332,14 @@ export function BankAccountDetail({ id }: { id: BankAccountId }) {
                  *  label); this header carries just the entity actions. */}
                 <SectionHead
                     action={
-                        <div className="flex items-center gap-2 shrink-0">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setEditing(true);
-                                }}
-                                className="inline-flex items-center gap-2 px-3 py-[7px] rounded-lg text-sm font-medium text-fg-2 hover:text-fg-1 hover:bg-surface-2"
-                            >
-                                <Icon name="pencil" size={14} strokeWidth={2} />
-                                <Trans>Edit</Trans>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setDeleting(true);
-                                }}
-                                className="inline-flex items-center gap-2 px-3 py-[7px] rounded-lg text-sm font-medium text-fg-2 hover:text-danger hover:bg-surface-2"
-                            >
-                                <Icon name="trash" size={14} strokeWidth={2} />
-                                <Trans>Delete</Trans>
-                            </button>
-                        </div>
+                        <EntityActions
+                            onEdit={() => {
+                                setEditing(true);
+                            }}
+                            onDelete={() => {
+                                setDeleting(true);
+                            }}
+                        />
                     }
                 />
                 <BankAccountDetails bankAccount={ba} />

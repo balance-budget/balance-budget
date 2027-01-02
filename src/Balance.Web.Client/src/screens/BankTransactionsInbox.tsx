@@ -1,6 +1,5 @@
 import { memo, useMemo, useState } from 'react';
 import type { ToOptions } from '@tanstack/react-router';
-import { Link } from '@tanstack/react-router';
 import { plural, t } from '@lingui/core/macro';
 import { Plural, Trans, useLingui } from '@lingui/react/macro';
 import { useAccountIndex, useAccounts } from '../api/accounts';
@@ -32,7 +31,7 @@ import { ErrorState } from '../components/ErrorState';
 import { FormErrorBanner } from '../components/FormErrorBanner';
 import { Icon } from '../components/Icon';
 import { Button as AriaButton, Form, Link as AriaLink } from 'react-aria-components';
-import { Button } from '../components/ui/Button';
+import { Button, ButtonLink } from '../components/ui/Button';
 import { CollectionSelectionCheckbox } from '../components/ui/collectionSelection';
 import { GridList, GridListItem } from '../components/ui/GridList';
 import { Modal, ModalFooter } from '../components/ui/Modal';
@@ -489,15 +488,13 @@ function ReadOnlyActions({
     if (bankTransaction.journalEntryId) {
         return (
             <div className="flex items-center justify-end">
-                <Link
-                    to="/journal/$id"
-                    params={{ id: bankTransaction.journalEntryId }}
-                    aria-label={t`View journal entry`}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-brand-primary hover:bg-brand-primary-soft"
+                <ButtonLink
+                    variant="ghost"
+                    href={{ to: '/journal/$id', params: { id: bankTransaction.journalEntryId } }}
                 >
                     <Icon name="book-open" size={14} strokeWidth={2} />
                     <Trans>View journal entry</Trans>
-                </Link>
+                </ButtonLink>
             </div>
         );
     }
@@ -506,26 +503,26 @@ function ReadOnlyActions({
     }
     return (
         <div className="flex items-center justify-end gap-1">
-            <Link
-                to="/bank-transactions/$id/categorize"
-                params={{ id: bankTransaction.id }}
-                aria-label={t`Categorize`}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-brand-primary hover:bg-brand-primary-soft"
+            <ButtonLink
+                variant="ghost"
+                href={{
+                    to: '/bank-transactions/$id/categorize',
+                    params: { id: bankTransaction.id },
+                }}
             >
                 <Icon name="check-circle" size={14} strokeWidth={2} />
                 <Trans>Categorize</Trans>
-            </Link>
-            <button
-                type="button"
-                onClick={() => {
+            </ButtonLink>
+            <Button
+                variant="ghost"
+                onPress={() => {
                     onDismiss(bankTransaction);
                 }}
                 aria-label={t`Dismiss`}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-fg-2 hover:text-fg-1 hover:bg-surface-2"
             >
                 <Icon name="x" size={14} strokeWidth={2} />
                 <Trans>Dismiss</Trans>
-            </button>
+            </Button>
         </div>
     );
 }
@@ -952,41 +949,25 @@ function ActionBar({
                                 aria-label={t`Bulk account`}
                             />
                         </div>
-                        <button
-                            type="button"
-                            onClick={onApply}
-                            disabled={!canApply}
-                            className="px-3 py-[7px] rounded-lg text-sm font-medium text-white bg-brand-primary hover:bg-brand-primary-dark disabled:opacity-60"
-                        >
+                        <Button variant="primary" onPress={onApply} isDisabled={!canApply}>
                             <Trans>Apply to {selectionCount.toString()} selected</Trans>
-                        </button>
+                        </Button>
                         <TooltipHint
                             hint={t`Attach the selected rows to the journal entry each one matches.`}
                         >
                             <Button
                                 onPress={onAttachMatches}
                                 isDisabled={saving || attachableCount === 0}
-                                className="h-auto px-3 py-[7px] text-fg-1 border-border-strong data-[hovered]:bg-surface-2"
                             >
                                 <Trans>Attach matches</Trans>
                             </Button>
                         </TooltipHint>
-                        <button
-                            type="button"
-                            onClick={onBulkDismiss}
-                            disabled={saving}
-                            className="px-3 py-[7px] rounded-lg text-sm font-medium text-fg-1 border border-border-strong hover:bg-surface-2 disabled:opacity-60"
-                        >
+                        <Button variant="secondary" onPress={onBulkDismiss} isDisabled={saving}>
                             <Trans>Dismiss with reason…</Trans>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={onClearSelection}
-                            disabled={saving}
-                            className="px-2 py-[7px] rounded-lg text-sm font-medium text-fg-2 hover:text-fg-1 disabled:opacity-60"
-                        >
+                        </Button>
+                        <Button variant="ghost" onPress={onClearSelection} isDisabled={saving}>
                             <Trans>Clear</Trans>
-                        </button>
+                        </Button>
                     </div>
                     {mixedCurrency && (
                         <p className="mt-1 text-xs text-fg-3">
@@ -1009,11 +990,7 @@ function ActionBar({
                                 other="# rows filled in from your history"
                             />
                         </span>
-                        <Button
-                            onPress={onConfirmSuggestions}
-                            isDisabled={confirmCount === 0}
-                            className="h-auto px-3 py-[7px] text-fg-1 border-border-strong data-[hovered]:bg-surface-2"
-                        >
+                        <Button onPress={onConfirmSuggestions} isDisabled={confirmCount === 0}>
                             <Plural
                                 value={confirmCount}
                                 one="Confirm # suggestion"
@@ -1044,26 +1021,20 @@ function ActionBar({
                         )}
                     </div>
                     <div className="flex items-center gap-2">
-                        <button
-                            type="button"
-                            onClick={onDiscard}
-                            disabled={saving}
-                            className="px-3 py-[7px] rounded-lg text-sm font-medium text-fg-2 hover:text-fg-1 disabled:opacity-60"
-                        >
+                        <Button variant="ghost" onPress={onDiscard} isDisabled={saving}>
                             <Trans>Discard</Trans>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={onSave}
-                            disabled={saving || readyCount === 0}
-                            className="px-3 py-[7px] rounded-lg text-sm font-medium text-white bg-brand-primary hover:bg-brand-primary-dark disabled:opacity-60"
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onPress={onSave}
+                            isDisabled={saving || readyCount === 0}
                         >
                             {saving ? (
                                 t`Saving…`
                             ) : (
                                 <Plural value={readyCount} one="Save # row" other="Save # rows" />
                             )}
-                        </button>
+                        </Button>
                     </div>
                 </div>
             )}
@@ -1554,16 +1525,15 @@ function UndismissButton({ bankTransaction }: { bankTransaction: BankTransaction
 
     return (
         <div className="flex items-center justify-end">
-            <button
-                type="button"
-                onClick={() => void onClick()}
-                disabled={undismiss.isPending}
+            <Button
+                variant="ghost"
+                onPress={() => void onClick()}
+                isDisabled={undismiss.isPending}
                 aria-label={t`Undismiss`}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-fg-2 hover:text-fg-1 hover:bg-surface-2 disabled:opacity-60"
             >
                 <Icon name="inbox" size={14} strokeWidth={2} />
                 <Trans>Undismiss</Trans>
-            </button>
+            </Button>
         </div>
     );
 }
@@ -1623,21 +1593,12 @@ function DismissDialog({
                     placeholder={t`e.g. settled by journal entry X`}
                 />
                 <ModalFooter>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        disabled={dismiss.isPending}
-                        className="px-3 py-[7px] rounded-lg text-sm font-medium text-fg-2 hover:text-fg-1 disabled:opacity-60"
-                    >
+                    <Button variant="ghost" onPress={onClose} isDisabled={dismiss.isPending}>
                         <Trans>Cancel</Trans>
-                    </button>
-                    <button
-                        type="submit"
-                        disabled={dismiss.isPending}
-                        className="px-3 py-[7px] rounded-lg text-sm font-medium text-white bg-brand-primary hover:bg-brand-primary-dark disabled:opacity-60"
-                    >
+                    </Button>
+                    <Button variant="primary" type="submit" isDisabled={dismiss.isPending}>
                         {dismiss.isPending ? t`Dismissing…` : t`Dismiss`}
-                    </button>
+                    </Button>
                 </ModalFooter>
             </Form>
         </Modal>
@@ -1692,20 +1653,12 @@ function BulkDismissDialog({
                     placeholder={t`e.g. fee corrections, self-transfer siblings`}
                 />
                 <ModalFooter>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="px-3 py-[7px] rounded-lg text-sm font-medium text-fg-2 hover:text-fg-1"
-                    >
+                    <Button variant="ghost" onPress={onClose}>
                         <Trans>Cancel</Trans>
-                    </button>
-                    <button
-                        type="submit"
-                        disabled={!canSubmit}
-                        className="px-3 py-[7px] rounded-lg text-sm font-medium text-white bg-brand-primary hover:bg-brand-primary-dark disabled:opacity-60"
-                    >
+                    </Button>
+                    <Button variant="primary" type="submit" isDisabled={!canSubmit}>
                         <Plural value={selectionCount} one="Dismiss # row" other="Dismiss # rows" />
-                    </button>
+                    </Button>
                 </ModalFooter>
             </Form>
         </Modal>

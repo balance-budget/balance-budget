@@ -1,6 +1,7 @@
 import { msg } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useMemo, useState } from 'react';
+import { Button as AriaButton } from 'react-aria-components';
 import { Pie, PieChart, ResponsiveContainer, Tooltip, type TooltipContentProps } from 'recharts';
 import { useCurrencyCatalog, type CurrencyCatalog } from '../api/currencies';
 import {
@@ -337,18 +338,18 @@ function SliceRow({
 
     if (slice.hasChildren) {
         return (
-            <button
-                type="button"
-                onClick={() => {
+            <AriaButton
+                onPress={() => {
                     onDrill(slice);
                 }}
                 className={cx(
                     rowClass,
-                    'w-full text-left hover:bg-surface-2 rounded-lg px-1 -mx-1',
+                    'w-full text-left cursor-pointer rounded-lg px-1 -mx-1 outline-none',
+                    'data-[hovered]:bg-surface-2 data-[focus-visible]:ring-1 data-[focus-visible]:ring-brand-primary',
                 )}
             >
                 {content}
-            </button>
+            </AriaButton>
         );
     }
     return <div className={rowClass}>{content}</div>;
