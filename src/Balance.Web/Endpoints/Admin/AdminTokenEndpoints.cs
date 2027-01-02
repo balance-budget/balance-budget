@@ -51,7 +51,6 @@ internal static class AdminTokenEndpoints
     > CreateAsync(
         [FromBody] CreateTokenRequest request,
         [FromServices] BalanceDbContext db,
-        [FromServices] TimeProvider timeProvider,
         HttpContext httpContext,
         CancellationToken cancellationToken
     )
@@ -67,7 +66,6 @@ internal static class AdminTokenEndpoints
         var secret = Base64UrlEncode(secretBytes);
         var plaintext = $"{AuthSchemes.ApiTokenPrefix}{secret}";
 
-        var now = timeProvider.GetUtcNow().UtcDateTime;
         var token = new ApiToken
         {
             Id = new ApiTokenId(Guid.CreateVersion7()),
@@ -76,8 +74,6 @@ internal static class AdminTokenEndpoints
             TokenHash = ApiTokenHasher.Hash(plaintext),
             Prefix = AuthSchemes.ApiTokenPrefix,
             Last4 = secret[^4..],
-            CreatedAt = now,
-            UpdatedAt = now,
             ExpiresAt = request.ExpiresAt,
         };
         db.ApiTokens.Add(token);
@@ -115,7 +111,6 @@ internal static class AdminTokenEndpoints
         {
             var now = timeProvider.GetUtcNow().UtcDateTime;
             token.RevokedAt = now;
-            token.UpdatedAt = now;
             await db.SaveChangesAsync(cancellationToken);
         }
         return TypedResults.NoContent();

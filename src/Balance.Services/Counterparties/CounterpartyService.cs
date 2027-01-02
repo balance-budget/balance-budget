@@ -11,12 +11,10 @@ namespace Balance.Services.Counterparties;
 internal sealed class CounterpartyService : ICounterpartyService
 {
     private readonly BalanceDbContext _dbContext;
-    private readonly TimeProvider _timeProvider;
 
-    public CounterpartyService(BalanceDbContext dbContext, TimeProvider timeProvider)
+    public CounterpartyService(BalanceDbContext dbContext)
     {
         _dbContext = dbContext;
-        _timeProvider = timeProvider;
     }
 
     public async Task<PagedOutput<CounterpartyOutput>> ListAsync(
@@ -99,13 +97,10 @@ internal sealed class CounterpartyService : ICounterpartyService
         if (nameCheck.IsFailure)
             return nameCheck.Error;
 
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
         var counterparty = new Counterparty
         {
             Id = new CounterpartyId(Guid.CreateVersion7()),
             Name = trimmed,
-            CreatedAt = now,
-            UpdatedAt = now,
         };
 
         _dbContext.Counterparties.Add(counterparty);
@@ -154,7 +149,6 @@ internal sealed class CounterpartyService : ICounterpartyService
         }
 
         counterparty.Name = trimmed;
-        counterparty.UpdatedAt = _timeProvider.GetUtcNow().UtcDateTime;
         var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
         if (saveResult.IsFailure)
             return saveResult.Error;

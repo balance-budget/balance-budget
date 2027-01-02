@@ -68,6 +68,51 @@ public sealed class BalanceDbContext
         _timeProvider = timeProvider;
     }
 
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        StampTimestamps();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess,
+        CancellationToken cancellationToken = default
+    )
+    {
+        StampTimestamps();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    /// <summary>
+    /// Marks <paramref name="entity"/> as updated when only its children changed, so the next
+    /// save stamps its <see cref="BaseEntity.UpdatedAt"/>.
+    /// </summary>
+    public void Touch(BaseEntity entity) =>
+        Entry(entity).Property(e => e.UpdatedAt).IsModified = true;
+
+    private void StampTimestamps()
+    {
+        ChangeTracker.DetectChanges();
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        foreach (var entry in ChangeTracker.Entries<BaseEntity>())
+        {
+            switch (entry.State)
+            {
+                case EntityState.Added:
+                    var createdAt = entry.Property(e => e.CreatedAt);
+                    if (createdAt.CurrentValue == default)
+                        createdAt.CurrentValue = now;
+                    var updatedAt = entry.Property(e => e.UpdatedAt);
+                    if (updatedAt.CurrentValue == default)
+                        updatedAt.CurrentValue = createdAt.CurrentValue;
+                    break;
+                case EntityState.Modified:
+                    entry.Property(e => e.UpdatedAt).CurrentValue = now;
+                    break;
+            }
+        }
+    }
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         ArgumentNullException.ThrowIfNull(optionsBuilder);

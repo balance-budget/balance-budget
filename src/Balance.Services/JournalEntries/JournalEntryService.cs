@@ -16,12 +16,10 @@ namespace Balance.Services.JournalEntries;
 internal sealed class JournalEntryService : IJournalEntryService
 {
     private readonly BalanceDbContext _dbContext;
-    private readonly TimeProvider _timeProvider;
 
-    public JournalEntryService(BalanceDbContext dbContext, TimeProvider timeProvider)
+    public JournalEntryService(BalanceDbContext dbContext)
     {
         _dbContext = dbContext;
-        _timeProvider = timeProvider;
     }
 
     public async Task<PagedOutput<JournalEntryOutput>> ListAsync(
@@ -167,15 +165,12 @@ internal sealed class JournalEntryService : IJournalEntryService
         if (referencesCheck.IsFailure)
             return referencesCheck.Error;
 
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
         var entry = new JournalEntry
         {
             Id = new JournalEntryId(Guid.CreateVersion7()),
             Date = input.Date,
             Description = input.Description.TrimToNull(),
             CounterpartyId = input.CounterpartyId,
-            CreatedAt = now,
-            UpdatedAt = now,
         };
 
         foreach (var line in input.Lines)
@@ -190,8 +185,6 @@ internal sealed class JournalEntryService : IJournalEntryService
                     ReconciliationStatus = line.ReconciliationStatus,
                     Description = line.Description.TrimToNull(),
                     LoanPartId = line.LoanPartId,
-                    CreatedAt = now,
-                    UpdatedAt = now,
                 }
             );
         }
@@ -268,7 +261,7 @@ internal sealed class JournalEntryService : IJournalEntryService
             line.Description = lineInput.Description.TrimToNull();
         }
 
-        entry.UpdatedAt = _timeProvider.GetUtcNow().UtcDateTime;
+        _dbContext.Touch(entry);
         var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
         if (saveResult.IsFailure)
             return saveResult.Error;
@@ -443,12 +436,10 @@ internal sealed class JournalEntryService : IJournalEntryService
                 return referencesCheck.Error;
         }
 
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
-
         entry.Date = input.Date;
         entry.Description = input.Description.TrimToNull();
         entry.CounterpartyId = input.CounterpartyId;
-        entry.UpdatedAt = now;
+        _dbContext.Touch(entry);
 
         // Reshape the lines: update existing referenced ones, insert new ones (no Id),
         // and delete existing Uncleared ones that the body omitted.
@@ -460,7 +451,6 @@ internal sealed class JournalEntryService : IJournalEntryService
                 existing.AccountId = lineInput.AccountId;
                 existing.Amount = lineInput.Amount;
                 existing.Description = lineInput.Description.TrimToNull();
-                existing.UpdatedAt = now;
                 continue;
             }
 
@@ -473,8 +463,6 @@ internal sealed class JournalEntryService : IJournalEntryService
                     Amount = lineInput.Amount,
                     ReconciliationStatus = ReconciliationStatus.Uncleared,
                     Description = lineInput.Description.TrimToNull(),
-                    CreatedAt = now,
-                    UpdatedAt = now,
                 }
             );
         }
@@ -581,7 +569,6 @@ internal sealed class JournalEntryService : IJournalEntryService
             }
         }
 
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
         var entryIds = lines.Select(l => l.JournalEntryId).Distinct().ToList();
         var entries = await _dbContext
             .JournalEntries.Where(e => entryIds.Contains(e.Id))
@@ -590,13 +577,10 @@ internal sealed class JournalEntryService : IJournalEntryService
         foreach (var line in lines)
         {
             line.AccountId = targetAccountId;
-            line.UpdatedAt = now;
         }
 
         foreach (var entry in entries)
-        {
-            entry.UpdatedAt = now;
-        }
+            _dbContext.Touch(entry);
 
         // One SaveChanges = one transaction: the whole batch moves atomically or not at all.
         var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);

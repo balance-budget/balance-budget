@@ -17,17 +17,14 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
 
     private readonly BalanceDbContext _dbContext;
     private readonly IJournalEntryService _journalEntryService;
-    private readonly TimeProvider _timeProvider;
 
     public BankTransactionAttachService(
         BalanceDbContext dbContext,
-        IJournalEntryService journalEntryService,
-        TimeProvider timeProvider
+        IJournalEntryService journalEntryService
     )
     {
         _dbContext = dbContext;
         _journalEntryService = journalEntryService;
-        _timeProvider = timeProvider;
     }
 
     public async Task<Result<JournalEntryDetailOutput>> AttachAsync(
@@ -72,12 +69,9 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
 
         var matchingLine = predicate.Value;
 
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
         bankTransaction.JournalEntryId = entry.Id;
-        bankTransaction.UpdatedAt = now;
         matchingLine.ReconciliationStatus = ReconciliationStatus.Cleared;
-        matchingLine.UpdatedAt = now;
-        entry.UpdatedAt = now;
+        _dbContext.Touch(entry);
 
         var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
         if (saveResult.IsFailure)
@@ -133,15 +127,12 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
             && l.ReconciliationStatus == ReconciliationStatus.Cleared
         );
 
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
         bankTransaction.JournalEntryId = null;
-        bankTransaction.UpdatedAt = now;
         if (matchingLine is not null)
         {
             matchingLine.ReconciliationStatus = ReconciliationStatus.Uncleared;
-            matchingLine.UpdatedAt = now;
         }
-        entry.UpdatedAt = now;
+        _dbContext.Touch(entry);
 
         var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
         if (saveResult.IsFailure)

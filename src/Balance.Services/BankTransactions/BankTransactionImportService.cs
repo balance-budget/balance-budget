@@ -15,17 +15,14 @@ internal sealed class BankTransactionImportService : IBankTransactionImportServi
 
     private readonly BalanceDbContext _dbContext;
     private readonly Dictionary<string, IBankTransactionExtractor> _extractorsByKey;
-    private readonly TimeProvider _timeProvider;
 
     public BankTransactionImportService(
         BalanceDbContext dbContext,
-        IEnumerable<IBankTransactionExtractor> extractors,
-        TimeProvider timeProvider
+        IEnumerable<IBankTransactionExtractor> extractors
     )
     {
         _dbContext = dbContext;
         _extractorsByKey = extractors.ToDictionary(e => e.Key, StringComparer.Ordinal);
-        _timeProvider = timeProvider;
     }
 
     public async Task<Result<ImportResult>> ImportAsync(
@@ -115,7 +112,6 @@ internal sealed class BankTransactionImportService : IBankTransactionImportServi
             .ToListAsync(cancellationToken);
 
         var seen = new HashSet<string>(existingHashes, StringComparer.Ordinal);
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
         var toInsert = new List<BankTransaction>(extracted.Count);
         var skipped = 0;
 
@@ -126,13 +122,13 @@ internal sealed class BankTransactionImportService : IBankTransactionImportServi
                 skipped++;
                 continue;
             }
-            toInsert.Add(Stamp(row, now));
+            toInsert.Add(WithCanonicalCounterpartyAccountNumber(row));
         }
 
         if (toInsert.Count == 0)
             return new ImportResult(0, skipped);
 
-        await ResolveMetadataKeysAsync(toInsert, now, cancellationToken);
+        await ResolveMetadataKeysAsync(toInsert, cancellationToken);
 
         _dbContext.BankTransactions.AddRange(toInsert);
         var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
@@ -149,7 +145,6 @@ internal sealed class BankTransactionImportService : IBankTransactionImportServi
     // covers that race (same path as RowHash collisions).
     private async Task ResolveMetadataKeysAsync(
         IReadOnlyList<BankTransaction> rows,
-        DateTime now,
         CancellationToken cancellationToken
     )
     {
@@ -171,8 +166,6 @@ internal sealed class BankTransactionImportService : IBankTransactionImportServi
             {
                 Id = new BankTransactionMetadataKeyId(Guid.CreateVersion7()),
                 Name = name,
-                CreatedAt = now,
-                UpdatedAt = now,
             };
             _dbContext.BankTransactionMetadataKeys.Add(key);
             existing[name] = key;
@@ -189,11 +182,10 @@ internal sealed class BankTransactionImportService : IBankTransactionImportServi
         }
     }
 
-    // The extractor returns unsaved entities without timestamps (persistence is the orchestrator's
-    // concern). BankTransaction's BaseEntity uses init-only Id/CreatedAt, so we reconstruct rather
-    // than mutate. The counterparty account number is stored in canonical form so it matches a
-    // BankAccountIdentifier by equality (ADR 0042).
-    private static BankTransaction Stamp(BankTransaction row, DateTime now) =>
+    // The counterparty account number is stored in canonical form so it matches a BankAccount
+    // identifier by equality (ADR 0042). BankTransaction's columns are init-only, so the row is
+    // copied rather than mutated.
+    private static BankTransaction WithCanonicalCounterpartyAccountNumber(BankTransaction row) =>
         new()
         {
             Id = row.Id,
@@ -215,8 +207,6 @@ internal sealed class BankTransactionImportService : IBankTransactionImportServi
             ForeignCurrencyCode = row.ForeignCurrencyCode,
             ExchangeRate = row.ExchangeRate,
             ImporterKey = row.ImporterKey,
-            CreatedAt = now,
-            UpdatedAt = now,
             Metadata = row.Metadata,
         };
 

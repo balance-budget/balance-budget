@@ -80,7 +80,6 @@ internal sealed class ApiTokenAuthenticationHandler
 
         // Best-effort LastUsedAt update — never block the request on failure.
         row.LastUsedAt = now.UtcDateTime;
-        row.UpdatedAt = now.UtcDateTime;
         try
         {
             await db.SaveChangesAsync(Context.RequestAborted);
