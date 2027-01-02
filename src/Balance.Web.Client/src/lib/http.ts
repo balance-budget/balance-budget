@@ -83,6 +83,26 @@ export async function refreshAntiforgeryToken(signal?: AbortSignal): Promise<voi
     await fetchRequestToken(signal);
 }
 
+type QueryValue = string | number | readonly string[] | null | undefined;
+
+/**
+ * Appends a query string to `path`. Null, undefined and empty-string values are
+ * left out, so optional filters need no `if` of their own; an array repeats its key.
+ */
+export function withQuery(path: string, params: Record<string, QueryValue>): string {
+    const search = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+        if (value === null || value === undefined || value === '') continue;
+        if (typeof value === 'object') {
+            for (const item of value) search.append(key, item);
+        } else {
+            search.set(key, String(value));
+        }
+    }
+    const query = search.toString();
+    return query === '' ? path : `${path}?${query}`;
+}
+
 /** Parses a JSON response body, or yields `undefined` for an empty (e.g. 204) one. */
 async function readBody<T>(response: Response): Promise<T> {
     const text = await response.text();

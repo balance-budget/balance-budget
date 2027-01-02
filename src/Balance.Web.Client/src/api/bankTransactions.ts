@@ -14,7 +14,7 @@ import {
     type JournalEntryId,
     type LoanId,
 } from '../lib/domain';
-import { getJson, postJson } from '../lib/http';
+import { getJson, postJson, withQuery } from '../lib/http';
 import { toMoney, toNumber, type Money } from '../lib/money';
 import type { Page } from '../lib/paging';
 import { queryRoots } from './queryKeys';
@@ -238,16 +238,8 @@ export function useBankTransactions(
     return useQuery({
         queryKey: bankTransactionsKeys.list(skip, take, filter, q),
         queryFn: async ({ signal }): Promise<Page<BankTransaction>> => {
-            const params = new URLSearchParams({
-                skip: String(skip),
-                take: String(take),
-                filter,
-            });
-            if (q !== '') {
-                params.set('q', q);
-            }
             const wire = await getJson<WirePagedBankTransactions>(
-                `/api/bank-transactions?${params.toString()}`,
+                withQuery('/api/bank-transactions', { skip, take, filter, q }),
                 signal,
                 'load bank transactions',
             );
@@ -373,7 +365,7 @@ export function useAttachCandidates(id: BankTransactionId | null, dateWindowDays
         enabled: id !== null,
         queryFn: async ({ signal }) => {
             const wire = await getJson<WireAttachCandidate[]>(
-                `/api/bank-transactions/${id}/attach-candidates?dateWindowDays=${dateWindowDays}`,
+                withQuery(`/api/bank-transactions/${id}/attach-candidates`, { dateWindowDays }),
                 signal,
                 'load attach candidates',
             );

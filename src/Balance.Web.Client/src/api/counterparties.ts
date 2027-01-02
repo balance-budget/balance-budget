@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { components } from '../lib/api-types.gen';
 import { asCounterpartyId, type CounterpartyId } from '../lib/domain';
-import { getJson } from '../lib/http';
+import { getJson, withQuery } from '../lib/http';
 import type { Page } from '../lib/paging';
 import { createResourceCrud } from '../lib/resourceApi';
 import { queryRoots } from './queryKeys';
@@ -50,12 +50,8 @@ export function useCounterpartiesPage(skip: number, take: number, q: string) {
     return useQuery({
         queryKey: counterpartiesKeys.page(skip, take, q),
         queryFn: async ({ signal }): Promise<Page<Counterparty>> => {
-            const params = new URLSearchParams({ skip: String(skip), take: String(take) });
-            if (q !== '') {
-                params.set('q', q);
-            }
             const wire = await getJson<WirePagedCounterparties>(
-                `/api/counterparties?${params.toString()}`,
+                withQuery('/api/counterparties', { skip, take, q }),
                 signal,
                 'load counterparties',
             );

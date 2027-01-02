@@ -13,7 +13,7 @@ import {
     type LoanPartId,
     type LoanPartRatePeriodId,
 } from '../lib/domain';
-import { deleteJson, getJson, patchJson, patchJsonBody, postJson } from '../lib/http';
+import { deleteJson, getJson, patchJson, patchJsonBody, postJson, withQuery } from '../lib/http';
 import { toNumber } from '../lib/money';
 import { queryRoots } from './queryKeys';
 
@@ -303,7 +303,7 @@ export function useLoanPaymentProposal(id: LoanId | null, month: string) {
         queryFn: async ({ signal }) => {
             if (id === null) return null;
             const wire = await getJson<WireProposal>(
-                `/api/loans/${id}/payment-proposal?month=${encodeURIComponent(month)}`,
+                withQuery(`/api/loans/${id}/payment-proposal`, { month }),
                 signal,
                 'load loan payment proposal',
             );

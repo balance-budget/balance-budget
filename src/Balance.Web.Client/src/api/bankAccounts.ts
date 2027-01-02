@@ -10,7 +10,7 @@ import {
     type BankAccountType,
     type CounterpartyId,
 } from '../lib/domain';
-import { getJson, postFormData } from '../lib/http';
+import { getJson, postFormData, withQuery } from '../lib/http';
 import { toNumber } from '../lib/money';
 import { i18n } from '../i18n/i18n';
 import { BANK_ACCOUNT_TYPE_LABELS } from '../i18n/labels';
@@ -184,16 +184,8 @@ export function useBankAccountsPage(
     return useQuery({
         queryKey: bankAccountsKeys.page(skip, take, q, owner),
         queryFn: async ({ signal }): Promise<Page<BankAccount>> => {
-            const params = new URLSearchParams({
-                skip: String(skip),
-                take: String(take),
-                owner,
-            });
-            if (q !== '') {
-                params.set('q', q);
-            }
             const wire = await getJson<WirePagedBankAccounts>(
-                `/api/bank-accounts?${params.toString()}`,
+                withQuery('/api/bank-accounts', { skip, take, owner, q }),
                 signal,
                 'load bank accounts',
             );

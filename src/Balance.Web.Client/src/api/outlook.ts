@@ -9,7 +9,7 @@ import {
     type CounterpartyId,
     type JournalEntryTemplateId,
 } from '../lib/domain';
-import { deleteJson, getJson, postJson, putJson } from '../lib/http';
+import { deleteJson, getJson, postJson, putJson, withQuery } from '../lib/http';
 import { toNumber } from '../lib/money';
 import { queryRoots } from './queryKeys';
 
@@ -293,7 +293,10 @@ export function useOutlookProjection(
         queryKey: outlookKeys.projection(currencyCode, horizonMonths, scenario),
         queryFn: async ({ signal }) => {
             const wire = await postJson<WireProjection>(
-                `/api/outlook/projection?currency=${encodeURIComponent(currencyCode)}&horizon=${horizonMonths}`,
+                withQuery('/api/outlook/projection', {
+                    currency: currencyCode,
+                    horizon: horizonMonths,
+                }),
                 { scenario },
                 'load outlook projection',
                 signal,

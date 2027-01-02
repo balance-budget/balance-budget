@@ -14,7 +14,7 @@ import {
     type CounterpartyId,
     type JournalEntryId,
 } from '../lib/domain';
-import { getJson } from '../lib/http';
+import { getJson, withQuery } from '../lib/http';
 import { queryRoots } from './queryKeys';
 
 type WireSearchOutput = components['schemas']['SearchOutput'];
@@ -118,7 +118,7 @@ export function useSearch(q: string) {
         enabled,
         queryFn: async ({ signal }): Promise<SearchResult> => {
             const wire = await getJson<WireSearchOutput>(
-                `/api/search?q=${encodeURIComponent(trimmed)}`,
+                withQuery('/api/search', { q: trimmed }),
                 signal,
                 'search',
             );
