@@ -20,7 +20,7 @@ npm run dev        # Vite dev server on http://localhost:5173, proxies /api → 
 npm run build      # vite build && tsc -b
 npm run lint       # eslint
 npm run format     # prettier --write
-npm run codegen    # regenerate src/lib/api-types.ts from the .NET OpenAPI doc
+npm run codegen    # regenerate src/lib/api-types.gen.ts from the .NET OpenAPI doc
 ```
 
 From this folder, the same scripts work directly:

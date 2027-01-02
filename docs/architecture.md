@@ -143,6 +143,8 @@ Built with `WebApplication.CreateSlimBuilder` for fast startup and minimal defau
 
 React 19 + TypeScript + Vite 8 SPA, organized as a plain npm workspace package (the former `.esproj` was removed — ADR-0023). `npm run build` emits to `src/Balance.Web/wwwroot/`; the SPA builds on publish only, never as part of `dotnet build`. Generated TypeScript (`src/lib/api-types.gen.ts` from the build-emitted OpenAPI document, `src/routeTree.gen.ts` from TanStack Router) is committed, with a CI drift gate proving freshness. During development, `npm run dev` runs the Vite dev server (default `http://localhost:5173`) with HMR; `vite.config.ts` proxies `/api` to the .NET host at `http://localhost:5248`, so the browser only ever talks to one origin and CORS stays out of the picture.
 
+Routes sit under two pathless layouts. `_app` holds every signed-in page: its `beforeLoad` reads the current user through the shared `currentUserQuery` (the router context carries the `QueryClient`) and redirects to `/login` when there is none. `_auth` holds the login and first-run setup pages. A 401 from any request marks the user as signed out and invalidates the router, so the same guard sends them to the login page.
+
 ### Balance.Tests
 
 TUnit-based test suite. `Microsoft.Testing.Platform` is the configured test runner (`global.json` → `"test": { "runner": "Microsoft.Testing.Platform" }`). CI emits cobertura coverage and a GitHub-flavoured Markdown summary that is posted back to the PR.

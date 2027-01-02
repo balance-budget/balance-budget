@@ -195,13 +195,15 @@ Consequences for a screen's own markup:
 
 ## Chart and entity colors
 
-Color encodes **AccountType**, not an ad-hoc per-chart palette. `ACCENT_BY_TYPE` in `lib/visualHints.ts` is the single source mapping each `AccountType` to a hue; avatars, the distribution donut's base, and the money-flow nodes all read from it (a chart that needs its own type colors imports it — it never re-declares the mapping). Within one type, slices/series are pulled apart by **shade** (`shadeOf`). When several accounts of the *same* type must read as distinct series (two asset trend lines), use the deterministic `chartColorFor(id)` hash palette instead.
+An account's own color encodes its **AccountType**. `ACCENT_BY_TYPE` in `lib/visualHints.ts` is the single source mapping each `AccountType` to a `--color-type-*` token; avatars, `AccountLabel` dots, and the money-flow nodes read from it (a component that needs type colors imports it — it never re-declares the mapping).
 
-The underlying CSS custom properties are named by **hue** (`--color-chart-amber`, `--color-chart-blue`, …), never by spending category — "category" is a term the domain deliberately avoids (see [Language and spelling](#language-and-spelling) and `CONTEXT.md`).
+A chart that shows several accounts or figures side by side (the distribution donut, trend lines, register summary bars, loan parts, the net-worth areas) colors them from the chart palette instead, so neighbors always differ: `chartColorByIndex(i)` gives the i-th `--color-chart-1…8` hue, and `buildChartColorMap(ids)` assigns hues to ids in first-seen order so colors stay put between renders. Colors are assigned by position, never by hashing an id.
+
+The palette tokens are numbered, never named after spending categories — "category" is a term the domain deliberately avoids (see [Language and spelling](#language-and-spelling) and `CONTEXT.md`).
 
 ## Account display
 
-Every read-only account display renders through **`AccountLabel`** — never a hand-rolled name, and never the flat `accountName` a read model happens to carry (ADR-0039). Pass the `accountId` plus that flat name as `fallbackName`; the component resolves the **Account path** from the shared `useAccounts()` cache and falls back to the flat name while the cache is cold or when the id is unknown. Never build a local `Map` of accounts to do this by hand: `useAccountIndex()` in `lib/accountTree.ts` is the shared, memoized id→account index.
+Every read-only account display renders through **`AccountLabel`** — never a hand-rolled name, and never the flat `accountName` a read model happens to carry (ADR-0039). Pass the `accountId` plus that flat name as `fallbackName`; the component resolves the **Account path** from the shared `useAccounts()` cache and falls back to the flat name while the cache is cold or when the id is unknown. Never build a local `Map` of accounts to do this by hand: `useAccountIndex()` in `api/accounts.ts` is the shared, memoized id→account index.
 
 - **Glyph**: `dot` (a 6px circle in the AccountType accent) in every table row; `icon` (a 20px `xs` `AccountAvatar`, the default) where a label stands on its own — search results, detail panels; `none` where a larger avatar already leads the row.
 - **`showCode`** is off by default — on only where the column is wide enough to spend ~35px on it.

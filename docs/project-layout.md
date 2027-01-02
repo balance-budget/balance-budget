@@ -53,7 +53,7 @@ balance-budget/
 | Options class                                 | `src/Balance.Configuration/Options/`, implement `IOptionsSection`   |
 | Minimal API endpoint (JSON)                   | `src/Balance.Web/Endpoints/<Feature>/` — a `Map<Feature>()` group, called on the `/api` route group in `Program.cs` |
 | Request validation rule reused across requests | `src/Balance.Web/Validation/RuleBuilderExtensions.cs`              |
-| Frontend route (URL and search params)        | `src/Balance.Web.Client/src/routes/` — a thin file route that parses search params and renders a screen |
+| Frontend route (URL and search params)        | `src/Balance.Web.Client/src/routes/` — a thin file route that parses search params and renders a screen; signed-in pages are `_app.*` files, login and setup `_auth.*` |
 | Frontend screen, plus the sections, forms and `*.state.ts` modules that belong to it | `src/Balance.Web.Client/src/screens/` |
 | Frontend component that doesn't depend on a screen (app shell, shared pieces, self-contained charts and panels) | `src/Balance.Web.Client/src/components/` — never imports from `screens/`; React Aria wrappers go in `components/ui/` |
 | Frontend API call, query hook, or view model  | `src/Balance.Web.Client/src/api/<resource>.ts`; its root query key in `api/queryKeys.ts` |
