@@ -864,7 +864,7 @@ internal static class DevelopmentSeedData
                 12_000,
                 _today.AddDays(-12)
             );
-            Inbox(savingsBank, _today.AddDays(-1), 12_000, "Overboeking", "Developer");
+            Inbox(savingsBank, _today.AddDays(-1), 12_000, "Overboeking", counterpartyName: null);
 
             Dismissed(
                 checkingBank,
@@ -1427,7 +1427,7 @@ internal static class DevelopmentSeedData
             DateOnly date,
             long amount,
             string description,
-            string counterpartyName,
+            string? counterpartyName,
             string? counterpartyAccountNumber = null
         )
         {
