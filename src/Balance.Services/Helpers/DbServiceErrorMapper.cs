@@ -13,7 +13,7 @@ internal static class DbServiceErrorMapper
     private const int SqliteConstraintTrigger = 1811;
     private const int SqliteConstraintUnique = 2067;
 
-    public static async Task<Result<T>> ExecuteAndCatch<T>(
+    public static async Task<Result<T>> ExecuteAndCatchAsync<T>(
         Func<CancellationToken, Task<T>> action,
         CancellationToken cancellationToken
     )
@@ -22,22 +22,6 @@ internal static class DbServiceErrorMapper
         {
             var result = await action(cancellationToken);
             return new Result<T>(result);
-        }
-        catch (Exception ex) when (MapToError(ex) is { } error)
-        {
-            return error;
-        }
-    }
-
-    public static async Task<Result> ExecuteAndCatch(
-        Func<CancellationToken, Task> action,
-        CancellationToken cancellationToken
-    )
-    {
-        try
-        {
-            await action(cancellationToken);
-            return Result.Success;
         }
         catch (Exception ex) when (MapToError(ex) is { } error)
         {

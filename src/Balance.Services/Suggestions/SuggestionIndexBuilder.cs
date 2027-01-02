@@ -35,9 +35,9 @@ internal sealed class SuggestionIndexBuilder
         _holder.Swap(index);
         _logger.SuggestionIndexRebuilt(
             index.RowCount,
+            stopwatch.ElapsedMilliseconds,
             index.AccountCutoff,
-            index.CounterpartyCutoff,
-            stopwatch.ElapsedMilliseconds
+            index.CounterpartyCutoff
         );
     }
 }
