@@ -16,7 +16,7 @@ using CsvHelper;
 
 namespace Balance.Integration.Ing.Importers;
 
-internal sealed class IngBankTransactionExtractor : IBankTransactionExtractor
+internal sealed class IngCurrentAccountTransactionExtractor : IBankTransactionExtractor
 {
     private const string ImporterKey = "Ing.CurrentAccount";
 
@@ -29,7 +29,7 @@ internal sealed class IngBankTransactionExtractor : IBankTransactionExtractor
     private readonly IIngCurrentAccountStatementParser _ingCurrentAccountStatementParser;
     private readonly IIngNoteParser _ingNoteParser;
 
-    public IngBankTransactionExtractor(
+    public IngCurrentAccountTransactionExtractor(
         IIngCurrentAccountStatementParser ingCurrentAccountStatementParser,
         IIngNoteParser ingNoteParser
     )

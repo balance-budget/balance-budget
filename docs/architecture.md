@@ -118,7 +118,7 @@ Statement importers for Rabobank CSV exports. Same shape as `Balance.Integration
 
 Importer for the construction-deposit (bouwdepot) statement produced by the Stater mortgage-servicing platform, which many Dutch lenders run on (ADR-0037). Same shape as `Balance.Integration.Ing`: references `Balance.Services`, implements `IBankTransactionExtractor`, composed beside Services at the host.
 
-- `Importers/StaterConstructionDepositExtractor` — `Key = "Stater.ConstructionDeposit"`, `SupportedType = Savings` (the only type whose CHECK permits a bare `AccountNumber`), anchored on the header account number (= the loan number, not an IBAN). Rows map money-in-positive so the settlement row's amount equals the loan payment's deposit settlement leg.
+- `Importers/StaterConstructionDepositTransactionExtractor` — `Key = "Stater.ConstructionDeposit"`, `SupportedType = Savings` (the only type whose CHECK permits a bare `AccountNumber`), anchored on the header account number (= the loan number, not an IBAN). Rows map money-in-positive so the settlement row's amount equals the loan payment's deposit settlement leg.
 - `Parsers/StaterStatementParser` — parses the reconstructed PDF text lines into rows; split out so the (provisional) layout grammar is unit-tested over canned lines. `Helpers/StaterPdfReader` reconstructs text lines from the PDF.
 - `ServiceCollectionExtensions.AddBalanceIntegrationStater` — the layer's single `public` DI entry point.
 

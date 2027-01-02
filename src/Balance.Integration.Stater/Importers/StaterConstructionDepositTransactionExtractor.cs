@@ -11,7 +11,7 @@ using Balance.Services.Contracts;
 
 namespace Balance.Integration.Stater.Importers;
 
-internal sealed class StaterConstructionDepositExtractor : IBankTransactionExtractor
+internal sealed class StaterConstructionDepositTransactionExtractor : IBankTransactionExtractor
 {
     private const string ImporterKey = "Stater.ConstructionDeposit";
     private const string StatementName = "Stater construction-deposit";
@@ -19,7 +19,8 @@ internal sealed class StaterConstructionDepositExtractor : IBankTransactionExtra
 
     private readonly IStaterStatementParser _parser;
 
-    public StaterConstructionDepositExtractor(IStaterStatementParser parser) => _parser = parser;
+    public StaterConstructionDepositTransactionExtractor(IStaterStatementParser parser) =>
+        _parser = parser;
 
     public string Key => ImporterKey;
 
