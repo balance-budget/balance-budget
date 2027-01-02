@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- .NET SDK **10.0.300** (or any `10.0.x` that satisfies `rollForward=latestMinor`). The version is pinned in `global.json`.
+- .NET SDK **11.0.101** (or any `11.0.x` that satisfies `rollForward=latestMinor`). The version is pinned in `global.json`.
 - **Node.js 20+** for the React + Vite frontend (`Balance.Web.Client`). Vite 8 requires Node 20.19+ / 22.12+; CI uses Node 24.
 - An IDE that understands the new `.slnx` solution format — Rider, Visual Studio 2022 17.11+, or VS Code with the C# Dev Kit.
 - (Optional) PostgreSQL 14+ if you want to run against the Postgres provider instead of SQLite.
@@ -10,7 +10,7 @@
 ## First-time setup
 
 ```bash
-dotnet tool restore      # installs CSharpier as a local tool
+dotnet tool restore      # installs CSharpier and dotnet-ef as local tools
 dotnet restore           # restores NuGet packages
 npm install              # restores SPA dependencies (npm workspace → root node_modules)
 dotnet build             # server-only; the SPA builds separately via npm (ADR-0023)
@@ -54,7 +54,7 @@ During development, point your browser at the **Vite dev server** (`http://local
 
 ## Configuration
 
-Configuration lives in the **solution-root** `appsettings.json`:
+Configuration lives in `src/Balance.Web/appsettings.json`, with `appsettings.Development.json` and `appsettings.Production.json` beside it:
 
 ```json
 {
@@ -82,7 +82,7 @@ Database__Provider=Postgres Database__ConnectionString="Host=localhost;Database=
 
 ### Migrations
 
-`MigrateDatabaseAsync` runs on host startup, so `dotnet ef database update` is normally unnecessary. To create a new migration:
+`MigrateDatabaseAsync` runs on host startup, so `dotnet ef database update` is normally unnecessary. After changing the model, add a migration for **both** providers; `MigrationTests` fails while either provider has model changes without a migration. To create one:
 
 ```bash
 # SQLite
@@ -113,9 +113,8 @@ The React SPA owns `/` and any non-`/api` URL (via `MapFallbackToFile("index.htm
 | `/api/healthz/ready`               | Readiness probe (200 when the DB is reachable, else 503)     |
 | `/api/{feature}/…`                 | Feature endpoint groups (currencies, accounts, journal-entries, …) |
 
-Launch profiles (`src/Balance.Web/Properties/launchSettings.json`):
+Launch profile (`src/Balance.Web/Properties/launchSettings.json`):
 - `http` → `http://*:5248`
-- `https` → `https://*:7189;http://*:5248`
 
 Vite dev server (default, no profile — set via `vite.config.ts`):
 - `http://localhost:5173` (HMR + `/api` → `http://localhost:5248` proxy)
@@ -136,5 +135,4 @@ Never put a `Version=` attribute on a `PackageReference` — central package man
 
 - **`CSharpier check` fails in CI but works locally.** You probably forgot to run `dotnet tool restore` after pulling. The tools manifest in `.config/dotnet-tools.json` pins the CSharpier version.
 - **`The database path '…' is not writeable`.** `DbPathHelper` could not create or write to the SQLite data directory. In a container, mount `/data` as a writable volume; locally, check `%LOCALAPPDATA%/balance-budget` permissions.
-- **`appsettings.json` not picked up when running from source.** `MapConfigurationSources` only patches paths in `Development` and `ContainerFastMode`. If you've changed the environment to something else, copy the file alongside the host binary or extend the helper.
 - **EF migration commands complain about the provider.** The `-- --Database:Provider <X>` block at the end of the `dotnet ef` command is required so the runtime config selects the matching `UseProvider` branch when EF builds the design-time model.

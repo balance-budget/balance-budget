@@ -1,6 +1,6 @@
 # Architecture
 
-Balance Budget is a three-layer onion ASP.NET Core 10 application (Web → Services → Data) with a React + Vite single-page app shipped inside the same publish output. This document describes the skeleton that domain code plugs into.
+Balance Budget is a three-layer onion ASP.NET Core 11 application (Web → Services → Data) with a React + Vite single-page app shipped inside the same publish output. This document describes the skeleton that domain code plugs into.
 
 ## Solution
 
@@ -15,6 +15,7 @@ Balance.slnx
 │   ├── Balance.Data.PostgreSql
 │   ├── Balance.Data.Sqlite
 │   ├── Balance.Services
+│   ├── Balance.Integration
 │   ├── Balance.Integration.Ing
 │   ├── Balance.Integration.Rabobank
 │   ├── Balance.Integration.Stater
@@ -35,11 +36,12 @@ graph TD
     Services[Balance.Services]
     Data[Balance.Data]
     Configuration[Balance.Configuration]
+    Integration[Balance.Integration]
     IntegrationIng[Balance.Integration.Ing]
     IntegrationRabobank[Balance.Integration.Rabobank]
     IntegrationStater[Balance.Integration.Stater]
 
-    Web -->|ReferenceOutputAssembly=false| Client
+    Web -->|serves Vite build output from wwwroot| Client
     Web --> Sqlite
     Web --> Services
     Web --> Postgres
@@ -50,9 +52,10 @@ graph TD
     Sqlite --> Data
     Services --> Data
     Postgres --> Data
-    IntegrationIng --> Services
-    IntegrationRabobank --> Services
-    IntegrationStater --> Services
+    IntegrationIng --> Integration
+    IntegrationRabobank --> Integration
+    IntegrationStater --> Integration
+    Integration --> Services
 
     Data --> Configuration
 ```
@@ -60,9 +63,10 @@ graph TD
 Notes:
 - `Balance.Data` does **not** reference the provider-specific projects. It targets EF Core's relational abstractions and lets the host process load the right migrations assembly at runtime.
 - `Balance.Web` references both provider-specific projects directly so their migration assemblies are loaded.
-- `Balance.Integration.Ing`, `Balance.Integration.Rabobank`, and `Balance.Integration.Stater` reference `Balance.Services` (their extractors implement the Services-owned `IBankTransactionExtractor` contract) and are therefore composed *beside* Services at the host, not nested under it — see [Startup composition](#startup-composition) and [ADR-0018](adr/0018-integration-layer-composed-at-host.md). `Balance.Integration.Stater` reads the construction-deposit (bouwdepot) statement produced by the Stater servicing platform (ADR-0037).
+- `Balance.Integration` is the shared toolkit for the bank projects: PDF line reconstruction (`Pdf/`) and the statement guards, value conversions and `MetadataBuilder` every extractor uses (`Importing/`). It references `Balance.Services`.
+- `Balance.Integration.Ing`, `Balance.Integration.Rabobank`, and `Balance.Integration.Stater` reference `Balance.Integration` and, through it, `Balance.Services` (their extractors implement the Services-owned `IBankTransactionExtractor` contract) and are therefore composed *beside* Services at the host, not nested under it — see [Startup composition](#startup-composition) and [ADR-0018](adr/0018-integration-layer-composed-at-host.md). `Balance.Integration.Stater` reads the construction-deposit (bouwdepot) statement produced by the Stater servicing platform (ADR-0037).
 - `Balance.Web.Client` is a plain npm workspace package — not a .NET project. `npm run build` (Vite) outputs straight into `src/Balance.Web/wwwroot/` (gitignored), where the standard static-web-assets discovery pipeline picks it up at publish and packs it into the ASP.NET publish output (ADR-0023). `dotnet build` never invokes npm.
-- `Balance.Tests` references `Balance.Web` and `Balance.Services` (transitively pulling in the rest). `Balance.Web`, `Balance.Services`, `Balance.Integration.Ing`, `Balance.Integration.Rabobank`, and `Balance.Integration.Stater` expose internals via `InternalsVisibleTo("Balance.Tests")`.
+- `Balance.Tests` references `Balance.Web` and `Balance.Services` (transitively pulling in the rest). Every project except the two migrations assemblies and `Balance.Configuration` exposes internals via `InternalsVisibleTo("Balance.Tests")`.
 
 ## Layers
 
@@ -70,19 +74,22 @@ Notes:
 
 - `IOptionsSection` — a static-abstract contract requiring `static string Section`. All options classes implement it so the binding helper can locate their config section by type.
 - `Options/DatabaseOptions` — `Provider` (`Sqlite` | `Postgres`) and `ConnectionString`.
-- `Helpers/HostEnvironmentExtensions` — `IsContainer()` and `IsContainerFastMode()` based on the `DOTNET_RUNNING_IN_CONTAINER` / `…_FAST_MODE` env vars.
-- `Helpers/ConfigurationExtensions` — `GetSection<T>()` and `GetSectionOrDefault<T>()` typed lookups.
+- `Helpers/RuntimeEnvironment` — `IsContainer` (the `DOTNET_RUNNING_IN_CONTAINER` env var) and `IsDesignTime` (the build-time OpenAPI generator is running the app).
+- `Helpers/ConfigurationExtensions` — `GetSection<T>()` typed lookup for options needed at composition time.
 - `ServiceCollectionExtensions.AddBalanceConfiguration` registers all known options sections via `AddSettings<T>` (currently `DatabaseOptions` and `AuthOptions`). Options only needed at composition time (`JobsOptions`, `ReverseProxyOptions`) are read eagerly with `GetSection<T>()` in the relevant DI extension instead of bound through `AddSettings<T>`.
 
 ### Balance.Data
 
-- `BalanceDbContext` (in `SpottarrDbContext.cs` — see [Known oddities](#known-oddities)) — implements `IDataProtectionKeyContext` so ASP.NET Data Protection keys persist to the same database. Exposes `Provider` so consumers can branch on dialect when necessary. Enables `EnableDetailedErrors` / `EnableSensitiveDataLogging` in development only.
-- `Entities/BaseEntity<TId>` — generic over a strongly-typed ID struct (`where TId : struct`; see [ADR-0004](adr/0004-typed-ids-over-uuidv7.md)): `Id` (`TId`, `init`), `CreatedAt` (`init`), `UpdatedAt`. All domain entities should derive from this.
-- `Helpers/DbContextOptionsBuilderExtensions.UseProvider` — the provider switch. Returns a `UseSqlite(...).UseBulkInsertSqlite()` or `UseNpgsql(...).UseBulkInsertPostgreSql()` builder, wiring the appropriate migrations assembly.
+- `BalanceDbContext` — implements `IDataProtectionKeyContext` so ASP.NET Data Protection keys persist to the same database. Exposes `Provider` so consumers can branch on dialect when necessary. Enables `EnableDetailedErrors` / `EnableSensitiveDataLogging` in development only. Registers the typed-ID and UTC `DateTime` converters once in `ConfigureConventions`, and stamps `CreatedAt` / `UpdatedAt` on save (`Touch` marks a parent whose children changed).
+- `Entities/BaseEntity` / `BaseEntity<TId>` — the timestamps, plus an `Id` of a strongly-typed ID struct (`where TId : struct`; see [ADR-0004](adr/0004-typed-ids-over-uuidv7.md)). All domain entities should derive from `BaseEntity<TId>`.
+- `Configurations/` — one `IEntityTypeConfiguration<T>` per entity, picked up by `ApplyConfigurationsFromAssembly`.
+- `Helpers/DbContextOptionsBuilderExtensions.UseProvider` — the provider switch: `UseSqlite(...)` or `UseNpgsql(...)`, wiring the appropriate migrations assembly.
+- `Helpers/DbExceptionExtensions` — recognizes unique and foreign-key violations from either provider.
+- `Helpers/DbFunction.CaseInsensitiveLike` + `LikePattern` — provider-neutral case-insensitive search (`lower(x) LIKE lower(p) ESCAPE '\'`) with user input matched literally.
 - `Helpers/DbPathHelper` — picks the SQLite file path (`/data/balance.db` in containers, `%LOCALAPPDATA%/balance-budget/balance.db` otherwise) and proactively probes for write access.
-- `Helpers/DateConverters` — `UtcConverter` ensures `DateTime` columns round-trip with `Kind = Utc`.
+- `Helpers/UtcDateTimeConverter` — ensures `DateTime` columns round-trip with `Kind = Utc`.
 - `Helpers/HostExtensions.MigrateDatabaseAsync` — applies pending migrations at host startup and logs through the source-generated logger.
-- `Helpers/DatabaseFacadeExtensions` — `Vacuum()` and `Analyze()` raw-SQL helpers.
+- `Helpers/DatabaseFacadeExtensions` — `VacuumAsync()` and `AnalyzeAsync()` raw-SQL helpers.
 - `Logging/LoggerExtensions` — partial class for source-generated `[LoggerMessage]` methods.
 - `ServiceCollectionExtensions.AddBalanceData` registers `BalanceDbContext` (and its factory) plus ASP.NET Data Protection persisted to the same context with application name `"Balance"`.
 
@@ -92,18 +99,18 @@ Empty class libraries that exist solely to host provider-specific EF Core migrat
 
 ### Balance.Services
 
-- `ApplicationVersionService` / `IApplicationVersionService` — reads `AssemblyInformationalVersionAttribute` from the entry assembly; falls back to `"0.0.0"`.
+- One folder per feature (`Accounts/`, `BankTransactions/`, `Loans/`, `Users/`, `ApiTokens/`, …) implementing the `I*Service` contracts in `Contracts/`. Services return `Result<T>` with a `ServiceError` (a C# 15 `closed` hierarchy) for expected failures.
 - `Jobs/JobsServiceCollectionExtensions.AddBalanceJobs` — registers Quartz with `SchedulerName = "Balance Scheduler"` and the hosted service that waits for application startup and job completion on shutdown.
 - `Jobs/ServiceCollectionQuartzConfiguratorExtensions.ScheduleJobAt<TJob>` — schedules a job with a cron expression, immediate start, and `DisallowConcurrentExecution`.
 - `Logging/LoggerExtensions` — partial class for source-generated `[LoggerMessage]` methods.
-- `ServiceCollectionExtensions.AddBalanceServices` composes `Configuration` + `Data` + `Jobs` and registers `IApplicationVersionService`. The `startJobs` parameter (default `true`) flips whether jobs trigger immediately — the Console host passes `false`.
+- `ServiceCollectionExtensions.AddBalanceServices` composes `Configuration` + `Data` + `Jobs` and registers the services. Jobs are registered unless the app runs at design time; tests replace Quartz with inline work in their factory.
 
 ### Balance.Integration.Ing
 
 Bank-specific statement importers for ING. References `Balance.Services` and implements the Services-owned `IBankTransactionExtractor` contract; the import flow (`BankTransactionImportService`) consumes the registered extractors and dispatches by `ImporterKey` / `SupportedType`.
 
-- `Importers/` — `IBankTransactionExtractor` implementations (current account, savings, modern/legacy credit card). The credit-card extractors share an abstract base; each row maps to an immutable `BankTransaction` (ADR-0009), signing amounts at the parse boundary (ADR-0002).
-- `Parsers/` — CsvHelper-backed statement parsers and the ING note parser; `Models/` — `internal` CSV row models and value types; `Helpers/` — `RowHasher` (idempotent re-import hash) and parsing utilities.
+- `Importers/` — `IBankTransactionExtractor` implementations (current account, savings account, credit card). Each row maps to an immutable `BankTransaction` (ADR-0009), signing amounts at the parse boundary (ADR-0002). Row hashes come from `RowHasher` in `Balance.Services`.
+- `Parsers/` — CsvHelper- and PDF-backed statement parsers and the ING note parser; `Models/` — `internal` row models and value types; `Helpers/` — anchors and patterns.
 - `ServiceCollectionExtensions.AddBalanceIntegrationIng` — the layer's single `public` DI entry point; everything else is `internal`. Composed at the host *beside* `Balance.Services` (not nested under it) because nesting would invert the Services → Integration dependency into a cycle — see [ADR-0018](adr/0018-integration-layer-composed-at-host.md).
 
 ### Balance.Integration.Rabobank
@@ -119,17 +126,17 @@ Statement importers for Rabobank CSV exports. Same shape as `Balance.Integration
 Importer for the construction-deposit (bouwdepot) statement produced by the Stater mortgage-servicing platform, which many Dutch lenders run on (ADR-0037). Same shape as `Balance.Integration.Ing`: references `Balance.Services`, implements `IBankTransactionExtractor`, composed beside Services at the host.
 
 - `Importers/StaterConstructionDepositTransactionExtractor` — `Key = "Stater.ConstructionDeposit"`, `SupportedType = Savings` (the only type whose CHECK permits a bare `AccountNumber`), anchored on the header account number (= the loan number, not an IBAN). Rows map money-in-positive so the settlement row's amount equals the loan payment's deposit settlement leg.
-- `Parsers/StaterStatementParser` — parses the reconstructed PDF text lines into rows; split out so the (provisional) layout grammar is unit-tested over canned lines. `Helpers/StaterPdfReader` reconstructs text lines from the PDF.
+- `Parsers/StaterStatementParser` — parses the reconstructed PDF text lines into rows; split out so the (provisional) layout grammar is unit-tested over canned lines. `Balance.Integration`'s `PdfTextReader` reconstructs the text lines from the PDF.
 - `ServiceCollectionExtensions.AddBalanceIntegrationStater` — the layer's single `public` DI entry point.
 
 ### Balance.Web
 
 Built with `WebApplication.CreateSlimBuilder` for fast startup and minimal default services. Uses workstation GC (`<ServerGarbageCollection>false</ServerGarbageCollection>`) because the app is expected to run in resource-constrained containers. Hosts both the JSON API and the React SPA shell.
 
-- `Program.cs` — startup order: configure logging → remap config sources → compose services → build → migrate the database → map the SPA (`MapStaticAssets()` + `MapFallbackToFile("index.html")`) → map all backend routes under `var api = app.MapGroup("/api")` (`/api/healthz/{live,ready}`, `/api/openapi/{document}.json`, `/api/docs/` for Scalar, and the feature endpoint groups) → middleware pipeline.
-- `Configuration/ConfigurationManagerExtensions.MapConfigurationSources` — in development and container-fast-mode, points JSON config providers at `AppContext.BaseDirectory` so the solution-root `appsettings.json` is found when running from source.
-- `Logging/LoggingBuilderExtensions.AddConsole` — single-line console logger with timestamps in containers, default console logger otherwise.
-- `ServiceCollectionExtensions.AddBalanceWeb` — OpenAPI, lowercase route options, forwarded-headers (proxy IP whitelist cleared — the app trusts any proxy by assumption that it never sits on the public internet directly), cookie authentication, authorization, antiforgery, permissive default CORS policy, health checks.
+- `Program.cs` — startup order: configure logging → compose services → build → migrate the database → middleware → map the SPA (`MapStaticAssets()` + `MapFallbackToFile("index.html")`) → map all backend routes under `var api = app.MapGroup("/api")` (`/api/healthz/{live,ready}`, `/api/openapi/{document}.json`, `/api/docs/` for Scalar, and the feature endpoint groups) → middleware pipeline.
+- `Logging/LoggingBuilderExtensions.AddBalanceConsole` — single-line console logger with timestamps in containers, default console logger otherwise.
+- `ServiceCollectionExtensions.AddBalanceWeb` — OpenAPI, ProblemDetails, lowercase route options, forwarded headers (trusting only the networks in `ReverseProxy:KnownNetworks`), cookie and personal-access-token authentication, authorization, antiforgery, health checks, and the FluentValidation validators.
+- `Endpoints/` — one `Map<Feature>()` group per feature, each handler calling an `I*Service` and mapping its `Result<T>` through `Mappers/ResultExtensions`. `Validation/` holds the validation endpoint filter, shared rule extensions and the paging rules every list request includes.
 - The SPA shell is served at `/` and any non-`/api` URL via `MapFallbackToFile("index.html")`; the SPA's built assets live in `wwwroot/` (Vite `outDir`) and are picked up by `MapStaticAssets()` (ASP.NET Core 9+ static-web-assets pipeline). Unmatched `/api/*` URLs hit a fallback on the API group that returns a Problem Details 404, so they never fall through to the SPA shell.
 
 ### Balance.Web.Client
@@ -140,20 +147,26 @@ React 19 + TypeScript + Vite 8 SPA, organized as a plain npm workspace package (
 
 TUnit-based test suite. `Microsoft.Testing.Platform` is the configured test runner (`global.json` → `"test": { "runner": "Microsoft.Testing.Platform" }`). CI emits cobertura coverage and a GitHub-flavoured Markdown summary that is posted back to the PR.
 
+- Host-backed tests derive from `HostedTestsBase` (or `RealAuthEndpointsTestsBase` for the real cookie and token flows). Each test gets an in-memory SQLite copy of a template database that the real migrations build once per run, and the host swaps Quartz for inline work.
+- Hosts on the TestAuth factory run on a `FakeTimeProvider` fixed at `TestClock.Now`; date-relative tests read `TestClock.Today`.
+- API tests deserialize into their own wire DTOs (`Api/Helpers/WireDtos.cs`) rather than server types, so they pin the JSON contract.
+- `Data/MigrationTests` fails when either provider has model changes without a migration.
+
 ## Startup composition
 
 The web host follows this shape:
 
 ```
-builder.Logging.AddConsole(...)
-builder.Configuration.MapConfigurationSources(...)
+builder.Logging.AddBalanceConsole()
 builder.Services.AddBalanceServices(builder.Configuration)
 builder.Services.AddBalanceIntegrationIng()      // bank importers — beside Services (ADR-0018)
 builder.Services.AddBalanceIntegrationRabobank()
 builder.Services.AddBalanceIntegrationStater()   // construction-deposit importer (ADR-0037)
-builder.Services.AddBalanceWeb()
+builder.Services.AddBalanceWeb(builder.Configuration, builder.Environment)
 var app = builder.Build();
 await app.MigrateDatabaseAsync(lifetime.ApplicationStopping);
+
+// Middleware pipeline (see below)
 
 // SPA shell — everything not under /api falls back here
 app.MapStaticAssets();
@@ -165,32 +178,32 @@ api.MapHealthChecks("/healthz/live",  ...);
 api.MapHealthChecks("/healthz/ready", ...);
 api.MapOpenApi();
 api.MapScalarApiReference("/docs", o => o.WithOpenApiRoutePattern("/api/openapi/{documentName}.json"));
-api.MapCurrencies(); api.MapAccounts(); api.MapCounterparties();
-api.MapBankAccounts(); api.MapBankTransactions(); api.MapJournalEntries();
+api.MapAuth(); api.MapCurrencies(); api.MapAccounts(); api.MapCounterparties();
+api.MapBankAccounts(); api.MapBankTransactions(); api.MapJournalEntries(); // …
 
-// Middleware pipeline
 await app.RunAsync(lifetime.ApplicationStopping);
 ```
 
 Middleware order in `Program.cs`:
 
 ```
-ExceptionHandler → StatusCodePages → ForwardedHeaders → DefaultFiles → Routing → CORS → Authentication → Authorization → Antiforgery
+ExceptionHandler → StatusCodePages → ForwardedHeaders → DefaultFiles → Routing → Authentication → Authorization → Antiforgery (skipped for personal access tokens)
 ```
 
 ## Build and CI
 
 - `Directory.Build.props` (applies to every project):
-  - `TargetFramework=net10.0`
+  - `TargetFramework=net11.0` (C# 15), `Features=runtime-async=on`
   - `TreatWarningsAsErrors=true`
   - `Nullable=enable`, `ImplicitUsings=enable`
-  - `EnableNETAnalyzers=true`, `AnalysisMode=All`, `AnalysisLevel=latest`
+  - `EnableNETAnalyzers=true`, `AnalysisMode=All`, `AnalysisLevel=latest`, `EnforceCodeStyleInBuild=true`
+  - `GenerateDocumentationFile=true` — makes the build enforce IDE0005 (unnecessary usings) and validate XML doc comments
   - `LangVersion=latest`
   - `UseArtifactsOutput=true` — all build output goes under `/artifacts/`, gitignored.
 - `Directory.Packages.props` — centralized package versions (`ManagePackageVersionsCentrally=true`).
-- `global.json` — pins SDK `10.0.300` with `rollForward=latestMinor`, registers `Microsoft.Testing.Platform` as the test runner.
+- `global.json` — pins SDK `11.0.101` with `rollForward=latestMinor`, registers `Microsoft.Testing.Platform` as the test runner.
 - `.config/dotnet-tools.json` — local tools manifest (CSharpier, `dotnet-ef`). Lives under `.config/` so Dependabot's `nuget` ecosystem picks it up.
-- `.editorconfig` — minimal; disables `CA2007` (no `ConfigureAwait` on tasks in app code).
+- `.editorconfig` — global rule adjustments only (e.g. no `ConfigureAwait` requirement in app code, IDE0005 as a warning, no missing-XML-comment warning); generated migrations are exempt from a few rules.
 - CI (`.github/workflows/build-and-test.yml`):
   1. `dotnet tool restore`
   2. `dotnet restore`
