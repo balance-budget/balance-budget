@@ -458,7 +458,7 @@ msgstr "Attach the selected rows to the journal entry each one matches."
 msgid "Attach to {hintPath}"
 msgstr "Attach to {hintPath}"
 
-#. placeholder {0}: hint.date
+#. placeholder {0}: formatTableDate(hint.date)
 #. placeholder {1}: hint.otherAccountName
 msgid "Attach to journal entry on {0} · {1}"
 msgstr "Attach to journal entry on {0} · {1}"
@@ -468,7 +468,7 @@ msgstr "Attach to journal entry on {0} · {1}"
 #~ msgid "Attach to journal entry on {0} ({1})"
 #~ msgstr "Attach to journal entry on {0} ({1})"
 
-#. placeholder {0}: hint.date
+#. placeholder {0}: formatTableDate(hint.date)
 msgid "Attach to journal entry on {0} ({hintPath})"
 msgstr "Attach to journal entry on {0} ({hintPath})"
 
@@ -485,7 +485,7 @@ msgstr "Attached."
 msgid "Auto (match system)"
 msgstr "Auto (match system)"
 
-#. placeholder {0}: hint.date
+#. placeholder {0}: formatTableDate(hint.date)
 msgid "Auto-matched to journal entry on {0}"
 msgstr "Auto-matched to journal entry on {0}"
 

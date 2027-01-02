@@ -368,7 +368,7 @@ function ReadOnlyRow({
             <div className="lg:hidden flex flex-col gap-1 px-2 py-3">
                 <div className="flex items-center justify-between gap-3">
                     <span className="text-xs text-fg-3 tabular-nums">
-                        {bankTransaction.bookingDate}
+                        {formatTableDate(bankTransaction.bookingDate)}
                     </span>
                     <AmountCell bankTransaction={bankTransaction} catalog={catalog} />
                 </div>
@@ -1259,7 +1259,7 @@ function AttachHintBadge({ hint }: { hint: NonNullable<BankTransaction['matching
     return (
         <span
             className="text-xs text-brand-primary mt-1 inline-flex items-center gap-1 min-w-0"
-            title={t`Auto-matched to journal entry on ${hint.date}`}
+            title={t`Auto-matched to journal entry on ${formatTableDate(hint.date)}`}
         >
             <Icon name="link" size={11} strokeWidth={2} className="shrink-0" />
             <span className="shrink-0">
@@ -1445,7 +1445,9 @@ function InboxRowActions({
     return (
         <div className="flex items-center justify-end gap-1 pt-1">
             {hint && (
-                <TooltipHint hint={t`Attach to journal entry on ${hint.date} (${hintPath})`}>
+                <TooltipHint
+                    hint={t`Attach to journal entry on ${formatTableDate(hint.date)} (${hintPath})`}
+                >
                     <AriaButton
                         onPress={() => void onAttachClick()}
                         isDisabled={disabled || attach.isPending}

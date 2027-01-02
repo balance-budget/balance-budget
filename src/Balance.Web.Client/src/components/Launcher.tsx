@@ -19,6 +19,7 @@ import { accountPathText } from '../lib/accountTree';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { AccountLabel } from './AccountLabel';
 import { Icon, type IconName } from './Icon';
+import { formatTableDate } from '../lib/dates';
 
 type LauncherProps = {
     open: boolean;
@@ -199,7 +200,7 @@ export function Launcher({ open, onClose }: LauncherProps) {
                                             textValue={hit.description ?? t`(no description)`}
                                             icon="book-open"
                                             primary={hit.description ?? t`(no description)`}
-                                            secondary={hit.date}
+                                            secondary={formatTableDate(hit.date)}
                                             href={{ to: '/journal/$id', params: { id: hit.id } }}
                                             onAction={close}
                                         />
