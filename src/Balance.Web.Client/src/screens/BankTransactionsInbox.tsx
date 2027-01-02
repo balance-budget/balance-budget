@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useMemo, useState, type ReactNode } from 'react';
 import type { MessageDescriptor } from '@lingui/core';
 import { msg, plural } from '@lingui/core/macro';
 import { Plural, Trans, useLingui } from '@lingui/react/macro';
@@ -18,13 +18,16 @@ import {
     type AttachMatch,
     type BankTransaction,
     type BankTransactionFilter,
-    type LoanPaymentHint,
     type Suggestion,
 } from '../api/bankTransactions';
 import { useCounterparties } from '../api/counterparties';
 import { useCurrencyCatalog, type CurrencyCatalog } from '../api/currencies';
 import { AccountSelect } from '../components/AccountSelect';
-import { AttachEntryPickerModal, AttachMatchLabel } from '../components/AttachEntryPicker';
+import {
+    AttachEntryPickerModal,
+    AttachMatchChips,
+    AttachMatchLabel,
+} from '../components/AttachEntryPicker';
 import { SuggestedAccountChips } from '../components/SuggestedAccountChips';
 import { CounterpartySelect } from '../components/CounterpartySelect';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -37,7 +40,6 @@ import { CollectionSelectionCheckbox } from '../components/ui/collectionSelectio
 import { GridList, GridListItem } from '../components/ui/GridList';
 import { Modal, ModalFooter } from '../components/ui/Modal';
 import { Checkbox } from '../components/ui/Checkbox';
-import { Select, SelectItem } from '../components/ui/Select';
 import { TooltipHint } from '../components/ui/Tooltip';
 import { TextField } from '../components/ui/TextField';
 import { SearchField } from '../components/ui/SearchField';
@@ -967,9 +969,6 @@ function ActionBar({
 
 const EMPTY_DRAFT = emptyDraft();
 
-const FIND_ANOTHER_ENTRY = '__find__';
-const CREATE_NEW_ENTRY = '__create__';
-
 /**
  * Memoized because every row holds two pickers whose option lists span all
  * accounts and counterparties: re-rendering the whole page on each edit makes
@@ -1003,6 +1002,7 @@ const InboxRow = memo(function InboxRow({
     onReset: (id: BankTransaction['id']) => void;
     onDismiss: (ids: BankTransaction['id'][]) => void;
 }) {
+    const { t } = useLingui();
     const [pickerOpen, setPickerOpen] = useState(false);
     const draft = useMemo(() => ({ ...prefill, ...override }), [prefill, override]);
     const status = rowStatus(draft, deferred);
@@ -1013,6 +1013,9 @@ const InboxRow = memo(function InboxRow({
         onPatch(bankTransaction.id, patch);
     };
     const suggestion = bankTransaction.suggestion;
+    const loanName = bankTransaction.loanPaymentHint?.loanName ?? '';
+    const isHint =
+        draft.attachTo !== null && draft.attachTo.id === attachHintOf(bankTransaction)?.id;
     const matched = pristine && prefill.attachTo !== null;
     const suggested = pristine && prefill.accountId !== null && suggestion !== null;
     const candidates =
@@ -1077,50 +1080,99 @@ const InboxRow = memo(function InboxRow({
                 )}
                 {error && <span className="text-xs text-danger mt-1">{error}</span>}
             </div>
-            {slot === 'attach' && (
-                <div className="col-span-2 min-w-0">
-                    <AttachSlot
-                        bankTransaction={bankTransaction}
-                        draft={draft}
-                        disabled={saving || willDismiss}
-                        onPatch={patchRow}
-                        onFindEntry={() => {
-                            setPickerOpen(true);
-                        }}
-                    />
-                </div>
-            )}
-            {slot === 'deferred' && (
-                <div className="col-span-2 min-w-0 pt-2 text-xs text-fg-2 inline-flex items-center gap-1">
-                    <Icon name="link" size={12} strokeWidth={2} className="shrink-0" />
-                    <span className="truncate">
-                        <Trans>Attaches to the entry the other leg creates</Trans>
-                    </span>
-                </div>
-            )}
-            {slot === 'loan' && bankTransaction.loanPaymentHint && (
-                <div className="col-span-2 min-w-0">
-                    <LoanSlot
-                        bankTransactionId={bankTransaction.id}
-                        hint={bankTransaction.loanPaymentHint}
-                    />
-                </div>
-            )}
-            {slot === 'categorize' && (
-                <>
-                    <CounterpartyPicker
-                        draft={draft}
-                        onPatch={patchRow}
-                        disabled={saving || willDismiss}
-                    />
-                    <div className="flex flex-col gap-1 min-w-0">
-                        <AccountPicker
-                            draft={draft}
-                            currencyCode={bankTransaction.money.currencyCode}
-                            excludeAccountId={bankAccount?.accountId ?? null}
-                            onPatch={patchRow}
+            <div className="col-span-2 min-w-0 flex flex-col gap-1">
+                {slot === 'attach' && draft.attachTo !== null && (
+                    <SlotLine icon="link">
+                        <span className="shrink-0 text-fg-2">
+                            <Trans>Attach to</Trans>
+                        </span>
+                        <AttachMatchLabel match={draft.attachTo} />
+                        {draft.attachTo.description && (
+                            <span className="truncate text-xs text-fg-3">
+                                {draft.attachTo.description}
+                            </span>
+                        )}
+                        {/* The Attach hint can't be cleared: the server refuses to categorize
+                            the row (ADR-0041). Find another entry replaces it instead. */}
+                        {!isHint && (
+                            <TooltipHint hint={t`Clear`}>
+                                <AriaButton
+                                    onPress={() => {
+                                        patchRow({ attachTo: null, createNew: false });
+                                    }}
+                                    isDisabled={saving || willDismiss}
+                                    aria-label={t`Clear`}
+                                    className={cx(
+                                        IN_ROW_FOCUS,
+                                        'shrink-0 inline-flex items-center justify-center p-1 rounded-lg text-fg-3 cursor-pointer hover:text-fg-1 hover:bg-surface-2 disabled:opacity-40 disabled:cursor-default',
+                                    )}
+                                >
+                                    <Icon name="x" size={12} strokeWidth={2} />
+                                </AriaButton>
+                            </TooltipHint>
+                        )}
+                    </SlotLine>
+                )}
+                {slot === 'attach' && draft.attachTo === null && (
+                    <div className="min-h-9 flex items-center gap-2 min-w-0">
+                        <span className="shrink-0 text-xs text-fg-3">
+                            <Trans>Attach to</Trans>
+                        </span>
+                        <AttachMatchChips
+                            matches={bankTransaction.attachMatches}
                             disabled={saving || willDismiss}
+                            onPick={match => {
+                                patchRow({ attachTo: match, createNew: false });
+                            }}
+                            onCreateNew={() => {
+                                patchRow({ attachTo: null, createNew: true });
+                            }}
                         />
+                    </div>
+                )}
+                {slot === 'deferred' && (
+                    <SlotLine icon="link">
+                        <span className="truncate text-fg-2">
+                            <Trans>Attaches to the entry the other leg creates</Trans>
+                        </span>
+                    </SlotLine>
+                )}
+                {slot === 'loan' && bankTransaction.loanPaymentHint && (
+                    <SlotLine icon="landmark">
+                        <span className="truncate text-fg-2">
+                            <Trans>Loan payment · {loanName}</Trans>
+                        </span>
+                        <AriaLink
+                            href={{
+                                to: '/bank-transactions/$id/categorize',
+                                params: { id: bankTransaction.id },
+                                search: { loan: bankTransaction.loanPaymentHint.loanId },
+                            }}
+                            className={cx(
+                                IN_ROW_FOCUS,
+                                'shrink-0 px-2 py-1 rounded-lg text-xs text-brand-primary cursor-pointer hover:bg-brand-primary-soft',
+                            )}
+                        >
+                            <Trans>Review</Trans>
+                        </AriaLink>
+                    </SlotLine>
+                )}
+                {slot === 'categorize' && (
+                    <>
+                        <div className="grid grid-cols-2 gap-3">
+                            <CounterpartyPicker
+                                draft={draft}
+                                onPatch={patchRow}
+                                disabled={saving || willDismiss}
+                            />
+                            <AccountPicker
+                                draft={draft}
+                                currencyCode={bankTransaction.money.currencyCode}
+                                excludeAccountId={bankAccount?.accountId ?? null}
+                                onPatch={patchRow}
+                                disabled={saving || willDismiss}
+                            />
+                        </div>
                         {suggestion !== null && candidates.length > 0 && (
                             <SuggestedAccountChips
                                 accountIds={candidates.map(c => c.accountId)}
@@ -1130,9 +1182,9 @@ const InboxRow = memo(function InboxRow({
                                 }}
                             />
                         )}
-                    </div>
-                </>
-            )}
+                    </>
+                )}
+            </div>
             <div className="pt-2">
                 <AmountCell bankTransaction={bankTransaction} catalog={catalog} />
             </div>
@@ -1140,7 +1192,6 @@ const InboxRow = memo(function InboxRow({
                 bankTransaction={bankTransaction}
                 pristine={pristine}
                 disabled={saving}
-                canFindEntry={slot !== 'attach'}
                 onFindEntry={() => {
                     setPickerOpen(true);
                 }}
@@ -1179,105 +1230,12 @@ function toAttachMatch(entry: AttachMatch): AttachMatch {
     };
 }
 
-/** The row exits via Attach: the entry to attach to, picked from the row's Attach matches or
- *  found with the wide picker (ADR-0044). */
-function AttachSlot({
-    bankTransaction,
-    draft,
-    disabled,
-    onPatch,
-    onFindEntry,
-}: {
-    bankTransaction: BankTransaction;
-    draft: RowDraft;
-    disabled: boolean;
-    onPatch: (patch: Partial<RowDraft>) => void;
-    onFindEntry: () => void;
-}) {
-    const { t } = useLingui();
-    const matches = bankTransaction.attachMatches;
-    const chosen = draft.attachTo;
-    const options =
-        chosen !== null && !matches.some(m => m.id === chosen.id) ? [chosen, ...matches] : matches;
-    // The server refuses to categorize a row with an Attach hint (ADR-0041).
-    const canCreateNew = attachHintOf(bankTransaction) === null;
-
+/** A read-only slot: what the row will do, aligned with the pickers it replaces. */
+function SlotLine({ icon, children }: { icon: 'link' | 'landmark'; children: ReactNode }) {
     return (
-        <Select
-            aria-label={t`Attach to`}
-            placeholder={plural(matches.length, {
-                one: 'Attach to…',
-                other: 'Attach to one of # entries…',
-            })}
-            value={chosen?.id ?? null}
-            onChange={key => {
-                if (key === FIND_ANOTHER_ENTRY) {
-                    onFindEntry();
-                } else if (key === CREATE_NEW_ENTRY) {
-                    onPatch({ attachTo: null, createNew: true });
-                } else {
-                    const picked = options.find(o => o.id === key);
-                    if (picked) onPatch({ attachTo: picked, createNew: false });
-                }
-            }}
-            isDisabled={disabled}
-        >
-            {options.map(match => (
-                <SelectItem
-                    key={match.id}
-                    id={match.id}
-                    textValue={`${formatTableDate(match.date)} ${match.otherAccountName}`}
-                >
-                    <Icon name="link" size={12} strokeWidth={2} className="shrink-0" />
-                    <AttachMatchLabel match={match} />
-                    {match.description && (
-                        <span className="text-xs text-fg-3 truncate">{match.description}</span>
-                    )}
-                </SelectItem>
-            ))}
-            <SelectItem id={FIND_ANOTHER_ENTRY} textValue={t`Find another entry…`}>
-                <Icon name="search" size={12} strokeWidth={2} className="shrink-0" />
-                <Trans>Find another entry…</Trans>
-            </SelectItem>
-            {canCreateNew && (
-                <SelectItem id={CREATE_NEW_ENTRY} textValue={t`Create new entry instead`}>
-                    <Icon name="plus" size={12} strokeWidth={2} className="shrink-0" />
-                    <Trans>Create new entry instead</Trans>
-                </SelectItem>
-            )}
-        </Select>
-    );
-}
-
-/** Loan payment hint (ADR-0025): the split is reviewed in the loan-aware categorize mode. */
-function LoanSlot({
-    bankTransactionId,
-    hint,
-}: {
-    bankTransactionId: BankTransaction['id'];
-    hint: LoanPaymentHint;
-}) {
-    return (
-        <div className="flex items-center justify-between gap-2 pt-1.5 text-xs">
-            <span className="text-fg-2 inline-flex items-center gap-1 min-w-0">
-                <Icon name="landmark" size={12} strokeWidth={2} className="shrink-0" />
-                <span className="truncate">
-                    <Trans>Loan payment · {hint.loanName}</Trans>
-                </span>
-            </span>
-            <AriaLink
-                href={{
-                    to: '/bank-transactions/$id/categorize',
-                    params: { id: bankTransactionId },
-                    search: { loan: hint.loanId },
-                }}
-                className={cx(
-                    IN_ROW_FOCUS,
-                    'shrink-0 px-2 py-1 rounded-lg text-brand-primary cursor-pointer hover:bg-brand-primary-soft',
-                )}
-            >
-                <Trans>Review</Trans>
-            </AriaLink>
+        <div className="min-h-9 flex items-center gap-2 min-w-0 text-sm text-fg-1">
+            <Icon name={icon} size={13} strokeWidth={2} className="shrink-0 text-fg-3" />
+            {children}
         </div>
     );
 }
@@ -1429,7 +1387,6 @@ function InboxRowActions({
     bankTransaction,
     pristine,
     disabled,
-    canFindEntry,
     onFindEntry,
     onReset,
     onDismiss,
@@ -1437,7 +1394,6 @@ function InboxRowActions({
     bankTransaction: BankTransaction;
     pristine: boolean;
     disabled: boolean;
-    canFindEntry: boolean;
     onFindEntry: () => void;
     onReset: () => void;
     onDismiss: () => void;
@@ -1449,21 +1405,19 @@ function InboxRowActions({
     // not on its icon.
     return (
         <div className="flex items-center justify-end gap-1 pt-1">
-            {canFindEntry && (
-                <TooltipHint hint={t`Attach to an existing entry`}>
-                    <AriaButton
-                        onPress={onFindEntry}
-                        isDisabled={disabled}
-                        aria-label={t`Attach to an existing entry`}
-                        className={cx(
-                            IN_ROW_FOCUS,
-                            'inline-flex items-center justify-center p-1 rounded-lg text-fg-3 cursor-pointer hover:text-fg-1 hover:bg-surface-2 disabled:opacity-40 disabled:cursor-default',
-                        )}
-                    >
-                        <Icon name="link" size={14} strokeWidth={2} />
-                    </AriaButton>
-                </TooltipHint>
-            )}
+            <TooltipHint hint={t`Attach to an existing entry`}>
+                <AriaButton
+                    onPress={onFindEntry}
+                    isDisabled={disabled}
+                    aria-label={t`Attach to an existing entry`}
+                    className={cx(
+                        IN_ROW_FOCUS,
+                        'inline-flex items-center justify-center p-1 rounded-lg text-fg-3 cursor-pointer hover:text-fg-1 hover:bg-surface-2 disabled:opacity-40 disabled:cursor-default',
+                    )}
+                >
+                    <Icon name="link" size={14} strokeWidth={2} />
+                </AriaButton>
+            </TooltipHint>
             <TooltipHint hint={t`Edit details (splits, custom date)`}>
                 <AriaLink
                     href={{

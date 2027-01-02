@@ -16,7 +16,11 @@ import { useCounterparties } from '../api/counterparties';
 import { useCurrencyCatalog, type CurrencyCatalog } from '../api/currencies';
 import { useLoanPaymentProposal, type LoanProposal } from '../api/loans';
 import { AccountSelect } from '../components/AccountSelect';
-import { AttachEntryPickerModal, AttachMatchLabel } from '../components/AttachEntryPicker';
+import {
+    AttachEntryPickerModal,
+    AttachMatchChips,
+    AttachMatchLabel,
+} from '../components/AttachEntryPicker';
 import { BankTransactionDetails } from '../components/BankTransactionDetails';
 import { Checkbox } from '../components/ui/Checkbox';
 import { ErrorState } from '../components/ErrorState';
@@ -272,7 +276,13 @@ function CategorizeForm({
             }}
         >
             <Panel>
-                <SectionHead subtitle={t`Turn this bank row into a journal entry.`} />
+                <SectionHead
+                    subtitle={
+                        attachFirst
+                            ? t`Attach this bank row to the journal entry it belongs to.`
+                            : t`Turn this bank row into a journal entry.`
+                    }
+                />
                 <div className="mb-4">
                     <BankTransactionDetails bt={bt} catalog={catalog} />
                 </div>
@@ -711,6 +721,7 @@ function AttachOptionsPanel({
     const toast = useToast();
     const navigate = useNavigate();
     const matches = bt.attachMatches;
+    const hint = attachHintOf(bt);
 
     async function attachTo(journalEntryId: JournalEntryId) {
         try {
@@ -748,44 +759,34 @@ function AttachOptionsPanel({
                             other="This row matches # existing journal entries. Pick the one it belongs to."
                         />
                     </span>
-                    <ul className="flex flex-col gap-1">
-                        {matches.map(match => (
-                            <li
-                                key={match.id}
-                                className="px-3 py-2 rounded-lg border border-border-soft flex items-center justify-between gap-3"
-                            >
-                                <span className="flex flex-col leading-tight min-w-0">
-                                    <span className="text-sm text-fg-1 truncate">
-                                        {match.description ?? t`(no description)`}
-                                    </span>
-                                    <span className="text-xs text-fg-3 min-w-0">
-                                        <AttachMatchLabel match={match} />
-                                    </span>
+                    {hint !== null ? (
+                        <div className="px-3 py-2 rounded-lg border border-border-soft flex items-center justify-between gap-3">
+                            <span className="flex flex-col leading-tight min-w-0">
+                                <span className="text-sm text-fg-1 truncate">
+                                    {hint.description ?? t`(no description)`}
                                 </span>
-                                <Button
-                                    variant={matches.length === 1 ? 'primary' : 'secondary'}
-                                    onPress={() => void attachTo(match.id)}
-                                    isDisabled={attach.isPending}
-                                >
-                                    <Icon name="link" size={13} strokeWidth={2} />
-                                    <Trans>Attach</Trans>
-                                </Button>
-                            </li>
-                        ))}
-                    </ul>
-                    <div className="flex flex-wrap items-center gap-2">
-                        {findAnother}
-                        {onCreateNew && (
+                                <span className="text-xs text-fg-3 min-w-0">
+                                    <AttachMatchLabel match={hint} />
+                                </span>
+                            </span>
                             <Button
-                                variant="ghost"
-                                onPress={onCreateNew}
+                                variant="primary"
+                                onPress={() => void attachTo(hint.id)}
                                 isDisabled={attach.isPending}
                             >
-                                <Icon name="plus" size={13} strokeWidth={2} />
-                                <Trans>Create new entry instead</Trans>
+                                <Icon name="link" size={13} strokeWidth={2} />
+                                <Trans>Attach</Trans>
                             </Button>
-                        )}
-                    </div>
+                        </div>
+                    ) : (
+                        <AttachMatchChips
+                            matches={matches}
+                            disabled={attach.isPending}
+                            onPick={match => void attachTo(match.id)}
+                            onCreateNew={onCreateNew ?? undefined}
+                        />
+                    )}
+                    <div className="flex flex-wrap items-center gap-2">{findAnother}</div>
                 </div>
             ) : (
                 <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">

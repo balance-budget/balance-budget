@@ -226,10 +226,8 @@ describe('bank transaction inbox', () => {
         const row = await screen.findByRole('row', { name: 'Payment bt-1' });
         expect(screen.queryByRole('button', { name: /Confirm/ })).toBeNull();
 
-        await userEvent.click(within(row).getByRole('button', { name: /Attach to one of 2/ }));
-        const options = await screen.findAllByRole('option');
-        expect(options.map(o => o.textContent)).toContain('Create new entry instead');
-        const first = options[0];
+        expect(within(row).getByRole('button', { name: 'Create new entry instead' })).toBeDefined();
+        const [first] = within(row).getAllByRole('button', { name: /Savings/ });
         expect(first).toBeDefined();
         if (first) await userEvent.click(first);
 

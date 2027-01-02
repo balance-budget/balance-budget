@@ -13,6 +13,8 @@ import { formatTableDate } from '../lib/dates';
 import type { BankTransactionId } from '../lib/domain';
 import { formatMoney } from '../lib/money';
 import { AccountLabel } from './AccountLabel';
+import { ChoiceChip } from './ChoiceChip';
+import { Icon } from './Icon';
 import { ErrorState } from './ErrorState';
 import { Skeleton } from './Skeleton';
 import { Button } from './ui/Button';
@@ -31,6 +33,45 @@ export function AttachMatchLabel({ match }: { match: AttachMatch }) {
                 glyph="none"
             />
         </span>
+    );
+}
+
+/** A row's Attach matches as one-click picks (ADR-0044), styled like a Suggestion's candidate
+ *  Accounts. `onCreateNew` adds the way out to a new entry. */
+export function AttachMatchChips({
+    matches,
+    disabled = false,
+    onPick,
+    onCreateNew,
+}: {
+    matches: readonly AttachMatch[];
+    disabled?: boolean;
+    onPick: (match: AttachMatch) => void;
+    onCreateNew?: () => void;
+}) {
+    const { t } = useLingui();
+    return (
+        <div className="flex flex-wrap items-center gap-1" aria-label={t`Matching journal entries`}>
+            {matches.map(match => (
+                <ChoiceChip
+                    key={match.id}
+                    onPress={() => {
+                        onPick(match);
+                    }}
+                    isDisabled={disabled}
+                    title={match.description ?? undefined}
+                >
+                    <Icon name="link" size={11} strokeWidth={2} className="shrink-0" />
+                    <AttachMatchLabel match={match} />
+                </ChoiceChip>
+            ))}
+            {onCreateNew && (
+                <ChoiceChip variant="ghost" onPress={onCreateNew} isDisabled={disabled}>
+                    <Icon name="plus" size={11} strokeWidth={2} className="shrink-0" />
+                    <Trans>Create new entry instead</Trans>
+                </ChoiceChip>
+            )}
+        </div>
     );
 }
 

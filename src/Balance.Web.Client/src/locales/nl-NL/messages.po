@@ -53,8 +53,8 @@ msgid "{0, plural, one {# part} other {# parts}}"
 msgstr "{0, plural, one {# deel} other {# delen}}"
 
 #. placeholder {0}: matches.length
-msgid "{0, plural, one {Attach to…} other {Attach to one of # entries…}}"
-msgstr "{0, plural, one {Koppelen aan…} other {Koppelen aan een van # journaalposten…}}"
+#~ msgid "{0, plural, one {Attach to…} other {Attach to one of # entries…}}"
+#~ msgstr "{0, plural, one {Koppelen aan…} other {Koppelen aan een van # journaalposten…}}"
 
 #. placeholder {0}: suggestion.support
 msgid "{0, plural, one {Based on # similar entry} other {Based on # similar entries}}"
@@ -492,6 +492,9 @@ msgstr "Koppelen"
 
 #~ msgid "Attach the selected rows to the journal entry each one matches."
 #~ msgstr "Koppel de geselecteerde rijen aan de journaalpost waar elke rij bij past."
+
+msgid "Attach this bank row to the journal entry it belongs to."
+msgstr "Koppel deze bankregel aan de journaalpost waar hij bij hoort."
 
 msgid "Attach to"
 msgstr "Koppelen aan"
@@ -1645,8 +1648,8 @@ msgid "Loan payment"
 msgstr "Leningbetaling"
 
 #. placeholder {0}: hint.loanName
-msgid "Loan payment · {0}"
-msgstr "Leningbetaling · {0}"
+#~ msgid "Loan payment · {0}"
+#~ msgstr "Leningbetaling · {0}"
 
 msgid "Loan payment · {loanName}"
 msgstr "Leningbetaling · {loanName}"
