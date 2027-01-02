@@ -194,14 +194,14 @@ internal sealed class AuthEndpointsTests : RealAuthEndpointsTestsBase
             new { }
         );
 
-        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity);
     }
 
     [Test]
     public async Task Cannot_disable_last_active_user()
     {
         using var client = CreateCookieAwareClient();
-        var (_, _) = await SeedFirstUserAsync(client);
+        var (aliceId, _) = await SeedFirstUserAsync(client);
 
         // Create a second user, then try to disable them — should fail to leave self as last.
         using var createUser = await client.PostAsJsonAsync(
@@ -219,8 +219,12 @@ internal sealed class AuthEndpointsTests : RealAuthEndpointsTestsBase
         );
         await Assert.That(disableBob.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
 
-        // Now disabling Alice (the caller) is blocked by both the self-guard and the
-        // last-active-user guard. We expect 400 either way.
+        // Alice is now the last active user, and also the caller; either guard refuses.
+        using var disableAlice = await client.PostAsJsonAsync(
+            new Uri($"/api/admin/users/{aliceId}/disable", UriKind.Relative),
+            new { }
+        );
+        await Assert.That(disableAlice.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity);
     }
 
     private HttpClient CreateCookieAwareClient()

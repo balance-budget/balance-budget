@@ -2,11 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components } from '../lib/api-types.gen';
 import { getJson, postJson, postJsonNoContent } from '../lib/http';
 
-type WireUser = components['schemas']['UserResponse'];
+type WireUser = components['schemas']['UserOutput'];
 type WireCreateUser = components['schemas']['CreateUserRequest'];
-type WireToken = components['schemas']['TokenResponse'];
+type WireToken = components['schemas']['ApiTokenOutput'];
 type WireCreateToken = components['schemas']['CreateTokenRequest'];
-type WireCreatedToken = components['schemas']['CreatedTokenResponse'];
+type WireCreatedToken = components['schemas']['CreatedApiTokenOutput'];
 
 export type User = WireUser;
 export type Token = WireToken;

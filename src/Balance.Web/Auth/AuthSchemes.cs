@@ -15,13 +15,6 @@ internal static class AuthSchemes
     public const string ApiToken = "Balance.ApiToken";
 
     /// <summary>
-    /// Prefix that identifies a personal access token on the wire. The policy scheme
-    /// uses this prefix on <c>Authorization: Bearer ...</c> to decide whether to forward
-    /// to the token handler or to the cookie handler.
-    /// </summary>
-    public const string ApiTokenPrefix = "bal_pat_";
-
-    /// <summary>
     /// Cookie name used for SPA sessions. Distinct from the default
     /// <c>.AspNetCore.Identity.Application</c> so it is obvious in DevTools.
     /// </summary>
