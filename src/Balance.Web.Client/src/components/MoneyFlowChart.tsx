@@ -153,6 +153,7 @@ function SankeyDiagram({
     const height = Math.max(360, data.nodes.length * 30);
 
     return (
+        // Sankey has no `responsive` prop like the other chart types, so it keeps the wrapper.
         <ResponsiveContainer width="100%" height={height}>
             <Sankey
                 data={data}

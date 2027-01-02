@@ -68,3 +68,10 @@ export function moneyAxis(
 
     return { domain: [paddedLo, paddedHi], ticks, truncated: paddedLo > 0 };
 }
+
+/** The tick styling every chart axis shares: small muted labels, no axis or tick lines. */
+export const AXIS_STYLE = {
+    tick: { fill: 'var(--color-fg-3)', fontSize: 11 },
+    axisLine: false,
+    tickLine: false,
+} as const;

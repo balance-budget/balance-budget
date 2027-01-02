@@ -6,7 +6,6 @@ import {
     CartesianGrid,
     Legend,
     ReferenceLine,
-    ResponsiveContainer,
     Tooltip,
     type TooltipContentProps,
     XAxis,
@@ -17,7 +16,7 @@ import { useCurrencyCatalog, type CurrencyCatalog } from '../api/currencies';
 import { useRegisterSummary, type RegisterSummary } from '../api/register';
 import { formatBucketAxisDate, formatBucketTooltipDate } from '../lib/dates';
 import { formatMoney, formatMoneyAxis } from '../lib/money';
-import { moneyAxis } from '../lib/chartAxis';
+import { AXIS_STYLE, moneyAxis } from '../lib/chartAxis';
 import {
     effectiveSummaryRange,
     summaryBucketFor,
@@ -113,63 +112,60 @@ export function RegisterSummaryChart({
     }
 
     return (
-        <ResponsiveContainer width="100%" height={height}>
-            <BarChart
-                data={rows}
-                stackOffset="sign"
-                margin={{ top: 10, right: 12, bottom: 0, left: 0 }}
-            >
-                <CartesianGrid
-                    stroke="var(--color-border-soft)"
-                    vertical={false}
-                    strokeDasharray="2 4"
-                />
-                <XAxis
-                    dataKey="start"
-                    tickFormatter={(d: string) => formatBucketAxisDate(d, summary.bucket)}
-                    tick={{ fill: 'var(--color-fg-3)', fontSize: 11 }}
-                    axisLine={false}
-                    tickLine={false}
-                />
-                <YAxis
-                    domain={axis?.domain ?? ['auto', 'auto']}
-                    ticks={axis?.ticks}
-                    tickFormatter={(v: number) => formatMoneyAxis(v, summary.currencyCode, catalog)}
-                    tick={{ fill: 'var(--color-fg-3)', fontSize: 11 }}
-                    axisLine={false}
-                    tickLine={false}
-                    width={60}
-                />
-                <ReferenceLine y={0} stroke="var(--color-border-strong)" />
-                <Tooltip
-                    content={
-                        <SummaryTooltip
-                            bucket={summary.bucket}
-                            currencyCode={summary.currencyCode}
-                            catalog={catalog}
-                        />
-                    }
-                    cursor={{ fill: 'var(--color-surface-2)', fillOpacity: 0.5 }}
-                />
-                {summary.segments.length > 1 && (
-                    <Legend
-                        iconType="circle"
-                        iconSize={8}
-                        wrapperStyle={{ fontSize: 13, paddingTop: 8 }}
+        <BarChart
+            responsive
+            width="100%"
+            height={height}
+            data={rows}
+            stackOffset="sign"
+            margin={{ top: 10, right: 12, bottom: 0, left: 0 }}
+        >
+            <CartesianGrid
+                stroke="var(--color-border-soft)"
+                vertical={false}
+                strokeDasharray="2 4"
+            />
+            <XAxis
+                dataKey="start"
+                tickFormatter={(d: string) => formatBucketAxisDate(d, summary.bucket)}
+                {...AXIS_STYLE}
+            />
+            <YAxis
+                domain={axis?.domain ?? ['auto', 'auto']}
+                ticks={axis?.ticks}
+                tickFormatter={(v: number) => formatMoneyAxis(v, summary.currencyCode, catalog)}
+                {...AXIS_STYLE}
+                width={60}
+            />
+            <ReferenceLine y={0} stroke="var(--color-border-strong)" />
+            <Tooltip
+                content={
+                    <SummaryTooltip
+                        bucket={summary.bucket}
+                        currencyCode={summary.currencyCode}
+                        catalog={catalog}
                     />
-                )}
-                {summary.segments.map((segment, i) => (
-                    <Bar
-                        key={segment.accountId}
-                        dataKey={segment.accountId}
-                        name={segment.accountName}
-                        stackId="period"
-                        fill={chartColorByIndex(i)}
-                        isAnimationActive={false}
-                    />
-                ))}
-            </BarChart>
-        </ResponsiveContainer>
+                }
+                cursor={{ fill: 'var(--color-surface-2)', fillOpacity: 0.5 }}
+            />
+            {summary.segments.length > 1 && (
+                <Legend
+                    iconType="circle"
+                    iconSize={8}
+                    wrapperStyle={{ fontSize: 13, paddingTop: 8 }}
+                />
+            )}
+            {summary.segments.map((segment, i) => (
+                <Bar
+                    key={segment.accountId}
+                    dataKey={segment.accountId}
+                    name={segment.accountName}
+                    stackId="period"
+                    fill={chartColorByIndex(i)}
+                    isAnimationActive={false}
+                />
+            ))}
+        </BarChart>
     );
 }
 
