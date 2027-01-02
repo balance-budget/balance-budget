@@ -19,7 +19,7 @@
 import { t } from '@lingui/core/macro';
 import type { components } from '../lib/api-types.gen';
 import type { AccountId, JournalLineId, ReconciliationStatus } from '../lib/domain';
-import { parseMoney } from '../lib/money';
+import { formatMagnitude, parseMoney } from '../lib/money';
 
 type WireReplaceRequest = components['schemas']['ReplaceJournalEntryRequest'];
 type WireReplaceLine = components['schemas']['ReplaceJournalLineRequest'];
@@ -65,15 +65,6 @@ export function emptyLine(): EditLine {
         amount: '',
         description: '',
     };
-}
-
-function formatMagnitude(minor: number, scale: number): string {
-    const absMinor = Math.abs(minor);
-    const divisor = 10 ** scale;
-    const major = Math.floor(absMinor / divisor);
-    const remainder = absMinor - major * divisor;
-    if (scale === 0) return major.toString();
-    return `${major.toString()}.${remainder.toString().padStart(scale, '0')}`;
 }
 
 export type LoadedLine = {

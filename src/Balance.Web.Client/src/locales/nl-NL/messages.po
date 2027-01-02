@@ -1870,8 +1870,11 @@ msgstr "Kalender openen"
 msgid "Open navigation"
 msgstr "Navigatie openen"
 
-msgid "Opening balance ({currencyCode})"
-msgstr "Beginsaldo ({currencyCode})"
+msgid "Opening balance"
+msgstr "Beginsaldo"
+
+#~ msgid "Opening balance ({currencyCode})"
+#~ msgstr "Beginsaldo ({currencyCode})"
 
 msgid "Optional"
 msgstr "Optioneel"
@@ -1900,8 +1903,8 @@ msgstr "Vooruitblik →"
 msgid "Outstanding"
 msgstr "Uitstaand"
 
-msgid "Outstanding principal"
-msgstr "Uitstaande hoofdsom"
+#~ msgid "Outstanding principal"
+#~ msgstr "Uitstaande hoofdsom"
 
 msgid "Over by"
 msgstr "Te veel met"

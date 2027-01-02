@@ -31,7 +31,6 @@ import { ProjectionAmount } from '../components/ProjectionAmount';
 import { Skeleton } from '../components/Skeleton';
 import { Button, IconButton } from '../components/ui/Button';
 import { DatePicker } from '../components/ui/DatePicker';
-import { NumberField } from '../components/ui/NumberField';
 import { Select, SelectItem } from '../components/ui/Select';
 import { Cell, Column, Row, Table, TableBody, TableHeader } from '../components/ui/Table';
 import { TextField } from '../components/ui/TextField';
@@ -56,6 +55,7 @@ import {
     type TotalsState,
 } from './journalDetail.state';
 import { EntityActions } from '../components/EntityActions';
+import { MoneyField } from '../components/MoneyField';
 
 export function JournalDetail({ id }: { id: JournalEntryId }) {
     const { t } = useLingui();
@@ -678,17 +678,15 @@ function EditLineRow({
                     <Trans>Credit</Trans>
                 </SelectItem>
             </Select>
-            <NumberField
+            <MoneyField
                 aria-label={t`Amount`}
                 name={`lines[${index.toString()}].amount`}
-                value={line.amount === '' ? NaN : Number(line.amount)}
+                value={line.amount}
                 isDisabled={locked}
-                onChange={n => {
-                    onUpdate(line.key, { amount: Number.isNaN(n) ? '' : String(n) });
+                onChange={amount => {
+                    onUpdate(line.key, { amount });
                 }}
-                formatOptions={{ style: 'currency', currency: currencyCode }}
-                placeholder="0.00"
-                inputClassName="text-right font-mono"
+                currencyCode={currencyCode}
             />
             <ReconciliationChip status={line.status} />
             <TextField

@@ -8,6 +8,7 @@
 import type { LoanPeriodRow, LoanProjection, RepaymentPolicy } from '../api/loans';
 import type { LoanPartId } from '../lib/domain';
 import type { components } from '../lib/api-types.gen';
+import { parseMoney } from '../lib/money';
 
 type WireScenario = components['schemas']['LoanScenarioRequest'];
 
@@ -192,7 +193,8 @@ export type SimulatorRepayment = {
     id: string;
     loanPartId: LoanPartId | null;
     date: string; // ISO yyyy-MM-dd
-    amount: number | null; // major-units, from the currency NumberField (null when empty)
+    /** Major units as entered; '' when empty. */
+    amount: string;
 };
 
 export type SimulatorState = {
@@ -208,7 +210,7 @@ export function nextRepaymentId(): string {
 }
 
 export function emptyRepayment(defaultDate: string): SimulatorRepayment {
-    return { id: nextRepaymentId(), loanPartId: null, date: defaultDate, amount: null };
+    return { id: nextRepaymentId(), loanPartId: null, date: defaultDate, amount: '' };
 }
 
 export function initialSimulator(defaultDate: string): SimulatorState {
@@ -227,11 +229,10 @@ export function initialSimulator(defaultDate: string): SimulatorState {
 export function buildScenario(state: SimulatorState, scale: number): WireScenario | null {
     const extraRepayments: WireScenario['extraRepayments'] = [];
     for (const r of state.repayments) {
-        if (r.loanPartId === null || r.date === '' || r.amount === null) continue;
-        if (!Number.isFinite(r.amount) || r.amount <= 0) continue;
-        const minor = Math.round(r.amount * 10 ** scale);
-        if (minor <= 0) continue;
-        extraRepayments.push({ loanPartId: r.loanPartId, date: r.date, amount: minor });
+        if (r.loanPartId === null || r.date === '') continue;
+        const amount = parseMoney(r.amount, scale);
+        if (!amount.ok || amount.minor <= 0) continue;
+        extraRepayments.push({ loanPartId: r.loanPartId, date: r.date, amount: amount.minor });
     }
 
     const assumedTrimmed = state.assumedRatePercent.trim();

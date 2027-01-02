@@ -5,12 +5,12 @@ import { Icon } from '../components/Icon';
 import { Button } from '../components/ui/Button';
 import { ComboBox } from '../components/ui/ComboBox';
 import { DatePicker } from '../components/ui/DatePicker';
-import { NumberField } from '../components/ui/NumberField';
 import { Select, SelectItem } from '../components/ui/Select';
 import { TextField } from '../components/ui/TextField';
 import { formatTableDate, todayIso } from '../lib/dates';
 import { formatMoney } from '../lib/money';
 import { emptyRepayment, type SimulatorState } from './loanDetail.state';
+import { MoneyField } from '../components/MoneyField';
 
 /** A nullable payoff date as a region-aware calendar date, or an em dash when open-ended. */
 function formatEndDate(date: string | null): string {
@@ -70,27 +70,19 @@ export function Simulator({
                                 });
                             }}
                         />
-                        <NumberField
+                        <MoneyField
                             aria-label={t`Extra repayment amount`}
-                            value={repayment.amount ?? Number.NaN}
+                            value={repayment.amount}
                             onChange={amount => {
                                 onChange({
                                     ...simulator,
                                     repayments: simulator.repayments.map(r =>
-                                        r.id === repayment.id
-                                            ? { ...r, amount: Number.isNaN(amount) ? null : amount }
-                                            : r,
+                                        r.id === repayment.id ? { ...r, amount } : r,
                                     ),
                                 });
                             }}
+                            currencyCode={loan.currencyCode}
                             minValue={0}
-                            formatOptions={{
-                                style: 'currency',
-                                currency: loan.currencyCode,
-                                currencyDisplay: 'narrowSymbol',
-                            }}
-                            placeholder={t`Amount`}
-                            inputClassName="tabular-nums"
                         />
                     </div>
                 </div>
