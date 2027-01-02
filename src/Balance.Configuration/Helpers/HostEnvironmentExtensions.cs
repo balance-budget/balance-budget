@@ -9,12 +9,6 @@ public static class HostEnvironmentExtensions
         Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true";
 
     /// <summary>
-    /// Checks if the application is running for integration testing.
-    /// </summary>
-    public static bool IsIntegrationTest(this IHostEnvironment hostEnvironment) =>
-        hostEnvironment.IsEnvironment("IntegrationTest");
-
-    /// <summary>
     /// Checks if the application is running at design time — for example, when generating an
     /// OpenAPI document via <c>Microsoft.Extensions.ApiDescription.Server</c>.
     /// </summary>

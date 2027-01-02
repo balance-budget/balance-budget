@@ -2,17 +2,16 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using TUnit.AspNetCore;
 
 namespace Balance.Tests.Api.Helpers;
 
-internal class WebApplicationFactory : TestWebApplicationFactory<Program>
+internal class WebApplicationFactory : TestWebApplicationFactoryBase
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
+        base.ConfigureWebHost(builder);
 
-        builder.UseEnvironment("IntegrationTest");
         builder.ConfigureTestServices(services =>
         {
             // Add the TestAuth scheme and make it the default so RequireAuthorization on
