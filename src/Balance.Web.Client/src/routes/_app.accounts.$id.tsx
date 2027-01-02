@@ -1,7 +1,7 @@
 import { msg } from '@lingui/core/macro';
 import { createFileRoute, stripSearchParams, useNavigate } from '@tanstack/react-router';
 import type { RegisterStatusFilter } from '../api/register';
-import { AccountDetail, type RegisterFilterState } from '../screens/AccountDetail';
+import { AccountRegister, type RegisterFilterState } from '../screens/AccountRegister';
 import { asAccountId } from '../lib/domain';
 import {
     PAGE_Q_DEFAULTS,
@@ -36,7 +36,7 @@ function parseStatus(raw: unknown): RegisterStatusFilter {
 }
 
 export const Route = createFileRoute('/_app/accounts/$id')({
-    component: function AccountDetailRoute() {
+    component: function AccountRegisterRoute() {
         const { id } = Route.useParams();
         const { page, q, posted, counter, from, to, status } = Route.useSearch();
         const navigate = useNavigate({ from: Route.fullPath });
@@ -48,7 +48,7 @@ export const Route = createFileRoute('/_app/accounts/$id')({
             status,
         };
         return (
-            <AccountDetail
+            <AccountRegister
                 id={asAccountId(id)}
                 page={page}
                 q={q}

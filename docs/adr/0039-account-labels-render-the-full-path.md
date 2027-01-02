@@ -99,9 +99,9 @@ or "money went from Checking to Groceries". They now split cleanly:
 
 The Activity and Counterparty registers rendered both sides of an entry in one 220px
 cell, where two paths cannot both fit. They split into two independently-truncating
-columns, matching the widths of the AccountDetail register's Account and Counter columns
+columns, matching the widths of the `AccountRegister` Account and Counter columns
 so the tables scan alike. The headers stay **From / To**, not Account / Counter: the
-AccountDetail register is per-**line** and focal-account-relative, while these are
+`AccountRegister` is per-**line** and focal-account-relative, while these are
 per-**entry** with no focal account, so their two sides are the credit and debit sides.
 `JournalDetail`'s one-line entry summary keeps a single `→` — it is a sentence, not a row.
 

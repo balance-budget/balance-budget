@@ -16,7 +16,7 @@ An audit of the structural surfaces found they are all hand-rolled with `<div>`
 grids, native `<table>`, recursive `<div>` trees, and `role="tab"`/`title=`
 attributes. Two of these carry real hand-written machinery that RAC ships natively:
 
-- **Register** (`AccountDetail`) hand-rolls a select-all checkbox with
+- **Register** (`AccountRegister`) hand-rolls a select-all checkbox with
   `none/some/all` indeterminate state, `toggleRow`/`toggleAll`, page-bound
   selection pruning, and "only Uncleared rows selectable".
 - **Bank transaction inbox** hand-rolls all of the above *plus*
@@ -37,7 +37,7 @@ shift/keyboard range selection):
 
 - **`Table`** — rows of scalar cells you scan, compare, or sort down a column, with
   a column header. → `Currencies`, `Loans` (header once, row `href`, two tables for
-  active/ended), `AccountDetail` register, `Activity` (read-only).
+  active/ended), the `AccountRegister`, `Activity` (read-only).
 - **`GridList`** — a list of composite, multi-control, or inline-editable rows (no
   scalar-cell grid). → bank transaction inbox, plus the `Tokens`/`Users`/
   `Counterparties`/`BankImports` record lists.
