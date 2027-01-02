@@ -524,28 +524,23 @@ function EditJournalEntry({
                         maxLength={500}
                         placeholder={t`Optional`}
                     />
-                    <div className="flex flex-col gap-1">
-                        <span className="text-xs font-medium text-fg-2">
-                            <Trans>Counterparty</Trans>
-                        </span>
-                        <ComboBox
-                            name="CounterpartyId"
-                            items={counterpartyItems}
-                            value={counterpartyId}
-                            onChange={id => {
-                                setCounterpartyId(id);
-                            }}
-                            onClear={() => {
-                                setCounterpartyId(null);
-                            }}
-                            onCreate={name => {
-                                void createAndSelectCounterparty(name);
-                            }}
-                            noneLabel={t`── None`}
-                            placeholder={t`Pick counterparty…`}
-                            ariaLabel={t`Counterparty`}
-                        />
-                    </div>
+                    <ComboBox
+                        label={t`Counterparty`}
+                        name="CounterpartyId"
+                        items={counterpartyItems}
+                        value={counterpartyId}
+                        onChange={id => {
+                            setCounterpartyId(id);
+                        }}
+                        onClear={() => {
+                            setCounterpartyId(null);
+                        }}
+                        onCreate={name => {
+                            void createAndSelectCounterparty(name);
+                        }}
+                        noneLabel={t`── None`}
+                        placeholder={t`Pick counterparty…`}
+                    />
                 </div>
             </Panel>
 
@@ -681,7 +676,7 @@ function EditLineRow({
                         postableOnly
                         currencyCode={currencyCode}
                         placeholder={t`Pick account…`}
-                        ariaLabel={t`Account`}
+                        aria-label={t`Account`}
                     />
                 )}
             </div>

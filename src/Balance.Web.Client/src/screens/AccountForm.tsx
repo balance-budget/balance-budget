@@ -203,37 +203,29 @@ export function AccountFormModal(props: Props) {
                     ))}
                 </Select>
 
-                <div className="flex flex-col gap-1 mb-3">
-                    <span className="text-xs font-medium text-fg-2">
-                        <Trans>Parent account</Trans>
-                    </span>
-                    {/* Eligible parents: non-postable placeholders sharing the chosen type and
-                     *  currency. In edit mode the account's own subtree is excluded so it can't
-                     *  become its own ancestor; deeper cycles are rejected server-side too. */}
-                    <AccountSelect
-                        value={parentId}
-                        onChange={id => {
-                            setParentId(id);
-                        }}
-                        onClear={() => {
-                            setParentId(null);
-                        }}
-                        placeholdersOnly
-                        type={accountType}
-                        currencyCode={currencyCode || undefined}
-                        excludeSubtreeOf={props.mode === 'edit' ? props.account.id : undefined}
-                        disabled={currencyCode === ''}
-                        noneLabel={t`None (top level)`}
-                        placeholder={t`None (top level)`}
-                        ariaLabel={t`Parent account`}
-                    />
-                    <span className="text-xs text-fg-3">
-                        <Trans>
-                            Only non-postable accounts of the same type and currency can be parents.
-                        </Trans>
-                    </span>
-                    <FieldError name="ParentAccountId" errors={fieldErrors} />
-                </div>
+                {/* Eligible parents: non-postable placeholders sharing the chosen type and
+                 *  currency. In edit mode the account's own subtree is excluded so it can't
+                 *  become its own ancestor; deeper cycles are rejected server-side too. */}
+                <AccountSelect
+                    label={t`Parent account`}
+                    description={t`Only non-postable accounts of the same type and currency can be parents.`}
+                    name="ParentAccountId"
+                    className="mb-3"
+                    value={parentId}
+                    onChange={id => {
+                        setParentId(id);
+                    }}
+                    onClear={() => {
+                        setParentId(null);
+                    }}
+                    placeholdersOnly
+                    type={accountType}
+                    currencyCode={currencyCode || undefined}
+                    excludeSubtreeOf={props.mode === 'edit' ? props.account.id : undefined}
+                    isDisabled={currencyCode === ''}
+                    noneLabel={t`None (top level)`}
+                    placeholder={t`None (top level)`}
+                />
 
                 <Checkbox isSelected={isPostable} onChange={setIsPostable}>
                     <span className="flex flex-col">

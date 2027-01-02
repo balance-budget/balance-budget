@@ -55,7 +55,7 @@ export function Simulator({
                             });
                         }}
                         placeholder={t`Loan part…`}
-                        ariaLabel={t`Loan part`}
+                        aria-label={t`Loan part`}
                     />
                     <div className="grid grid-cols-2 gap-2">
                         <DatePicker
@@ -123,33 +123,25 @@ export function Simulator({
                 )}
             </div>
 
-            <div className="flex flex-col gap-1">
-                <span className="text-xs font-medium text-fg-2">
-                    <Trans>After repaying extra</Trans>
-                </span>
-                <Select
-                    aria-label={t`Repayment policy`}
-                    value={simulator.policy}
-                    onChange={key => {
-                        if (key !== null) {
-                            onChange({
-                                ...simulator,
-                                policy: key as SimulatorState['policy'],
-                            });
-                        }
-                    }}
-                >
-                    <SelectItem
-                        id="LowerPayment"
-                        textValue={t`Lower the monthly payment (default)`}
-                    >
-                        <Trans>Lower the monthly payment (default)</Trans>
-                    </SelectItem>
-                    <SelectItem id="KeepPayment" textValue={t`Keep the payment, finish earlier`}>
-                        <Trans>Keep the payment, finish earlier</Trans>
-                    </SelectItem>
-                </Select>
-            </div>
+            <Select
+                label={t`After repaying extra`}
+                value={simulator.policy}
+                onChange={key => {
+                    if (key !== null) {
+                        onChange({
+                            ...simulator,
+                            policy: key as SimulatorState['policy'],
+                        });
+                    }
+                }}
+            >
+                <SelectItem id="LowerPayment" textValue={t`Lower the monthly payment (default)`}>
+                    <Trans>Lower the monthly payment (default)</Trans>
+                </SelectItem>
+                <SelectItem id="KeepPayment" textValue={t`Keep the payment, finish earlier`}>
+                    <Trans>Keep the payment, finish earlier</Trans>
+                </SelectItem>
+            </Select>
 
             <TextField
                 label={t`Assumed rate after fixation (%)`}

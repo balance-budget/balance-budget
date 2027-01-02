@@ -18,7 +18,6 @@ import {
     type WireCreateLoanPartRequest,
 } from '../api/loans';
 import { AccountSelect } from '../components/AccountSelect';
-import { FieldError } from '../components/FieldError';
 import { FormErrorBanner } from '../components/FormErrorBanner';
 import { Icon } from '../components/Icon';
 import { Button } from '../components/ui/Button';
@@ -68,37 +67,27 @@ function ConstructionDepositFields({
                 </span>
             </div>
             <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1">
-                    <span className="text-xs font-medium text-fg-2">
-                        <Trans>Deposit account</Trans>
-                    </span>
-                    <AccountSelect
-                        value={value.accountId}
-                        onChange={accountId => {
-                            onChange({ ...value, accountId });
-                        }}
-                        postableOnly
-                        type="Asset"
-                        currencyCode={currencyCode}
-                        placeholder={t`Asset account holding the deposit…`}
-                        ariaLabel={t`Construction deposit account`}
-                    />
-                </div>
-                <div className="flex flex-col gap-1">
-                    <span className="text-xs font-medium text-fg-2">
-                        <Trans>Interest income account</Trans>
-                    </span>
-                    <AccountSelect
-                        value={value.incomeAccountId}
-                        onChange={incomeAccountId => {
-                            onChange({ ...value, incomeAccountId });
-                        }}
-                        postableOnly
-                        type="Income"
-                        placeholder={t`Income account for deposit interest…`}
-                        ariaLabel={t`Deposit interest income account`}
-                    />
-                </div>
+                <AccountSelect
+                    label={t`Deposit account`}
+                    value={value.accountId}
+                    onChange={accountId => {
+                        onChange({ ...value, accountId });
+                    }}
+                    postableOnly
+                    type="Asset"
+                    currencyCode={currencyCode}
+                    placeholder={t`Asset account holding the deposit…`}
+                />
+                <AccountSelect
+                    label={t`Interest income account`}
+                    value={value.incomeAccountId}
+                    onChange={incomeAccountId => {
+                        onChange({ ...value, incomeAccountId });
+                    }}
+                    postableOnly
+                    type="Income"
+                    placeholder={t`Income account for deposit interest…`}
+                />
             </div>
             <TextField
                 label={t`Deposit annual rate (%)`}
@@ -214,56 +203,39 @@ export function LoanFormModal({ onClose }: { onClose: () => void }) {
                         autoFocus
                         placeholder={t`e.g. Mortgage Hoofdstraat 1`}
                     />
-                    <div className="flex flex-col gap-1">
-                        <span className="text-xs font-medium text-fg-2">
-                            <Trans>Lender</Trans>
-                        </span>
-                        <ComboBox
-                            items={lenderItems}
-                            value={lenderId}
-                            onChange={setLenderId}
-                            placeholder={t`Pick the lender…`}
-                            ariaLabel={t`Lender`}
-                        />
-                        <span className="text-xs text-fg-3">
-                            <Trans>Drives the Inbox&apos;s loan-payment hint.</Trans>
-                        </span>
-                    </div>
+                    <ComboBox
+                        label={t`Lender`}
+                        description={t`Drives the Inbox's loan-payment hint.`}
+                        items={lenderItems}
+                        value={lenderId}
+                        onChange={setLenderId}
+                        placeholder={t`Pick the lender…`}
+                    />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 mb-3">
-                    <div className="flex flex-col gap-1">
-                        <span className="text-xs font-medium text-fg-2">
-                            <Trans>Interest expense account</Trans>
-                        </span>
-                        <AccountSelect
-                            value={interestAccountId}
-                            onChange={setInterestAccountId}
-                            postableOnly
-                            type="Expense"
-                            placeholder={t`e.g. Mortgage interest`}
-                            ariaLabel={t`Interest expense account`}
-                        />
-                        <FieldError name="InterestExpenseAccountId" errors={fieldErrors} />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                        <span className="text-xs font-medium text-fg-2">
-                            <Trans>Currency</Trans>
-                        </span>
-                        <Select
-                            aria-label={t`Currency`}
-                            value={currencyCode}
-                            onChange={key => {
-                                if (key !== null) setCurrencyCode(String(key));
-                            }}
-                        >
-                            {[...catalog.keys()].map(code => (
-                                <SelectItem key={code} id={code}>
-                                    {code}
-                                </SelectItem>
-                            ))}
-                        </Select>
-                    </div>
+                    <AccountSelect
+                        label={t`Interest expense account`}
+                        name="InterestExpenseAccountId"
+                        value={interestAccountId}
+                        onChange={setInterestAccountId}
+                        postableOnly
+                        type="Expense"
+                        placeholder={t`e.g. Mortgage interest`}
+                    />
+                    <Select
+                        label={t`Currency`}
+                        value={currencyCode}
+                        onChange={key => {
+                            if (key !== null) setCurrencyCode(String(key));
+                        }}
+                    >
+                        {[...catalog.keys()].map(code => (
+                            <SelectItem key={code} id={code}>
+                                {code}
+                            </SelectItem>
+                        ))}
+                    </Select>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 mb-4">
@@ -366,24 +338,19 @@ function PartFields({
                     maxLength={64}
                     placeholder={t`As on the lender's statement`}
                 />
-                <div className="flex flex-col gap-1">
-                    <span className="text-xs font-medium text-fg-2">
-                        <Trans>Repayment type</Trans>
-                    </span>
-                    <Select
-                        aria-label={t`Repayment type`}
-                        value={part.repaymentType}
-                        onChange={key => {
-                            if (key !== null) onChange({ repaymentType: key as RepaymentType });
-                        }}
-                    >
-                        {REPAYMENT_TYPES.map(rt => (
-                            <SelectItem key={rt.id} id={rt.id} textValue={i18n._(rt.label)}>
-                                {i18n._(rt.label)}
-                            </SelectItem>
-                        ))}
-                    </Select>
-                </div>
+                <Select
+                    label={t`Repayment type`}
+                    value={part.repaymentType}
+                    onChange={key => {
+                        if (key !== null) onChange({ repaymentType: key as RepaymentType });
+                    }}
+                >
+                    {REPAYMENT_TYPES.map(rt => (
+                        <SelectItem key={rt.id} id={rt.id} textValue={i18n._(rt.label)}>
+                            {i18n._(rt.label)}
+                        </SelectItem>
+                    ))}
+                </Select>
                 {onRemove && (
                     <Button variant="ghost" onPress={onRemove} aria-label={t`Remove part`}>
                         <Icon name="trash" size={14} strokeWidth={2} />
@@ -445,25 +412,18 @@ function PartFields({
             </RadioGroup>
 
             {part.mode === 'adopt' ? (
-                <div className="flex flex-col gap-1">
-                    <span className="text-xs font-medium text-fg-2">
-                        <Trans>Liability account</Trans>
-                    </span>
-                    <AccountSelect
-                        value={part.adoptAccountId}
-                        onChange={adoptAccountId => {
-                            onChange({ adoptAccountId });
-                        }}
-                        postableOnly
-                        type="Liability"
-                        currencyCode={currencyCode}
-                        placeholder={t`Existing mortgage / loan account…`}
-                        ariaLabel={t`Account to adopt`}
-                    />
-                    <span className="text-xs text-fg-3">
-                        <Trans>Re-parented under the loan with its posted history intact.</Trans>
-                    </span>
-                </div>
+                <AccountSelect
+                    label={t`Liability account`}
+                    description={t`Re-parented under the loan with its posted history intact.`}
+                    value={part.adoptAccountId}
+                    onChange={adoptAccountId => {
+                        onChange({ adoptAccountId });
+                    }}
+                    postableOnly
+                    type="Liability"
+                    currencyCode={currencyCode}
+                    placeholder={t`Existing mortgage / loan account…`}
+                />
             ) : (
                 <div className="grid grid-cols-3 gap-3">
                     <TextField
@@ -753,33 +713,24 @@ export function EditLoanModal({ loan, onClose }: { loan: LoanDetail; onClose: ()
                         maxLength={128}
                         autoFocus
                     />
-                    <div className="flex flex-col gap-1">
-                        <span className="text-xs font-medium text-fg-2">
-                            <Trans>Lender</Trans>
-                        </span>
-                        <ComboBox
-                            items={lenderItems}
-                            value={lenderId}
-                            onChange={setLenderId}
-                            placeholder={t`Pick the lender…`}
-                            ariaLabel={t`Lender`}
-                        />
-                    </div>
-                </div>
-                <div className="flex flex-col gap-1 mb-1">
-                    <span className="text-xs font-medium text-fg-2">
-                        <Trans>Interest expense account</Trans>
-                    </span>
-                    <AccountSelect
-                        value={interestAccountId}
-                        onChange={setInterestAccountId}
-                        postableOnly
-                        type="Expense"
-                        placeholder={t`e.g. Mortgage interest`}
-                        ariaLabel={t`Interest expense account`}
+                    <ComboBox
+                        label={t`Lender`}
+                        items={lenderItems}
+                        value={lenderId}
+                        onChange={setLenderId}
+                        placeholder={t`Pick the lender…`}
                     />
-                    <FieldError name="InterestExpenseAccountId" errors={fieldErrors} />
                 </div>
+                <AccountSelect
+                    label={t`Interest expense account`}
+                    name="InterestExpenseAccountId"
+                    className="mb-1"
+                    value={interestAccountId}
+                    onChange={setInterestAccountId}
+                    postableOnly
+                    type="Expense"
+                    placeholder={t`e.g. Mortgage interest`}
+                />
 
                 <ConstructionDepositFields
                     value={deposit}
@@ -864,24 +815,19 @@ export function EditLoanPartModal({
                         autoFocus
                         maxLength={64}
                     />
-                    <div className="flex flex-col gap-1">
-                        <span className="text-xs font-medium text-fg-2">
-                            <Trans>Repayment type</Trans>
-                        </span>
-                        <Select
-                            aria-label={t`Repayment type`}
-                            value={repaymentType}
-                            onChange={key => {
-                                if (key !== null) setRepaymentType(key as RepaymentType);
-                            }}
-                        >
-                            {REPAYMENT_TYPES.map(rt => (
-                                <SelectItem key={rt.id} id={rt.id} textValue={i18n._(rt.label)}>
-                                    {i18n._(rt.label)}
-                                </SelectItem>
-                            ))}
-                        </Select>
-                    </div>
+                    <Select
+                        label={t`Repayment type`}
+                        value={repaymentType}
+                        onChange={key => {
+                            if (key !== null) setRepaymentType(key as RepaymentType);
+                        }}
+                    >
+                        {REPAYMENT_TYPES.map(rt => (
+                            <SelectItem key={rt.id} id={rt.id} textValue={i18n._(rt.label)}>
+                                {i18n._(rt.label)}
+                            </SelectItem>
+                        ))}
+                    </Select>
                     <div className="grid grid-cols-2 gap-3">
                         <DatePicker
                             label={t`Start date`}
