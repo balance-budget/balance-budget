@@ -114,7 +114,7 @@ function ActivityFilterBar({
                     }}
                     noneLabel={t`Any account`}
                     placeholder={t`Account…`}
-                    ariaLabel={t`Filter by account`}
+                    aria-label={t`Filter by account`}
                 />
             </div>
             <DateRangePicker

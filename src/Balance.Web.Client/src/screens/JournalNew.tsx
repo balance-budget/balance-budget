@@ -317,26 +317,21 @@ function HeaderInputs({
                 maxLength={500}
                 placeholder={t`Optional`}
             />
-            <div className="flex flex-col gap-1">
-                <span className="text-xs font-medium text-fg-2">
-                    <Trans>Counterparty</Trans>
-                </span>
-                <ComboBox
-                    name="CounterpartyId"
-                    items={counterpartyItems}
-                    value={form.header.counterpartyId}
-                    onChange={counterpartyId => {
-                        onPatch({ counterpartyId });
-                    }}
-                    onClear={() => {
-                        onPatch({ counterpartyId: null });
-                    }}
-                    onCreate={onCreateCounterparty}
-                    noneLabel={t`── None`}
-                    placeholder={t`Pick counterparty…`}
-                    ariaLabel={t`Counterparty`}
-                />
-            </div>
+            <ComboBox
+                label={t`Counterparty`}
+                name="CounterpartyId"
+                items={counterpartyItems}
+                value={form.header.counterpartyId}
+                onChange={counterpartyId => {
+                    onPatch({ counterpartyId });
+                }}
+                onClear={() => {
+                    onPatch({ counterpartyId: null });
+                }}
+                onCreate={onCreateCounterparty}
+                noneLabel={t`── None`}
+                placeholder={t`Pick counterparty…`}
+            />
         </div>
     );
 }
@@ -746,7 +741,7 @@ function AccountPicker({
             postableOnly
             currencyCode={filterCurrency ?? undefined}
             placeholder={t`Select…`}
-            ariaLabel={t`Account`}
+            aria-label={t`Account`}
         />
     );
 }

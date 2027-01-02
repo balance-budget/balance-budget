@@ -245,15 +245,15 @@ export function BankAccountFormModal(props: Props) {
                 <div className="mb-4">
                     {form.ownerKind === 'account' ? (
                         <AccountSelect
-                            ariaLabel={t`Owner account`}
+                            aria-label={t`Owner account`}
                             name="AccountId"
                             value={form.accountId === '' ? null : asAccountId(form.accountId)}
                             onChange={id => {
                                 update_({ accountId: id });
                             }}
                             ledgerOnly
-                            disabled={ownerLocked}
-                            required
+                            isDisabled={ownerLocked}
+                            isRequired
                             placeholder={t`Select an account…`}
                         />
                     ) : (

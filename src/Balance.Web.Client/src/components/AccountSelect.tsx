@@ -10,7 +10,7 @@ import {
 import { ACCOUNT_TYPE_PLURAL_LABELS } from '../i18n/labels';
 import { ACCOUNT_TYPE_ORDER, type AccountId, type AccountType } from '../lib/domain';
 import { AccountLabel } from './AccountLabel';
-import { ComboBox } from './ui/ComboBox';
+import { ComboBox, type ComboBoxProps } from './ui/ComboBox';
 import type { ComboBoxItem } from './ui/combobox.state';
 
 // Deep paths ("5131  Car › Insurance › Liability › Excess") need more room than
@@ -58,15 +58,19 @@ export type AccountSelectProps = {
     subtreeOf?: AccountId;
     /** Drop this account and its whole subtree — the parent picker's cycle guard. */
     excludeSubtreeOf?: AccountId;
-    noneLabel?: string;
-    placeholder?: string;
-    disabled?: boolean;
-    /** Blocks submit with no selection. */
-    required?: boolean;
-    ariaLabel?: string;
-    /** Field name for React Aria Form `validationErrors`. */
-    name?: string;
-};
+} & Pick<
+    ComboBoxProps<AccountId>,
+    | 'noneLabel'
+    | 'label'
+    | 'description'
+    | 'errorMessage'
+    | 'placeholder'
+    | 'isDisabled'
+    | 'isRequired'
+    | 'aria-label'
+    | 'name'
+    | 'className'
+>;
 
 function toItem(account: Account, byId: AccountIndex): ComboBoxItem<AccountId> {
     const segments = accountPathSegments(byId, account.id);
@@ -97,12 +101,7 @@ export function AccountSelect({
     exclude,
     subtreeOf,
     excludeSubtreeOf,
-    noneLabel,
-    placeholder,
-    disabled,
-    required,
-    ariaLabel,
-    name,
+    ...fieldProps
 }: AccountSelectProps) {
     const { i18n } = useLingui();
     const accounts = useAccounts();
@@ -165,17 +164,12 @@ export function AccountSelect({
             value={value}
             onChange={onChange}
             onClear={onClear}
-            noneLabel={noneLabel}
             groupOrder={ACCOUNT_TYPE_ORDER}
             groupLabels={Object.fromEntries(
                 ACCOUNT_TYPE_ORDER.map(t => [t, i18n._(ACCOUNT_TYPE_PLURAL_LABELS[t])]),
             )}
-            placeholder={placeholder}
-            disabled={disabled}
-            required={required}
-            ariaLabel={ariaLabel}
-            name={name}
             listboxMinWidth={LISTBOX_MIN_WIDTH}
+            {...fieldProps}
         />
     );
 }

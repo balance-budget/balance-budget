@@ -11,7 +11,7 @@ import {
 } from 'react-aria-components';
 import { useLingui } from '@lingui/react/macro';
 import { cx } from '../../lib/cx';
-import { FieldError } from './field';
+import { Description, FieldError, Label } from './field';
 import { DropdownItem, DropdownListBox, DropdownSection } from './ListBox';
 import { Popover } from './Popover';
 import { groupStyles } from './styles';
@@ -47,14 +47,18 @@ export type ComboBoxProps<T> = {
     /** Optional human-readable labels per group (e.g. {Expense: 'Expenses'}).
      *  Defaults to the raw group key when missing. */
     groupLabels?: Record<string, string>;
+    label?: string;
+    description?: string;
+    errorMessage?: string;
     placeholder?: string;
-    disabled?: boolean;
-    /** Blocks submit with no selection, like `isRequired` on a plain field. */
-    required?: boolean;
-    /** Visible-only label used by screen readers. */
-    ariaLabel?: string;
+    isDisabled?: boolean;
+    /** Blocks submit with no selection. */
+    isRequired?: boolean;
+    /** Names the field for screen readers when it has no visible `label`. */
+    'aria-label'?: string;
     /** Field name for React Aria Form `validationErrors`. */
     name?: string;
+    className?: string;
     /** Minimum width (px) for the open listbox, letting it grow wider than the
      *  trigger when options are long (e.g. deep account paths). Capped to the
      *  viewport by React Aria. */
@@ -78,11 +82,15 @@ export function ComboBox<T>({
     createLabel,
     groupOrder,
     groupLabels,
+    label,
+    description,
+    errorMessage,
     placeholder,
-    disabled,
-    required,
-    ariaLabel,
+    isDisabled,
+    isRequired,
+    'aria-label': ariaLabel,
     name,
+    className,
     listboxMinWidth,
 }: ComboBoxProps<T>) {
     const { t } = useLingui();
@@ -158,8 +166,8 @@ export function ComboBox<T>({
         <AriaComboBox
             aria-label={ariaLabel}
             name={name}
-            isDisabled={disabled}
-            isRequired={required}
+            isDisabled={isDisabled}
+            isRequired={isRequired}
             menuTrigger="focus"
             defaultFilter={() => true}
             value={selectedItem?.key ?? null}
@@ -175,9 +183,10 @@ export function ComboBox<T>({
             // Lets the first open go ahead while the deferred collection is still
             // near-empty; the full list renders on the same update.
             allowsEmptyCollection={!activated}
-            className="group flex flex-col gap-1"
+            className={cx('group flex flex-col gap-1', className)}
         >
             <MenuStateBridge menuRef={menuRef} />
+            {label !== undefined && <Label>{label}</Label>}
             <div className={cx(groupStyles, 'group-data-[invalid]:border-danger')}>
                 <Input
                     placeholder={placeholder}
@@ -187,7 +196,8 @@ export function ComboBox<T>({
                     <ChevronDown size={14} aria-hidden="true" />
                 </Button>
             </div>
-            <FieldError />
+            {description !== undefined && <Description>{description}</Description>}
+            <FieldError>{errorMessage}</FieldError>
             <Popover
                 className="max-w-(--available-width)"
                 style={

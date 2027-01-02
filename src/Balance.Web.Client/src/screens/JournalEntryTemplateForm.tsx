@@ -189,35 +189,25 @@ export function JournalEntryTemplateForm({
                         placeholder={t`e.g. Rent, Salary, Netflix…`}
                     />
 
-                    <div className="flex flex-col gap-1">
-                        <label className="text-sm font-medium text-fg-2">
-                            <Trans>Account</Trans>
-                        </label>
-                        <AccountSelect
-                            value={accountId}
-                            onChange={setAccountId}
-                            postableOnly
-                            liquidOnly
-                            ariaLabel={t`Account`}
-                        />
-                    </div>
+                    <AccountSelect
+                        label={t`Account`}
+                        value={accountId}
+                        onChange={setAccountId}
+                        postableOnly
+                        liquidOnly
+                    />
 
                     <div className="grid grid-cols-2 gap-3">
-                        <div className="flex flex-col gap-1">
-                            <label className="text-sm font-medium text-fg-2">
-                                <Trans>Direction</Trans>
-                            </label>
-                            <Select
-                                aria-label={t`Direction`}
-                                value={direction}
-                                onChange={key => {
-                                    setDirection(String(key) as Direction);
-                                }}
-                            >
-                                <SelectItem id="out">{t`Money out`}</SelectItem>
-                                <SelectItem id="in">{t`Money in`}</SelectItem>
-                            </Select>
-                        </div>
+                        <Select
+                            label={t`Direction`}
+                            value={direction}
+                            onChange={key => {
+                                setDirection(String(key) as Direction);
+                            }}
+                        >
+                            <SelectItem id="out">{t`Money out`}</SelectItem>
+                            <SelectItem id="in">{t`Money in`}</SelectItem>
+                        </Select>
                         <NumberField
                             label={t`Expected amount`}
                             value={magnitude}
@@ -231,24 +221,19 @@ export function JournalEntryTemplateForm({
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
-                        <div className="flex flex-col gap-1">
-                            <label className="text-sm font-medium text-fg-2">
-                                <Trans>Cadence</Trans>
-                            </label>
-                            <Select
-                                aria-label={t`Cadence`}
-                                value={cadence}
-                                onChange={key => {
-                                    setCadence(String(key) as Cadence);
-                                }}
-                            >
-                                {CADENCES.map(c => (
-                                    <SelectItem key={c} id={c}>
-                                        {c}
-                                    </SelectItem>
-                                ))}
-                            </Select>
-                        </div>
+                        <Select
+                            label={t`Cadence`}
+                            value={cadence}
+                            onChange={key => {
+                                setCadence(String(key) as Cadence);
+                            }}
+                        >
+                            {CADENCES.map(c => (
+                                <SelectItem key={c} id={c}>
+                                    {c}
+                                </SelectItem>
+                            ))}
+                        </Select>
                         <DatePicker
                             label={cadence === 'Once' ? t`Date` : t`First / next date`}
                             value={anchorDate}
@@ -256,21 +241,16 @@ export function JournalEntryTemplateForm({
                         />
                     </div>
 
-                    <div className="flex flex-col gap-1">
-                        <label className="text-sm font-medium text-fg-2">
-                            <Trans>Counter account (optional)</Trans>
-                        </label>
-                        <AccountSelect
-                            value={counterAccountId}
-                            onChange={setCounterAccountId}
-                            onClear={() => {
-                                setCounterAccountId(null);
-                            }}
-                            postableOnly
-                            noneLabel={t`None`}
-                            ariaLabel={t`Counter account`}
-                        />
-                    </div>
+                    <AccountSelect
+                        label={t`Counter account (optional)`}
+                        value={counterAccountId}
+                        onChange={setCounterAccountId}
+                        onClear={() => {
+                            setCounterAccountId(null);
+                        }}
+                        postableOnly
+                        noneLabel={t`None`}
+                    />
 
                     {cadence !== 'Once' && (
                         <div className="flex flex-col gap-2">

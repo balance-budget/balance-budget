@@ -932,8 +932,8 @@ function ActionBar({
                                 }}
                                 noneLabel={t`── None (self-transfer)`}
                                 placeholder={t`Counterparty…`}
-                                disabled={saving}
-                                ariaLabel={t`Bulk counterparty`}
+                                isDisabled={saving}
+                                aria-label={t`Bulk counterparty`}
                             />
                         </div>
                         <div className="min-w-[180px] flex-1 max-w-[260px]">
@@ -948,8 +948,8 @@ function ActionBar({
                                 placeholder={
                                     mixedCurrency ? t`Account (mixed currencies)` : t`Account…`
                                 }
-                                disabled={accountDisabled}
-                                ariaLabel={t`Bulk account`}
+                                isDisabled={accountDisabled}
+                                aria-label={t`Bulk account`}
                             />
                         </div>
                         <button
@@ -1397,8 +1397,8 @@ function CounterpartyPicker({
             }}
             noneLabel={t`── None (self-transfer)`}
             placeholder={t`Pick counterparty…`}
-            disabled={disabled}
-            ariaLabel={t`Counterparty`}
+            isDisabled={disabled}
+            aria-label={t`Counterparty`}
         />
     );
 }
@@ -1427,8 +1427,8 @@ function AccountPicker({
             currencyCode={currencyCode}
             exclude={excludeAccountId ? [excludeAccountId] : undefined}
             placeholder={t`Pick account…`}
-            disabled={disabled}
-            ariaLabel={t`Account`}
+            isDisabled={disabled}
+            aria-label={t`Account`}
         />
     );
 }

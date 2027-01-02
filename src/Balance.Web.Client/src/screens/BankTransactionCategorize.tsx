@@ -309,7 +309,6 @@ function CategorizeForm({
                     onPatch={patch => {
                         setForm(prev => ({ ...prev, ...patch }));
                     }}
-                    fieldErrors={fieldErrors}
                 />
             </Panel>
 
@@ -367,12 +366,10 @@ function HeaderInputs({
     form,
     counterparties,
     onPatch,
-    fieldErrors,
 }: {
     form: CategorizeFormState;
     counterparties: Counterparty[];
     onPatch: (patch: Partial<CategorizeFormState>) => void;
-    fieldErrors: FieldErrors | null;
 }) {
     const { t } = useLingui();
     return (
@@ -396,12 +393,7 @@ function HeaderInputs({
                 maxLength={500}
                 placeholder={t`Optional`}
             />
-            <CounterpartyInput
-                form={form}
-                counterparties={counterparties}
-                onPatch={onPatch}
-                fieldErrors={fieldErrors}
-            />
+            <CounterpartyInput form={form} counterparties={counterparties} onPatch={onPatch} />
         </div>
     );
 }
@@ -410,12 +402,10 @@ function CounterpartyInput({
     form,
     counterparties,
     onPatch,
-    fieldErrors,
 }: {
     form: CategorizeFormState;
     counterparties: Counterparty[];
     onPatch: (patch: Partial<CategorizeFormState>) => void;
-    fieldErrors: FieldErrors | null;
 }) {
     const { t } = useLingui();
     const items = useMemo<ComboBoxItem<CounterpartyId | null>[]>(
@@ -442,45 +432,35 @@ function CounterpartyInput({
         form.counterpartyMode === 'existing' ? form.counterpartyId : null;
 
     return (
-        <div className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-fg-2">
-                <Trans>Counterparty</Trans>
-            </span>
-            <ComboBox
-                items={effectiveItems}
-                value={value}
-                onChange={id => {
-                    onPatch({
-                        counterpartyMode: 'existing',
-                        counterpartyId: id,
-                        newCounterpartyName: '',
-                    });
-                }}
-                onClear={() => {
-                    onPatch({
-                        counterpartyMode: 'existing',
-                        counterpartyId: null,
-                        newCounterpartyName: '',
-                    });
-                }}
-                onCreate={typed => {
-                    onPatch({
-                        counterpartyMode: 'new',
-                        counterpartyId: null,
-                        newCounterpartyName: typed,
-                    });
-                }}
-                noneLabel={t`── None (self-transfer)`}
-                placeholder={t`Pick counterparty…`}
-                ariaLabel={t`Counterparty`}
-            />
-            <FieldError
-                name={
-                    form.counterpartyMode === 'existing' ? 'CounterpartyId' : 'NewCounterparty.Name'
-                }
-                errors={fieldErrors}
-            />
-        </div>
+        <ComboBox
+            label={t`Counterparty`}
+            name={form.counterpartyMode === 'existing' ? 'CounterpartyId' : 'NewCounterparty.Name'}
+            items={effectiveItems}
+            value={value}
+            onChange={id => {
+                onPatch({
+                    counterpartyMode: 'existing',
+                    counterpartyId: id,
+                    newCounterpartyName: '',
+                });
+            }}
+            onClear={() => {
+                onPatch({
+                    counterpartyMode: 'existing',
+                    counterpartyId: null,
+                    newCounterpartyName: '',
+                });
+            }}
+            onCreate={typed => {
+                onPatch({
+                    counterpartyMode: 'new',
+                    counterpartyId: null,
+                    newCounterpartyName: typed,
+                });
+            }}
+            noneLabel={t`── None (self-transfer)`}
+            placeholder={t`Pick counterparty…`}
+        />
     );
 }
 
@@ -583,7 +563,7 @@ function LineRow({
                 currencyCode={currencyCode}
                 exclude={excludeAccountId ? [excludeAccountId] : undefined}
                 placeholder={t`Pick account…`}
-                ariaLabel={t`Account`}
+                aria-label={t`Account`}
             />
             <NumberField
                 aria-label={t`Amount`}

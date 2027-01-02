@@ -50,7 +50,7 @@ function renderComboBox(overrides: Partial<Parameters<typeof ComboBox<string>>[0
             onChange={onChange}
             onClear={onClear}
             groupOrder={['Income', 'Expense']}
-            ariaLabel="Account"
+            aria-label="Account"
             {...overrides}
         />,
     );

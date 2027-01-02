@@ -289,7 +289,7 @@ function RegisterFilterBar({
                         }}
                         noneLabel={t`Any sub-account`}
                         placeholder={t`Sub-account…`}
-                        ariaLabel={t`Filter by sub-account`}
+                        aria-label={t`Filter by sub-account`}
                     />
                 </div>
             )}
@@ -304,7 +304,7 @@ function RegisterFilterBar({
                     }}
                     noneLabel={t`Any counter-account`}
                     placeholder={t`Counter-account…`}
-                    ariaLabel={t`Filter by counter-account`}
+                    aria-label={t`Filter by counter-account`}
                 />
             </div>
             <DateRangePicker
@@ -529,7 +529,7 @@ function ReassignBar({
                     postableOnly
                     currencyCode={account.currencyCode}
                     placeholder={t`Move to account…`}
-                    ariaLabel={t`Move selected lines to account`}
+                    aria-label={t`Move selected lines to account`}
                 />
             </div>
             <button
