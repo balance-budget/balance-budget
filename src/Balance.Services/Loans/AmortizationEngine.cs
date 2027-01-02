@@ -1,5 +1,6 @@
 using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
+using Balance.Services.Contracts;
 
 namespace Balance.Services.Loans;
 
@@ -247,17 +248,6 @@ internal sealed record AmortizationScenario(
 );
 
 internal sealed record AmortizationExtraRepayment(LoanPartId PartId, DateOnly Date, long Amount);
-
-/// <summary>
-/// How an extra repayment reshapes the schedule. <see cref="LowerPayment"/> is the default:
-/// the end date stays fixed and the payment drops. <see cref="KeepPayment"/> holds the payment
-/// and finishes earlier — a simulator-only lever (ADR-0025).
-/// </summary>
-public enum ExtraRepaymentPolicy
-{
-    LowerPayment,
-    KeepPayment,
-}
 
 /// <summary>
 /// One part-month of the projection. <see cref="Payment"/> is the regular debit (interest +

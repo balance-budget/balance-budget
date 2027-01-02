@@ -1,6 +1,5 @@
 using Balance.Data.Entities.Ids;
 using Balance.Services.Contracts;
-using Balance.Services.Loans;
 using FluentValidation;
 
 namespace Balance.Web.Endpoints.Loans;

@@ -1,5 +1,6 @@
 using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
+using Balance.Services.Contracts;
 using Balance.Services.Loans;
 
 namespace Balance.Tests.Services;

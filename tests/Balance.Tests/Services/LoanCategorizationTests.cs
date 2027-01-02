@@ -195,7 +195,7 @@ internal sealed class LoanCategorizationTests : EndpointsTestsBase
                         1_000_000
                     ),
                 ],
-                Balance.Services.Loans.ExtraRepaymentPolicy.LowerPayment,
+                ExtraRepaymentPolicy.LowerPayment,
                 AssumedAnnualRatePercent: null
             ),
             cancellationToken
