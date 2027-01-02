@@ -55,6 +55,7 @@ import {
 import { EntityActions } from '../components/EntityActions';
 import { MoneyField } from '../components/MoneyField';
 import { CounterpartySelect } from '../components/CounterpartySelect';
+import { RECONCILIATION_STATUS_LABELS } from '../i18n/labels';
 
 export function JournalDetail({ id }: { id: JournalEntryId }) {
     const { t } = useLingui();
@@ -353,6 +354,7 @@ const CHIP_CLASS: Record<JournalLine['reconciliationStatus'], string> = {
 };
 
 function ReconciliationChip({ status }: { status: JournalLine['reconciliationStatus'] }) {
+    const { i18n } = useLingui();
     return (
         <span
             className={cx(
@@ -360,7 +362,7 @@ function ReconciliationChip({ status }: { status: JournalLine['reconciliationSta
                 CHIP_CLASS[status],
             )}
         >
-            {status}
+            {i18n._(RECONCILIATION_STATUS_LABELS[status])}
         </span>
     );
 }

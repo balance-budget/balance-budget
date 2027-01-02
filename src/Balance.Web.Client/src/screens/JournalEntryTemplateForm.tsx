@@ -25,6 +25,7 @@ import { type AccountId, type AccountType, type CounterpartyId } from '../lib/do
 import { handleFormError } from '../lib/formErrors';
 import { formatMagnitude, parseMoney, scaleOf } from '../lib/money';
 import { MoneyField } from '../components/MoneyField';
+import { CADENCE_LABELS } from '../i18n/labels';
 
 const CADENCES: Cadence[] = ['Once', 'Weekly', 'Monthly', 'Quarterly', 'Yearly'];
 const DEFAULT_CADENCE: Cadence = 'Monthly';
@@ -59,7 +60,7 @@ export function JournalEntryTemplateForm({
     defaultAccountId?: AccountId;
     onClose: () => void;
 }) {
-    const { t } = useLingui();
+    const { t, i18n } = useLingui();
     const toast = useToast();
     const catalog = useCurrencyCatalog();
     const accounts = useAccounts();
@@ -228,7 +229,7 @@ export function JournalEntryTemplateForm({
                         >
                             {CADENCES.map(c => (
                                 <SelectItem key={c} id={c}>
-                                    {c}
+                                    {i18n._(CADENCE_LABELS[c])}
                                 </SelectItem>
                             ))}
                         </Select>

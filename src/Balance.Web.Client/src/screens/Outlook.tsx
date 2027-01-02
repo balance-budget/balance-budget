@@ -32,6 +32,7 @@ import { DEFAULT_CURRENCY, formatMoney } from '../lib/money';
 import { JournalEntryTemplateForm } from './JournalEntryTemplateForm';
 import { OutlookProjectionChart } from '../components/OutlookProjectionChart';
 import { selectedKey } from '../components/ui/selection';
+import { CADENCE_LABELS } from '../i18n/labels';
 
 const HORIZONS = [6, 12, 24] as const;
 
@@ -564,7 +565,7 @@ function TemplateRow({
     onEdit: () => void;
     onDelete: () => void;
 }) {
-    const { t } = useLingui();
+    const { t, i18n } = useLingui();
     return (
         <div className={cx('flex items-center gap-3 py-3', disabled && 'opacity-50')}>
             <Checkbox
@@ -575,7 +576,9 @@ function TemplateRow({
             <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                     <span className="text-sm font-medium text-fg-1 truncate">{template.name}</span>
-                    <span className="text-xs text-fg-3 shrink-0">{template.cadence}</span>
+                    <span className="text-xs text-fg-3 shrink-0">
+                        {i18n._(CADENCE_LABELS[template.cadence])}
+                    </span>
                 </div>
                 <div className="text-xs text-fg-3 flex items-center gap-1 min-w-0">
                     <AccountLabel
@@ -623,7 +626,7 @@ function CandidatesPanel({
     accountName: string | null;
     onAccept: (candidate: TemplateCandidate) => void;
 }) {
-    const { t } = useLingui();
+    const { t, i18n } = useLingui();
     const candidates = useTemplateCandidates();
 
     const visible = (candidates.data ?? []).filter(c => c.accountId === accountId);
@@ -668,7 +671,7 @@ function CandidatesPanel({
                                         glyph="dot"
                                     />
                                     <span className="shrink-0">
-                                        · {candidate.cadence} ·{' '}
+                                        · {i18n._(CADENCE_LABELS[candidate.cadence])} ·{' '}
                                         <Trans>{candidate.occurrenceCount} seen</Trans>
                                     </span>
                                 </div>

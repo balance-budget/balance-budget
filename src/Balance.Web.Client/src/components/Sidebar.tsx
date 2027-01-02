@@ -22,14 +22,6 @@ import { formatMoney } from '../lib/money';
 import { MD_UP, useMediaQuery } from '../lib/useMediaQuery';
 
 const SIDEBAR_TYPE_ORDER: AccountType[] = ['Asset', 'Liability', 'Income', 'Expense'];
-const SIDEBAR_TYPE_LABELS: Record<AccountType, MessageDescriptor> = {
-    Asset: msg`Assets`,
-    Liability: msg`Liabilities`,
-    Equity: msg`Equity`,
-    Income: msg`Income`,
-    Expense: msg`Expenses`,
-};
-
 function SectionLabel({ children }: { children: ReactNode }) {
     return (
         <div className="text-xs font-medium text-fg-3 tracking-widest uppercase px-3 pt-3 pb-[6px]">
@@ -327,7 +319,6 @@ function AccountsGroup() {
             <AccountTreeSections
                 accounts={data}
                 typeOrder={SIDEBAR_TYPE_ORDER}
-                typeLabels={SIDEBAR_TYPE_LABELS}
                 expandedKeys={effectiveExpanded}
                 onExpandedChange={keys => {
                     setExpandedIds(new Set([...keys].map(String)));

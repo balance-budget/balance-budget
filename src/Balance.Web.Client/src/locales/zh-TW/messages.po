@@ -1654,6 +1654,9 @@ msgstr "現金從一至多個來源地流動至一至多個目的地。"
 msgid "Money out"
 msgstr "現金流出"
 
+msgid "Monthly"
+msgstr "每月"
+
 msgid "Monthly payment"
 msgstr "每月還款"
 
@@ -1879,6 +1882,9 @@ msgstr "差 {0}"
 msgid "Off by {diffStr}"
 msgstr "差 {diffStr}"
 
+msgid "Once"
+msgstr "一次"
+
 msgid "Only non-postable accounts of the same type and currency can be parents."
 msgstr "只有同類型與幣別的非過帳帳戶才能作為母帳戶。"
 
@@ -2063,6 +2069,9 @@ msgstr "預估"
 
 msgid "Projected month-end liquid"
 msgstr "預估月底流動資金"
+
+msgid "Quarterly"
+msgstr "每季"
 
 msgid "Rate"
 msgstr "利率"
@@ -2580,6 +2589,9 @@ msgstr "隨著你歷史紀錄的增加，我們會建議你可能有哪些經常
 msgid "Week of {heading}"
 msgstr "{heading} 起的一週"
 
+msgid "Weekly"
+msgstr "每週"
+
 msgid "Weighted rate"
 msgstr "加權平均利率"
 
@@ -2609,6 +2621,9 @@ msgstr "處理中…"
 
 msgid "Year-end"
 msgstr "年底"
+
+msgid "Yearly"
+msgstr "每年"
 
 msgid "You can re-add it later."
 msgstr "你之後可以重新新增。"

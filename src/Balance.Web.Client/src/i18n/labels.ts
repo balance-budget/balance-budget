@@ -7,8 +7,14 @@
 
 import type { MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
+import type { BankAccountOwnerFilter } from '../api/bankAccounts';
+import type { BankTransactionFilter } from '../api/bankTransactions';
 import type { NetWorthRange, TrendRange } from '../api/dashboard';
-import type { AccountType, BankAccountType } from '../lib/domain';
+import type { RepaymentType } from '../api/loans';
+import type { Cadence } from '../api/outlook';
+import type { AccountType, BankAccountType, Horizon, ReconciliationStatus } from '../lib/domain';
+import type { ThemePreference } from '../lib/theme';
+import type { DateFormatPref, NumberFormatPref } from './region';
 
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, MessageDescriptor> = {
     Asset: msg`Asset`,
@@ -27,10 +33,48 @@ export const ACCOUNT_TYPE_PLURAL_LABELS: Record<AccountType, MessageDescriptor> 
     Expense: msg`Expenses`,
 };
 
+export const HORIZON_LABELS: Record<Horizon, MessageDescriptor> = {
+    ShortTerm: msg`Short-term spending`,
+    MediumTerm: msg`Medium-term reserves`,
+    LongTerm: msg`Long-term holdings`,
+};
+
+export const RECONCILIATION_STATUS_LABELS: Record<ReconciliationStatus, MessageDescriptor> = {
+    Uncleared: msg`Uncleared`,
+    Cleared: msg`Cleared`,
+    Reconciled: msg`Reconciled`,
+};
+
 export const BANK_ACCOUNT_TYPE_LABELS: Record<BankAccountType, MessageDescriptor> = {
     Current: msg`Current account`,
     Savings: msg`Savings account`,
     Card: msg`Credit card`,
+};
+
+export const BANK_ACCOUNT_OWNER_FILTER_LABELS: Record<BankAccountOwnerFilter, MessageDescriptor> = {
+    Mine: msg`Mine`,
+    Others: msg`Others`,
+};
+
+export const BANK_TRANSACTION_FILTER_LABELS: Record<BankTransactionFilter, MessageDescriptor> = {
+    Inbox: msg`Inbox`,
+    Matched: msg`Matched`,
+    Dismissed: msg`Dismissed`,
+    All: msg`All`,
+};
+
+export const CADENCE_LABELS: Record<Cadence, MessageDescriptor> = {
+    Once: msg`Once`,
+    Weekly: msg`Weekly`,
+    Monthly: msg`Monthly`,
+    Quarterly: msg`Quarterly`,
+    Yearly: msg`Yearly`,
+};
+
+export const REPAYMENT_TYPE_LABELS: Record<RepaymentType, MessageDescriptor> = {
+    Annuity: msg`Annuity`,
+    Linear: msg`Linear`,
+    InterestOnly: msg`Interest-only`,
 };
 
 /** Compact chart range pills: one month, three months, one year, … */
@@ -45,4 +89,20 @@ export const NET_WORTH_RANGE_LABELS: Record<NetWorthRange, MessageDescriptor> = 
     '1Y': msg`1Y`,
     '3Y': msg`3Y`,
     All: msg`All`,
+};
+
+export const THEME_PREFERENCE_LABELS: Record<ThemePreference, MessageDescriptor> = {
+    auto: msg`Auto (match system)`,
+    light: msg`Light`,
+    dark: msg`Dark`,
+};
+
+export const DATE_FORMAT_LABELS: Record<DateFormatPref, MessageDescriptor> = {
+    locale: msg`Match language`,
+    iso: msg`ISO 8601`,
+};
+
+export const NUMBER_FORMAT_LABELS: Record<NumberFormatPref, MessageDescriptor> = {
+    locale: msg`Match language`,
+    iso: msg`ISO`,
 };

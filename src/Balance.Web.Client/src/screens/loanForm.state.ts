@@ -1,14 +1,10 @@
-import { msg, t } from '@lingui/core/macro';
+import { t } from '@lingui/core/macro';
 import { type RepaymentType, type WireCreateLoanPartRequest } from '../api/loans';
 import { todayIso } from '../lib/dates';
 import type { AccountId } from '../lib/domain';
 import { parseMoney } from '../lib/money';
 
-export const REPAYMENT_TYPES = [
-    { id: 'Annuity', label: msg`Annuity` },
-    { id: 'Linear', label: msg`Linear` },
-    { id: 'InterestOnly', label: msg`Interest-only` },
-] satisfies { id: RepaymentType; label: ReturnType<typeof msg> }[];
+export const REPAYMENT_TYPES: readonly RepaymentType[] = ['Annuity', 'Linear', 'InterestOnly'];
 
 export type PartDraft = {
     id: string;

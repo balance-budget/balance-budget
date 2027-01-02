@@ -62,20 +62,11 @@ import { useInboxEditor, type ActionBarProps } from './bankTransactionsInbox.hoo
 import { bankAccountTypeIcon } from '../lib/visualHints';
 import { ToggleButton, ToggleButtonGroup } from '../components/ui/ToggleButtonGroup';
 import { EmptyState } from '../components/EmptyState';
+import { BANK_TRANSACTION_FILTER_LABELS } from '../i18n/labels';
 
 const PAGE_SIZE = 50;
 
 const IN_ROW_FOCUS = 'outline-none focus-visible:ring-1 focus-visible:ring-brand-primary';
-
-function filterLabel(filter: BankTransactionFilter): string {
-    const labels: Record<BankTransactionFilter, string> = {
-        Inbox: t`Inbox`,
-        Matched: t`Matched`,
-        Dismissed: t`Dismissed`,
-        All: t`All`,
-    };
-    return labels[filter];
-}
 
 function subtitleFor(filter: BankTransactionFilter): string {
     const subtitles: Record<BankTransactionFilter, string> = {
@@ -174,7 +165,7 @@ function FilterChips({
     value: BankTransactionFilter;
     onChange: (filter: BankTransactionFilter) => void;
 }) {
-    const { t } = useLingui();
+    const { t, i18n } = useLingui();
     return (
         <ToggleButtonGroup
             aria-label={t`Filter`}
@@ -187,7 +178,7 @@ function FilterChips({
         >
             {BANK_TRANSACTION_FILTERS.map(filter => (
                 <ToggleButton key={filter} id={filter}>
-                    {filterLabel(filter)}
+                    {i18n._(BANK_TRANSACTION_FILTER_LABELS[filter])}
                 </ToggleButton>
             ))}
         </ToggleButtonGroup>

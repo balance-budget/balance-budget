@@ -1654,6 +1654,9 @@ msgstr "Geld verplaatst van een of meer bronnen naar een of meer bestemmingen."
 msgid "Money out"
 msgstr "Geld uit"
 
+msgid "Monthly"
+msgstr "Maandelijks"
+
 msgid "Monthly payment"
 msgstr "Maandbetaling"
 
@@ -1879,6 +1882,9 @@ msgstr "{0} ernaast"
 msgid "Off by {diffStr}"
 msgstr "{diffStr} ernaast"
 
+msgid "Once"
+msgstr "Eenmalig"
+
 msgid "Only non-postable accounts of the same type and currency can be parents."
 msgstr "Alleen niet-boekbare rekeningen van hetzelfde type en dezelfde valuta kunnen bovenliggend zijn."
 
@@ -2063,6 +2069,9 @@ msgstr "Verwacht"
 
 msgid "Projected month-end liquid"
 msgstr "Verwacht liquide einde maand"
+
+msgid "Quarterly"
+msgstr "Per kwartaal"
 
 msgid "Rate"
 msgstr "Rente"
@@ -2580,6 +2589,9 @@ msgstr "We stellen terugkerende posten voor naarmate je geschiedenis groeit."
 msgid "Week of {heading}"
 msgstr "Week van {heading}"
 
+msgid "Weekly"
+msgstr "Wekelijks"
+
 msgid "Weighted rate"
 msgstr "Gewogen rente"
 
@@ -2609,6 +2621,9 @@ msgstr "Bezig…"
 
 msgid "Year-end"
 msgstr "Jaareinde"
+
+msgid "Yearly"
+msgstr "Jaarlijks"
 
 msgid "You can re-add it later."
 msgstr "Je kunt het later opnieuw toevoegen."

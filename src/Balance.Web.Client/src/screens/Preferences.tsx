@@ -23,9 +23,10 @@ import {
     type DateFormatPref,
     type NumberFormatPref,
 } from '../i18n/region';
+import { DATE_FORMAT_LABELS, NUMBER_FORMAT_LABELS, THEME_PREFERENCE_LABELS } from '../i18n/labels';
 
 export function Preferences() {
-    const { t } = useLingui();
+    const { t, i18n } = useLingui();
     const { data: user } = useCurrentUser();
     const save = useUpdatePreferences();
     const toast = useToast();
@@ -43,21 +44,6 @@ export function Preferences() {
         language !== currentLanguage ||
         dateFormat !== current.dateFormat ||
         numberFormat !== current.numberFormat;
-
-    const dateLabel: Record<DateFormatPref, string> = {
-        locale: t`Match language`,
-        iso: t`ISO 8601`,
-    };
-    const numberLabel: Record<NumberFormatPref, string> = {
-        locale: t`Match language`,
-        iso: t`ISO`,
-    };
-
-    const themeLabel: Record<ThemePreference, string> = {
-        auto: t`Auto (match system)`,
-        light: t`Light`,
-        dark: t`Dark`,
-    };
 
     async function persist() {
         try {
@@ -92,7 +78,7 @@ export function Preferences() {
                     >
                         {(['auto', 'light', 'dark'] as const).map(pref => (
                             <SelectItem key={pref} id={pref}>
-                                {themeLabel[pref]}
+                                {i18n._(THEME_PREFERENCE_LABELS[pref])}
                             </SelectItem>
                         ))}
                     </Select>
@@ -134,7 +120,7 @@ export function Preferences() {
                     >
                         {DATE_FORMATS.map(pref => (
                             <SelectItem key={pref} id={pref}>
-                                {dateLabel[pref]} · {previewDate(language, pref)}
+                                {i18n._(DATE_FORMAT_LABELS[pref])} · {previewDate(language, pref)}
                             </SelectItem>
                         ))}
                     </Select>
@@ -148,7 +134,8 @@ export function Preferences() {
                     >
                         {NUMBER_FORMATS.map(pref => (
                             <SelectItem key={pref} id={pref}>
-                                {numberLabel[pref]} · {previewNumber(language, pref)}
+                                {i18n._(NUMBER_FORMAT_LABELS[pref])} ·{' '}
+                                {previewNumber(language, pref)}
                             </SelectItem>
                         ))}
                     </Select>

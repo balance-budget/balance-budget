@@ -53,6 +53,7 @@ import { ButtonLink } from '../components/ui/Button';
 import { Button } from '../components/ui/Button';
 import { ToggleButton, ToggleButtonGroup } from '../components/ui/ToggleButtonGroup';
 import { EmptyState } from '../components/EmptyState';
+import { RECONCILIATION_STATUS_LABELS } from '../i18n/labels';
 
 const REGISTER_PAGE_SIZE = 50;
 
@@ -257,13 +258,7 @@ function RegisterFilterBar({
     filters: RegisterFilterState;
     onFiltersChange: (patch: Partial<RegisterFilterState>) => void;
 }) {
-    const { t } = useLingui();
-    const statusLabel: Record<RegisterStatusFilter, string> = {
-        '': t`All`,
-        Uncleared: t`Uncleared`,
-        Cleared: t`Cleared`,
-        Reconciled: t`Reconciled`,
-    };
+    const { t, i18n } = useLingui();
     return (
         <div className="flex flex-wrap items-center gap-2">
             {!account.isPostable && (
@@ -324,7 +319,7 @@ function RegisterFilterBar({
                         key={status === '' ? 'all' : status}
                         id={status === '' ? 'all' : status}
                     >
-                        {statusLabel[status]}
+                        {status === '' ? t`All` : i18n._(RECONCILIATION_STATUS_LABELS[status])}
                     </ToggleButton>
                 ))}
             </ToggleButtonGroup>
