@@ -18,12 +18,11 @@
 
 import { t } from '@lingui/core/macro';
 import type { components } from '../lib/api-types.gen';
-import type { AccountId, JournalLineId } from '../lib/domain';
+import type { AccountId, JournalLineId, ReconciliationStatus } from '../lib/domain';
 import { parseMoney } from '../lib/money';
 
 type WireReplaceRequest = components['schemas']['ReplaceJournalEntryRequest'];
 type WireReplaceLine = components['schemas']['ReplaceJournalLineRequest'];
-type WireReconciliationStatus = components['schemas']['ReconciliationStatus'];
 
 export type EditLineSide = 'debit' | 'credit';
 
@@ -33,7 +32,7 @@ export type EditLine = {
     /** Server-assigned JournalLineId for existing lines; null on freshly-added lines. */
     serverId: JournalLineId | null;
     /** ReconciliationStatus from the loaded entry — drives the editability gate. New lines are Uncleared. */
-    status: WireReconciliationStatus;
+    status: ReconciliationStatus;
     accountId: AccountId | null;
     side: EditLineSide;
     amount: string;
@@ -82,7 +81,7 @@ export type LoadedLine = {
     accountId: AccountId;
     amount: number;
     description: string | null;
-    reconciliationStatus: WireReconciliationStatus;
+    reconciliationStatus: ReconciliationStatus;
 };
 
 export function toEditLines(lines: readonly LoadedLine[], scale: number): EditLine[] {

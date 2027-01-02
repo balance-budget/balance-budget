@@ -6,6 +6,7 @@ import {
     type CounterpartyId,
     type JournalEntryId,
     type JournalLineId,
+    type ReconciliationStatus,
     asAccountId,
     asCounterpartyId,
     asJournalEntryId,
@@ -22,14 +23,13 @@ type WireEntry = components['schemas']['JournalEntryOutput'];
 type WireEntryDetail = components['schemas']['JournalEntryDetailOutput'];
 type WirePagedEntries = components['schemas']['PagedOutputOfJournalEntryOutput'];
 type WireLine = components['schemas']['JournalLineOutput'];
-type WireReconciliationStatus = components['schemas']['ReconciliationStatus'];
 
 export type JournalLine = {
     id: JournalLineId;
     accountId: AccountId;
     accountName: string;
     amount: number;
-    reconciliationStatus: WireReconciliationStatus;
+    reconciliationStatus: ReconciliationStatus;
     description: string | null;
 };
 

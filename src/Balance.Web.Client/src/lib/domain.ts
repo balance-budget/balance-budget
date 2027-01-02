@@ -8,6 +8,8 @@
  * view-model consumed by TrendChart.
  */
 
+import type { components } from './api-types.gen';
+
 declare const __brand: unique symbol;
 type Brand<T, B> = T & { readonly [__brand]: B };
 
@@ -33,9 +35,11 @@ export const asLoanPartId = (s: string) => s as LoanPartId;
 export const asLoanPartRatePeriodId = (s: string) => s as LoanPartRatePeriodId;
 export const asJournalEntryTemplateId = (s: string) => s as JournalEntryTemplateId;
 
-export type AccountType = 'Asset' | 'Liability' | 'Equity' | 'Income' | 'Expense';
+export type AccountType = components['schemas']['AccountType'];
 
-export type BankAccountType = 'Current' | 'Savings' | 'Card';
+export type BankAccountType = components['schemas']['BankAccountType'];
+
+export type ReconciliationStatus = components['schemas']['ReconciliationStatus'];
 
 export const BANK_ACCOUNT_TYPE_ORDER: readonly BankAccountType[] = ['Current', 'Savings', 'Card'];
 
@@ -60,7 +64,7 @@ export const ACCOUNT_TYPE_ORDER: AccountType[] = [
 
 /** When the holder expects to draw on an account's money — drives the dashboard's tiered balance
  *  charts (ADR-0030). Orthogonal to liquidity; meaningful only on Asset/Liability accounts. */
-export type Horizon = 'ShortTerm' | 'MediumTerm' | 'LongTerm';
+export type Horizon = components['schemas']['Horizon'];
 
 /** Short → long ordering for the Horizon select and chart tiers. */
 export const HORIZON_ORDER: Horizon[] = ['ShortTerm', 'MediumTerm', 'LongTerm'];

@@ -13,8 +13,9 @@ import {
     startOfMonth,
     today,
 } from '@internationalized/date';
+import type { components } from './api-types.gen';
 
-export type RegisterSummaryBucketSize = 'Day' | 'Week' | 'Month';
+export type RegisterSummaryBucketSize = components['schemas']['RegisterSummaryBucket'];
 
 export type RegisterSummaryRange = { from: string; to: string };
 

@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { RegisterRow } from '../api/register';
-import type { ReconciliationStatus } from '../api/register';
-import { asAccountId, asCounterpartyId, asJournalEntryId, asJournalLineId } from '../lib/domain';
+import {
+    asAccountId,
+    asCounterpartyId,
+    asJournalEntryId,
+    asJournalLineId,
+    type ReconciliationStatus,
+} from '../lib/domain';
 import { disabledLineKeys, prunePageSelection, selectableLineIds } from './accountRegister.state';
 
 function row(lineId: string, status: ReconciliationStatus): RegisterRow {
