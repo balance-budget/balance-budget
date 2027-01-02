@@ -4,6 +4,7 @@ using Balance.Data.Entities.Enums;
 using Balance.Data.Entities.Ids;
 using Balance.Services.Accounts;
 using Balance.Services.Contracts;
+using Balance.Services.Helpers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Balance.Services.Outlook;
@@ -91,7 +92,9 @@ internal sealed class JournalEntryTemplateService : IJournalEntryTemplateService
             UpdatedAt = now,
         };
         _dbContext.JournalEntryTemplates.Add(template);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
+        if (saveResult.IsFailure)
+            return saveResult.Error;
 
         var counterparties = await LoadCounterpartyNamesAsync(cancellationToken);
         return Map(template, accounts, counterparties, Today());
@@ -132,7 +135,9 @@ internal sealed class JournalEntryTemplateService : IJournalEntryTemplateService
         template.EndDate = input.EndDate;
         template.ExpectedAmount = input.ExpectedAmount;
         template.UpdatedAt = _timeProvider.GetUtcNow().UtcDateTime;
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
+        if (saveResult.IsFailure)
+            return saveResult.Error;
 
         var counterparties = await LoadCounterpartyNamesAsync(cancellationToken);
         return Map(template, accounts, counterparties, Today());
@@ -151,8 +156,8 @@ internal sealed class JournalEntryTemplateService : IJournalEntryTemplateService
             return new NotFoundError("JournalEntryTemplate", id.Value.ToString());
 
         _dbContext.JournalEntryTemplates.Remove(template);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        return Result.Success;
+        var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
+        return saveResult.IsFailure ? saveResult.Error : Result.Success;
     }
 
     public Task<IReadOnlyList<TemplateCandidateOutput>> DetectCandidatesAsync(

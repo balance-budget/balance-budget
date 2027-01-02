@@ -72,10 +72,6 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
 
         var matchingLine = predicate.Value;
 
-        await using var transaction = await _dbContext.Database.BeginTransactionAsync(
-            cancellationToken
-        );
-
         var now = _timeProvider.GetUtcNow().UtcDateTime;
         bankTransaction.JournalEntryId = entry.Id;
         bankTransaction.UpdatedAt = now;
@@ -83,8 +79,9 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
         matchingLine.UpdatedAt = now;
         entry.UpdatedAt = now;
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
+        if (saveResult.IsFailure)
+            return saveResult.Error;
 
         return await _journalEntryService.GetAsync(entry.Id, cancellationToken);
     }
@@ -136,10 +133,6 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
             && l.ReconciliationStatus == ReconciliationStatus.Cleared
         );
 
-        await using var transaction = await _dbContext.Database.BeginTransactionAsync(
-            cancellationToken
-        );
-
         var now = _timeProvider.GetUtcNow().UtcDateTime;
         bankTransaction.JournalEntryId = null;
         bankTransaction.UpdatedAt = now;
@@ -150,8 +143,9 @@ internal sealed class BankTransactionAttachService : IBankTransactionAttachServi
         }
         entry.UpdatedAt = now;
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
+        if (saveResult.IsFailure)
+            return saveResult.Error;
 
         return await _journalEntryService.GetAsync(entry.Id, cancellationToken);
     }
