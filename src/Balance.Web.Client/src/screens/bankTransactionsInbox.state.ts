@@ -1,5 +1,5 @@
 /*
- * Pure state helpers for the Bulk Inbox draft buffer (issue #84). Keeps the
+ * Pure state helpers for the Bulk Inbox draft buffer. Keeps the
  * per-row prefill / dirty / build-request / save-all orchestration out of the
  * React component so the orchestration contract (preflight new-CP dedup,
  * sequential per-row commit, best-effort failure handling) is unit-testable.
@@ -274,7 +274,7 @@ export function buildRowRequest(
     };
 }
 
-/** Issue #86: a Save-all row can either categorize (existing draft pipeline)
+/** A Save-all row can either categorize (existing draft pipeline)
  *  or dismiss (new flow with a reason). The two are mutually exclusive at the
  *  component level (setting a dismiss-draft clears any categorize override and
  *  vice versa), so the orchestrator only sees one action per row. */
@@ -457,8 +457,8 @@ function errorMessage(err: unknown): string {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Bulk-apply (issue #85). Selection mechanics now come from RAC's GridList
-// (ADR-0035); only the bulk-apply mutator and currency helpers stay pure.
+// Bulk-apply. Selection mechanics are RAC's GridList (ADR-0035); only the
+// bulk-apply mutator and currency helpers live here.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Distinct currency codes across the given rows, preserving first-seen
@@ -522,7 +522,7 @@ export function applyBulkPatchToOverride(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Bulk dismiss-draft helpers (issue #86). Pure helpers so the React component
+// Bulk dismiss-draft helpers. Pure helpers so the React component
 // owns only state wiring; mutual exclusion against the categorize override map
 // is enforced by the component, which composes these with `removeKeysFor`.
 // ─────────────────────────────────────────────────────────────────────────────

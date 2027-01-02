@@ -1,5 +1,5 @@
 /*
- * Pure helpers behind the shared typeahead `<ComboBox>` (issue #84). Kept
+ * Pure helpers behind the shared typeahead `<ComboBox>`. Kept
  * separately so the filter / grouping logic stays unit-testable without
  * spinning up a DOM. The component in `ComboBox.tsx` binds these to React
  * Aria's ComboBox; option rendering, keyboard navigation, and overlay

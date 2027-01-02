@@ -12,7 +12,7 @@ import { cx } from '../../lib/cx';
 import { Icon, type IconName } from '../Icon';
 
 /*
- * React Aria's Toast is still exported under UNSTABLE_ prefixes (RAC 1.18).
+ * React Aria's Toast is still exported under UNSTABLE_ prefixes.
  * The unstable imports are confined to this file (ADR-0024) so stabilization
  * is a one-file rename; the rest of the app talks to the `useToast()` facade.
  */

@@ -13,8 +13,7 @@
  * This is the workaround from adobe/react-spectrum#9405 (see also
  * gohypergiant/standard-toolkit#1046). We import `CollectionNode` from the same
  * private subpath `react-aria-components` itself uses, so we patch the exact
- * prototype the components rely on. Applying it lets us track react/react-dom
- * 19.2.x again instead of pinning to the 19.1 backport line.
+ * prototype the components rely on.
  *
  * Remove this once the upstream fix ships (react-spectrum#9405 /
  * facebook/react#35126).

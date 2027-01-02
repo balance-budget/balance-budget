@@ -14,7 +14,7 @@ const openApiDocument = path.resolve(
 /**
  * Dev-server-only plugin: watches the build-emitted OpenAPI document and re-runs
  * `npm run codegen` when its content changes, so `src/lib/api-types.gen.ts` tracks
- * the backend API surface without a manual step (ADR-0023 follow-up).
+ * the backend API surface without a manual step.
  *
  * It deliberately spawns the npm script instead of calling the openapi-typescript
  * Node API: the committed output must stay byte-identical to what CI's drift gate

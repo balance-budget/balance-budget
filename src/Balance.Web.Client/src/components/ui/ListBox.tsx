@@ -23,8 +23,7 @@ export function DropdownListBox<T extends object>(props: ListBoxProps<T>) {
     );
 }
 
-/** A single option row — focused rows take the brand highlight (matches the
- *  previous hand-rolled ComboBox's active style). */
+/** A single option row; the focused row takes the brand highlight. */
 export function DropdownItem(props: ListBoxItemProps) {
     return (
         <ListBoxItem
@@ -44,7 +43,7 @@ export type DropdownSectionProps<T> = SectionProps<T> & {
     items?: Iterable<T>;
 };
 
-/** Grouped options with the uppercase micro-header from the previous ComboBox. */
+/** Grouped options under an uppercase micro-header. */
 export function DropdownSection<T extends object>({
     title,
     items,

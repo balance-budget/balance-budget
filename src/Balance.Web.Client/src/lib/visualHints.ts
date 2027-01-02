@@ -95,8 +95,8 @@ function isAccountIcon(name: string): name is IconName {
     return ACCOUNT_ICON_SET.has(name as IconName);
 }
 
-// One accent per AccountType — accounts no longer get per-instance tints, so
-// the list / sidebar / dashboard read as type-grouped at a glance. This is the
+// One accent per AccountType, never per account, so the list / sidebar /
+// dashboard read as type-grouped at a glance. This is the
 // single source of truth for the AccountType→hue mapping; chart components
 // reuse it (e.g. MoneyFlowChart) rather than re-declaring their own. These use
 // the dedicated --color-type-* tokens (not the --color-chart-* palette) so the
