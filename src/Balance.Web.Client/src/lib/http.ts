@@ -109,7 +109,11 @@ async function readBody<T>(response: Response): Promise<T> {
     return (text === '' ? undefined : JSON.parse(text)) as T;
 }
 
-export async function getJson<T>(url: string, signal: AbortSignal, label: string): Promise<T> {
+export async function getJson<T>(
+    url: string,
+    signal: AbortSignal | undefined,
+    label: string,
+): Promise<T> {
     const response = await fetch(url, { ...baseRequestInit, signal });
     if (!response.ok) {
         throw await toApiError(response, label);
