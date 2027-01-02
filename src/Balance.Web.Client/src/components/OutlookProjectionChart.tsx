@@ -18,8 +18,8 @@ import { formatMonthAxisDate } from '../lib/dates';
 import { formatCalendarDate } from '../i18n/format';
 import { formatMoney, formatMoneyAxis } from '../lib/money';
 import { moneyAxis } from '../lib/chartAxis';
-import { AxisBreakMark } from '../components/AxisBreakMark';
-import { ChartTooltipShell, ChartTooltipRow } from '../components/ChartTooltip';
+import { AxisBreakMark } from './AxisBreakMark';
+import { ChartTooltipShell, ChartTooltipRow } from './ChartTooltip';
 
 type ChartRow = {
     month: string;

@@ -30,7 +30,7 @@ import { type AccountId, type JournalEntryTemplateId } from '../lib/domain';
 import { formatCalendarDate } from '../i18n/format';
 import { formatMoney } from '../lib/money';
 import { JournalEntryTemplateForm } from './JournalEntryTemplateForm';
-import { OutlookProjectionChart } from './OutlookProjectionChart';
+import { OutlookProjectionChart } from '../components/OutlookProjectionChart';
 
 const CURRENCY = 'EUR';
 const HORIZONS = [6, 12, 24] as const;
