@@ -30,7 +30,7 @@ The engine is a small nearest-neighbor search written in plain C#, with no machi
 - **No Suggestion** for a row with any Attach match or a Loan payment hint (ADR-0044).
 - **Self-transfers** stay an exact rule (ADR-0013(e)): when the Counter-side BankAccount is one of your own, the Suggestion is that own Account, always pre-filled.
 - **New Counterparty name:** when no Counterparty is confidently known, the statement's counterparty name is cleaned up (digits dropped, ALL CAPS title-cased) and matched against existing Counterparty names. Without a match, it becomes the default name for a new one, which the user can correct.
-- **Confirming:** pre-filled rows stay untouched drafts until the user confirms them with **Confirm suggestions** (the selected rows, or all of them). **Save all** only commits rows the user edited, so confirming a Suggestion is always a deliberate action. Rows below the cutoff show the candidate Accounts as one-click picks.
+- **Confirming:** pre-filled rows stay untouched drafts until the user confirms them with **Confirm** (the selected rows, or all of them; ADR-0044). **Save all** only commits rows the user edited, so confirming a Suggestion is always a deliberate action. Rows below the cutoff show the candidate Accounts as one-click picks.
 - **Calibration.** Each build calibrates its own cutoffs, one per target:
   1. Build an index from everything except the last 600 confirmed rows.
   2. Take the lowest confidence that reaches 96% precision on those 600 rows.
