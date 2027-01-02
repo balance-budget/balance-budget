@@ -56,8 +56,6 @@ internal sealed class AccountFactory
             Horizon = spec.Horizon,
             ParentAccountId = spec.ParentAccountId,
             IconName = spec.IconName,
-            CreatedAt = spec.Now,
-            UpdatedAt = spec.Now,
         };
         _dbContext.Accounts.Add(account);
         return account;
@@ -101,6 +99,5 @@ internal sealed record NewAccount(
     bool IsLiquid,
     Horizon Horizon,
     AccountId? ParentAccountId,
-    string? IconName,
-    DateTime Now
+    string? IconName
 );

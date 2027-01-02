@@ -14,15 +14,13 @@ internal sealed class BankTransactionCategorizationService : IBankTransactionCat
     private readonly ICounterpartyService _counterpartyService;
     private readonly IJournalEntryService _journalEntryService;
     private readonly IBankTransactionAttachService _attachService;
-    private readonly TimeProvider _timeProvider;
 
     public BankTransactionCategorizationService(
         BalanceDbContext dbContext,
         IBankAccountService bankAccountService,
         ICounterpartyService counterpartyService,
         IJournalEntryService journalEntryService,
-        IBankTransactionAttachService attachService,
-        TimeProvider timeProvider
+        IBankTransactionAttachService attachService
     )
     {
         _dbContext = dbContext;
@@ -30,7 +28,6 @@ internal sealed class BankTransactionCategorizationService : IBankTransactionCat
         _counterpartyService = counterpartyService;
         _journalEntryService = journalEntryService;
         _attachService = attachService;
-        _timeProvider = timeProvider;
     }
 
     public async Task<Result<JournalEntryDetailOutput>> CategorizeAsync(
@@ -161,7 +158,6 @@ internal sealed class BankTransactionCategorizationService : IBankTransactionCat
         // creation failure rolls back cleanly, and a successful categorize hides the row
         // from the Inbox via the `b.JournalEntryId IS NULL` filter.
         bankTransaction.JournalEntryId = entryResult.Value!.Id;
-        bankTransaction.UpdatedAt = _timeProvider.GetUtcNow().UtcDateTime;
         var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
         if (saveResult.IsFailure)
             return saveResult.Error;

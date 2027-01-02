@@ -14,19 +14,16 @@ internal sealed class BankAccountService : IBankAccountService
     private readonly BalanceDbContext _dbContext;
     private readonly ICurrencyService _currencyService;
     private readonly Dictionary<string, IBankTransactionExtractor> _extractorsByKey;
-    private readonly TimeProvider _timeProvider;
 
     public BankAccountService(
         BalanceDbContext dbContext,
         ICurrencyService currencyService,
-        IEnumerable<IBankTransactionExtractor> extractors,
-        TimeProvider timeProvider
+        IEnumerable<IBankTransactionExtractor> extractors
     )
     {
         _dbContext = dbContext;
         _currencyService = currencyService;
         _extractorsByKey = extractors.ToDictionary(e => e.Key, StringComparer.Ordinal);
-        _timeProvider = timeProvider;
     }
 
     public async Task<PagedOutput<BankAccountOutput>> ListAsync(
@@ -230,7 +227,6 @@ internal sealed class BankAccountService : IBankAccountService
         if (slotCheck.IsFailure)
             return slotCheck.Error;
 
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
         var bankAccount = new BankAccount
         {
             Id = new BankAccountId(Guid.CreateVersion7()),
@@ -246,8 +242,6 @@ internal sealed class BankAccountService : IBankAccountService
             ImporterKey = importerKey,
             AccountId = input.AccountId,
             CounterpartyId = input.CounterpartyId,
-            CreatedAt = now,
-            UpdatedAt = now,
         };
 
         _dbContext.BankAccounts.Add(bankAccount);
@@ -351,7 +345,6 @@ internal sealed class BankAccountService : IBankAccountService
         bankAccount.ImporterKey = importerKey;
         bankAccount.AccountId = input.AccountId;
         bankAccount.CounterpartyId = input.CounterpartyId;
-        bankAccount.UpdatedAt = _timeProvider.GetUtcNow().UtcDateTime;
         var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
         if (saveResult.IsFailure)
             return saveResult.Error;

@@ -15,19 +15,12 @@ internal sealed class LoanService : ILoanService
     private readonly BalanceDbContext _dbContext;
     private readonly AccountFactory _accountFactory;
     private readonly LoanReader _reader;
-    private readonly TimeProvider _timeProvider;
 
-    public LoanService(
-        BalanceDbContext dbContext,
-        AccountFactory accountFactory,
-        LoanReader reader,
-        TimeProvider timeProvider
-    )
+    public LoanService(BalanceDbContext dbContext, AccountFactory accountFactory, LoanReader reader)
     {
         _dbContext = dbContext;
         _accountFactory = accountFactory;
         _reader = reader;
-        _timeProvider = timeProvider;
     }
 
     public Task<IReadOnlyList<LoanOutput>> ListAsync(CancellationToken cancellationToken) =>
@@ -110,14 +103,12 @@ internal sealed class LoanService : ILoanService
             cancellationToken
         );
 
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
         var parentResult = await CreateAccountAsync(
             input.ParentAccountName,
             input.ParentAccountCode,
             input.CurrencyCode,
             postable: false,
             parentId: null,
-            now,
             cancellationToken
         );
         if (parentResult.IsFailure)
@@ -135,20 +126,12 @@ internal sealed class LoanService : ILoanService
             ConstructionDepositInterestIncomeAccountId =
                 input.ConstructionDepositInterestIncomeAccountId,
             ConstructionDepositAnnualRatePercent = input.ConstructionDepositAnnualRatePercent,
-            CreatedAt = now,
-            UpdatedAt = now,
         };
         _dbContext.Loans.Add(loan);
 
         foreach (var partInput in input.Parts)
         {
-            var partResult = await AddPartCoreAsync(
-                loan,
-                parent,
-                partInput,
-                now,
-                cancellationToken
-            );
+            var partResult = await AddPartCoreAsync(loan, parent, partInput, cancellationToken);
             if (partResult.IsFailure)
                 return partResult.Error;
         }
@@ -209,7 +192,6 @@ internal sealed class LoanService : ILoanService
         loan.ConstructionDepositInterestIncomeAccountId =
             input.ConstructionDepositInterestIncomeAccountId;
         loan.ConstructionDepositAnnualRatePercent = input.ConstructionDepositAnnualRatePercent;
-        loan.UpdatedAt = _timeProvider.GetUtcNow().UtcDateTime;
 
         var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
         if (saveResult.IsFailure)
@@ -248,12 +230,11 @@ internal sealed class LoanService : ILoanService
             cancellationToken
         );
 
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
-        var partResult = await AddPartCoreAsync(loan, parent, input, now, cancellationToken);
+        var partResult = await AddPartCoreAsync(loan, parent, input, cancellationToken);
         if (partResult.IsFailure)
             return partResult.Error;
 
-        loan.UpdatedAt = now;
+        _dbContext.Touch(loan);
         var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
         if (saveResult.IsFailure)
             return saveResult.Error;
@@ -291,7 +272,6 @@ internal sealed class LoanService : ILoanService
         if (conflictCheck.IsFailure)
             return conflictCheck.Error;
 
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
         _dbContext.LoanPartRatePeriods.Add(
             new LoanPartRatePeriod
             {
@@ -300,11 +280,9 @@ internal sealed class LoanService : ILoanService
                 EffectiveDate = input.EffectiveDate,
                 AnnualRatePercent = input.AnnualRatePercent,
                 FixedUntil = input.FixedUntil,
-                CreatedAt = now,
-                UpdatedAt = now,
             }
         );
-        part.UpdatedAt = now;
+        _dbContext.Touch(part);
 
         var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
         if (saveResult.IsFailure)
@@ -341,12 +319,10 @@ internal sealed class LoanService : ILoanService
                 "EndDate must be after StartDate."
             );
 
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
         part.Label = label;
         part.RepaymentType = input.RepaymentType;
         part.StartDate = input.StartDate;
         part.EndDate = input.EndDate;
-        part.UpdatedAt = now;
 
         var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
         if (saveResult.IsFailure)
@@ -425,11 +401,9 @@ internal sealed class LoanService : ILoanService
         if (conflictCheck.IsFailure)
             return conflictCheck.Error;
 
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
         rate.EffectiveDate = input.EffectiveDate;
         rate.AnnualRatePercent = input.AnnualRatePercent;
         rate.FixedUntil = input.FixedUntil;
-        rate.UpdatedAt = now;
 
         var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
         if (saveResult.IsFailure)
@@ -484,7 +458,6 @@ internal sealed class LoanService : ILoanService
         Loan loan,
         Account parent,
         CreateLoanPartInput input,
-        DateTime now,
         CancellationToken cancellationToken
     )
     {
@@ -520,7 +493,7 @@ internal sealed class LoanService : ILoanService
         AccountId accountId;
         if (input.AdoptAccountId is { } adoptId)
         {
-            var adoptionResult = await AdoptAccountAsync(adoptId, parent, now, cancellationToken);
+            var adoptionResult = await AdoptAccountAsync(adoptId, parent, cancellationToken);
             if (adoptionResult.IsFailure)
                 return adoptionResult.Error;
             accountId = adoptId;
@@ -534,7 +507,6 @@ internal sealed class LoanService : ILoanService
                 parent.CurrencyCode,
                 postable: true,
                 parent.Id,
-                now,
                 cancellationToken
             );
             if (accountResult.IsFailure)
@@ -542,7 +514,7 @@ internal sealed class LoanService : ILoanService
             accountId = accountResult.Value!.Id;
 
             if (newAccount.OpeningBalance != 0)
-                AddOpeningBalanceEntry(accountId, newAccount, now);
+                AddOpeningBalanceEntry(accountId, newAccount);
         }
 
         var part = new LoanPart
@@ -554,8 +526,6 @@ internal sealed class LoanService : ILoanService
             StartDate = input.StartDate,
             EndDate = input.EndDate,
             AccountId = accountId,
-            CreatedAt = now,
-            UpdatedAt = now,
         };
         foreach (var rate in input.RatePeriods)
         {
@@ -567,8 +537,6 @@ internal sealed class LoanService : ILoanService
                     EffectiveDate = rate.EffectiveDate,
                     AnnualRatePercent = rate.AnnualRatePercent,
                     FixedUntil = rate.FixedUntil,
-                    CreatedAt = now,
-                    UpdatedAt = now,
                 }
             );
         }
@@ -583,7 +551,6 @@ internal sealed class LoanService : ILoanService
     private async Task<Result> AdoptAccountAsync(
         AccountId adoptId,
         Account parent,
-        DateTime now,
         CancellationToken cancellationToken
     )
     {
@@ -643,7 +610,6 @@ internal sealed class LoanService : ILoanService
         account.IsLiquid = false;
         // A loan part is illiquid debt held for the long haul (ADR-0030).
         account.Horizon = Horizon.LongTerm;
-        account.UpdatedAt = now;
         return Result.Success;
     }
 
@@ -653,7 +619,6 @@ internal sealed class LoanService : ILoanService
         CurrencyCode currencyCode,
         bool postable,
         AccountId? parentId,
-        DateTime now,
         CancellationToken cancellationToken
     ) =>
         _accountFactory.StageAsync(
@@ -666,8 +631,7 @@ internal sealed class LoanService : ILoanService
                 IsLiquid: false,
                 Horizon.ShortTerm,
                 parentId,
-                IconName: null,
-                now
+                IconName: null
             ),
             cancellationToken
         );
@@ -675,11 +639,7 @@ internal sealed class LoanService : ILoanService
     // The existing Opening balance convention: pair the account against the seeded Opening
     // Balances equity account, both legs Reconciled, no bank import. A liability's opening
     // principal is a credit, hence the negated amount on the part side.
-    private void AddOpeningBalanceEntry(
-        AccountId accountId,
-        NewLoanPartAccountInput input,
-        DateTime now
-    )
+    private void AddOpeningBalanceEntry(AccountId accountId, NewLoanPartAccountInput input)
     {
         var entry = new JournalEntry
         {
@@ -687,21 +647,16 @@ internal sealed class LoanService : ILoanService
             Date = input.OpeningDate,
             Description = "Opening balance",
             CounterpartyId = null,
-            CreatedAt = now,
-            UpdatedAt = now,
         };
-        entry.Lines.Add(OpeningLine(entry.Id, accountId, -input.OpeningBalance, now));
-        entry.Lines.Add(
-            OpeningLine(entry.Id, AccountSeed.OpeningBalancesId, input.OpeningBalance, now)
-        );
+        entry.Lines.Add(OpeningLine(entry.Id, accountId, -input.OpeningBalance));
+        entry.Lines.Add(OpeningLine(entry.Id, AccountSeed.OpeningBalancesId, input.OpeningBalance));
         _dbContext.JournalEntries.Add(entry);
     }
 
     private static JournalLine OpeningLine(
         JournalEntryId entryId,
         AccountId accountId,
-        long amount,
-        DateTime now
+        long amount
     ) =>
         new()
         {
@@ -710,8 +665,6 @@ internal sealed class LoanService : ILoanService
             AccountId = accountId,
             Amount = amount,
             ReconciliationStatus = ReconciliationStatus.Reconciled,
-            CreatedAt = now,
-            UpdatedAt = now,
         };
 
     private async Task<Result> EnsureReferencesAsync(

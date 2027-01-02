@@ -74,7 +74,6 @@ internal sealed class JournalEntryTemplateService : IJournalEntryTemplateService
         )
             return new NotFoundError("Counterparty", cpId.Value.ToString());
 
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
         var template = new JournalEntryTemplate
         {
             Id = new JournalEntryTemplateId(Guid.CreateVersion7()),
@@ -88,8 +87,6 @@ internal sealed class JournalEntryTemplateService : IJournalEntryTemplateService
             ExpectedAmount = input.ExpectedAmount,
             MandateId = input.MandateId,
             SepaCreditorId = input.SepaCreditorId,
-            CreatedAt = now,
-            UpdatedAt = now,
         };
         _dbContext.JournalEntryTemplates.Add(template);
         var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
@@ -134,7 +131,6 @@ internal sealed class JournalEntryTemplateService : IJournalEntryTemplateService
         template.AnchorDate = input.AnchorDate;
         template.EndDate = input.EndDate;
         template.ExpectedAmount = input.ExpectedAmount;
-        template.UpdatedAt = _timeProvider.GetUtcNow().UtcDateTime;
         var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
         if (saveResult.IsFailure)
             return saveResult.Error;

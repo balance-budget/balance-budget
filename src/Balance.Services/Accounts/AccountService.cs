@@ -13,19 +13,16 @@ internal sealed class AccountService : IAccountService
     private readonly BalanceDbContext _dbContext;
     private readonly ICurrencyService _currencyService;
     private readonly AccountFactory _accountFactory;
-    private readonly TimeProvider _timeProvider;
 
     public AccountService(
         BalanceDbContext dbContext,
         ICurrencyService currencyService,
-        AccountFactory accountFactory,
-        TimeProvider timeProvider
+        AccountFactory accountFactory
     )
     {
         _dbContext = dbContext;
         _currencyService = currencyService;
         _accountFactory = accountFactory;
-        _timeProvider = timeProvider;
     }
 
     public async Task<PagedOutput<AccountOutput>> ListAsync(CancellationToken cancellationToken)
@@ -107,7 +104,6 @@ internal sealed class AccountService : IAccountService
                 return parentCheck.Error;
         }
 
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
         var stageResult = await _accountFactory.StageAsync(
             new NewAccount(
                 input.Name,
@@ -118,8 +114,7 @@ internal sealed class AccountService : IAccountService
                 input.IsLiquid,
                 input.Horizon,
                 input.ParentAccountId,
-                input.IconName.TrimToNull(),
-                now
+                input.IconName.TrimToNull()
             ),
             cancellationToken
         );
@@ -287,7 +282,6 @@ internal sealed class AccountService : IAccountService
         account.Horizon = input.Horizon;
         account.ParentAccountId = input.ParentAccountId;
         account.IconName = input.IconName.TrimToNull();
-        account.UpdatedAt = _timeProvider.GetUtcNow().UtcDateTime;
         var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
         if (saveResult.IsFailure)
             return saveResult.Error;

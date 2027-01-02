@@ -304,7 +304,6 @@ internal sealed class BankTransactionService : IBankTransactionService
         var rawSource = BuildManualRawSource(input);
         var rowHash = RowHasher.Hash(rawSource);
 
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
         var bankTransaction = new BankTransaction
         {
             Id = new BankTransactionId(Guid.CreateVersion7()),
@@ -318,8 +317,6 @@ internal sealed class BankTransactionService : IBankTransactionService
             ),
             RawSource = rawSource,
             RowHash = rowHash,
-            CreatedAt = now,
-            UpdatedAt = now,
         };
 
         _dbContext.BankTransactions.Add(bankTransaction);
@@ -391,10 +388,8 @@ internal sealed class BankTransactionService : IBankTransactionService
             );
         }
 
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
-        bankTransaction.DismissedAt = now;
+        bankTransaction.DismissedAt = _timeProvider.GetUtcNow().UtcDateTime;
         bankTransaction.DismissedReason = trimmed;
-        bankTransaction.UpdatedAt = now;
 
         var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
         if (saveResult.IsFailure)
@@ -427,7 +422,6 @@ internal sealed class BankTransactionService : IBankTransactionService
 
         bankTransaction.DismissedAt = null;
         bankTransaction.DismissedReason = null;
-        bankTransaction.UpdatedAt = _timeProvider.GetUtcNow().UtcDateTime;
 
         var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
         if (saveResult.IsFailure)
