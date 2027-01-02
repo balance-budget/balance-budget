@@ -2,25 +2,13 @@ using Microsoft.Extensions.Logging;
 
 namespace Balance.Services.Logging;
 
-public static partial class LoggerExtensions
+internal static partial class LoggerExtensions
 {
-    [LoggerMessage(
-        Level = LogLevel.Information,
-        Message = "Database optimization started at {DateTime}."
-    )]
-    public static partial void DatabaseOptimizationStarted(
-        this ILogger logger,
-        DateTimeOffset dateTime
-    );
+    [LoggerMessage(Level = LogLevel.Information, Message = "Database optimization started.")]
+    public static partial void DatabaseOptimizationStarted(this ILogger logger);
 
-    [LoggerMessage(
-        Level = LogLevel.Information,
-        Message = "Database optimization finished at {DateTime}."
-    )]
-    public static partial void DatabaseOptimizationFinished(
-        this ILogger logger,
-        DateTimeOffset dateTime
-    );
+    [LoggerMessage(Level = LogLevel.Information, Message = "Database optimization finished.")]
+    public static partial void DatabaseOptimizationFinished(this ILogger logger);
 
     [LoggerMessage(
         Level = LogLevel.Information,
@@ -29,8 +17,8 @@ public static partial class LoggerExtensions
     public static partial void SuggestionIndexRebuilt(
         this ILogger logger,
         int rowCount,
+        long elapsedMilliseconds,
         double? accountCutoff,
-        double? counterpartyCutoff,
-        long elapsedMilliseconds
+        double? counterpartyCutoff
     );
 }

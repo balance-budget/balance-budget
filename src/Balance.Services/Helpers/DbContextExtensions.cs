@@ -11,6 +11,9 @@ internal static class DbContextExtensions
     )
     {
         ArgumentNullException.ThrowIfNull(dbContext);
-        return DbServiceErrorMapper.ExecuteAndCatch(dbContext.SaveChangesAsync, cancellationToken);
+        return DbServiceErrorMapper.ExecuteAndCatchAsync(
+            dbContext.SaveChangesAsync,
+            cancellationToken
+        );
     }
 }

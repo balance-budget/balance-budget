@@ -25,7 +25,10 @@ internal static class QueryableExtensions
     )
     {
         ArgumentNullException.ThrowIfNull(source);
-        return DbServiceErrorMapper.ExecuteAndCatch(source.ExecuteDeleteAsync, cancellationToken);
+        return DbServiceErrorMapper.ExecuteAndCatchAsync(
+            source.ExecuteDeleteAsync,
+            cancellationToken
+        );
     }
 
     public static Task<Result<int>> ExecuteUpdateAndCatchAsync<TSource>(
@@ -35,7 +38,7 @@ internal static class QueryableExtensions
     )
     {
         ArgumentNullException.ThrowIfNull(source);
-        return DbServiceErrorMapper.ExecuteAndCatch(
+        return DbServiceErrorMapper.ExecuteAndCatchAsync(
             ct => source.ExecuteUpdateAsync(setPropertyCalls, ct),
             cancellationToken
         );

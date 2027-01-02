@@ -1,4 +1,3 @@
-using Balance.Services.Contracts;
 using Quartz;
 
 namespace Balance.Services.Jobs;
@@ -11,5 +10,5 @@ internal sealed class MaintenanceJob : IJob
         _databaseMaintenanceService = databaseMaintenanceService;
 
     public async ValueTask Execute(IJobExecutionContext context, CancellationToken ct) =>
-        await _databaseMaintenanceService.Optimize(ct);
+        await _databaseMaintenanceService.OptimizeAsync(ct);
 }
