@@ -273,18 +273,49 @@ export function useBankTransaction(id: BankTransactionId) {
     });
 }
 
+/** Posts a categorization and returns the id of the journal entry it created. */
+export async function categorizeBankTransaction(
+    id: BankTransactionId,
+    request: WireCategorizeRequest,
+): Promise<JournalEntryId> {
+    const wire = await postJson<WireJournalEntry>(
+        `/api/bank-transactions/${id}/categorize`,
+        request,
+        'categorize bank transaction',
+    );
+    return asJournalEntryId(wire.id);
+}
+
+export async function dismissBankTransaction(
+    id: BankTransactionId,
+    reason: string,
+): Promise<BankTransaction> {
+    const wire = await postJson<WireBankTransaction>(
+        `/api/bank-transactions/${id}/dismiss`,
+        { reason },
+        'dismiss bank transaction',
+    );
+    return toBankTransaction(wire);
+}
+
+/** Attaches the row to an existing journal entry and returns that entry's id. */
+export async function attachBankTransaction(
+    id: BankTransactionId,
+    journalEntryId: JournalEntryId,
+): Promise<JournalEntryId> {
+    const wire = await postJson<WireJournalEntryDetail>(
+        `/api/bank-transactions/${id}/attach`,
+        { journalEntryId },
+        'attach bank transaction',
+    );
+    return asJournalEntryId(wire.id);
+}
+
 export function useCategorizeBankTransaction() {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: async (args: { id: BankTransactionId; request: WireCategorizeRequest }) => {
-            const wire = await postJson<WireJournalEntry>(
-                `/api/bank-transactions/${args.id}/categorize`,
-                args.request,
-                'categorize bank transaction',
-            );
-            // Callers only need the new entry's id; brand it at the boundary (ADR-0006).
-            return { ...wire, id: asJournalEntryId(wire.id) };
-        },
+        mutationFn: (args: { id: BankTransactionId; request: WireCategorizeRequest }) =>
+            categorizeBankTransaction(args.id, args.request),
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: bankTransactionsKeys.all });
             await queryClient.invalidateQueries({ queryKey: queryRoots.journalEntries });
@@ -298,14 +329,8 @@ export function useCategorizeBankTransaction() {
 export function useDismissBankTransaction() {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: async (args: { id: BankTransactionId; reason: string }) => {
-            const wire = await postJson<WireBankTransaction>(
-                `/api/bank-transactions/${args.id}/dismiss`,
-                { reason: args.reason },
-                'dismiss bank transaction',
-            );
-            return toBankTransaction(wire);
-        },
+        mutationFn: (args: { id: BankTransactionId; reason: string }) =>
+            dismissBankTransaction(args.id, args.reason),
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: bankTransactionsKeys.all });
         },
@@ -315,14 +340,8 @@ export function useDismissBankTransaction() {
 export function useAttachBankTransaction() {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: async (args: { id: BankTransactionId; journalEntryId: JournalEntryId }) => {
-            const wire = await postJson<WireJournalEntryDetail>(
-                `/api/bank-transactions/${args.id}/attach`,
-                { journalEntryId: args.journalEntryId },
-                'attach bank transaction',
-            );
-            return { ...wire, id: asJournalEntryId(wire.id) };
-        },
+        mutationFn: (args: { id: BankTransactionId; journalEntryId: JournalEntryId }) =>
+            attachBankTransaction(args.id, args.journalEntryId),
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: bankTransactionsKeys.all });
             await queryClient.invalidateQueries({ queryKey: queryRoots.journalEntries });
@@ -339,7 +358,7 @@ export function useDetachBankTransaction() {
                 {},
                 'detach bank transaction',
             );
-            return { ...wire, id: asJournalEntryId(wire.id) };
+            return asJournalEntryId(wire.id);
         },
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: bankTransactionsKeys.all });

@@ -6,6 +6,8 @@ import { deleteRequest, getJson, patchJson, postJson } from './http';
  * Builds the standard CRUD hooks for a resource whose endpoints follow the
  * `${basePath}` (collection) / `${basePath}/${id}` (item) convention:
  *
+ * - `create(input)` — POST the create request and map the result, outside React
+ *   (batch flows that create as one step of a larger unit of work).
  * - `useDetail(id)` — GET the item and map it through `toView`.
  * - `useCreate()` — POST the create request, map the result, invalidate the resource.
  * - `useUpdate()` — RFC-6902 `compare(original, edited)` PATCH, map, invalidate item + resource.
@@ -36,6 +38,11 @@ export function createResourceCrud<
 }) {
     const { basePath, label, allKey, detailKey, toView } = config;
 
+    async function create(input: TCreate): Promise<TView> {
+        const wire = await postJson<TWire>(basePath, input, `create ${label}`);
+        return toView(wire);
+    }
+
     function useDetail(id: TId) {
         return useQuery({
             queryKey: detailKey(id),
@@ -49,10 +56,7 @@ export function createResourceCrud<
     function useCreate() {
         const queryClient = useQueryClient();
         return useMutation({
-            mutationFn: async (input: TCreate) => {
-                const wire = await postJson<TWire>(basePath, input, `create ${label}`);
-                return toView(wire);
-            },
+            mutationFn: create,
             onSuccess: async () => {
                 await queryClient.invalidateQueries({ queryKey: allKey });
             },
@@ -90,5 +94,5 @@ export function createResourceCrud<
         });
     }
 
-    return { useDetail, useCreate, useUpdate, useDelete };
+    return { create, useDetail, useCreate, useUpdate, useDelete };
 }

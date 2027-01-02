@@ -4,17 +4,16 @@ import { type Selection } from 'react-aria-components';
 import { t } from '@lingui/core/macro';
 import { useQueryClient } from '@tanstack/react-query';
 import { type BankAccount } from '../api/bankAccounts';
-import { type BankTransaction } from '../api/bankTransactions';
-import { type Counterparty } from '../api/counterparties';
+import {
+    attachBankTransaction,
+    categorizeBankTransaction,
+    dismissBankTransaction,
+    type BankTransaction,
+} from '../api/bankTransactions';
+import { createCounterparty, type Counterparty } from '../api/counterparties';
 import { type ComboBoxItem } from '../components/ui/combobox.state';
 import { useToast } from '../components/ui/Toast';
-import {
-    asCounterpartyId,
-    type AccountId,
-    type BankTransactionId,
-    type CounterpartyId,
-} from '../lib/domain';
-import { postJson } from '../lib/http';
+import { type AccountId, type BankTransactionId, type CounterpartyId } from '../lib/domain';
 import {
     applyBulkPatchToOverride,
     attachableRows,
@@ -37,13 +36,7 @@ import {
     type SaveAllRow,
     type SaveAllSummary,
 } from './bankTransactionsInbox.state';
-import type { components } from '../lib/api-types.gen';
 import { queryRoots } from '../api/queryKeys';
-
-type WireCounterparty = components['schemas']['CounterpartyOutput'];
-type WireJournalEntry = components['schemas']['JournalEntryOutput'];
-type WireCategorizeRequest = components['schemas']['CategorizeBankTransactionRequest'];
-type WireJournalEntryDetail = components['schemas']['JournalEntryDetailOutput'];
 
 /**
  * Props for the combined selection-actions + save-controls bar. Picker values
@@ -386,27 +379,12 @@ export function useInboxEditor({
         setSaving(true);
         setProgress({ done: 0, total: rows.length });
         const summary = await runSaveAll(rows, {
-            createCounterparty: async name => {
-                const wire = await postJson<WireCounterparty>(
-                    '/api/counterparties',
-                    { name },
-                    'create counterparty',
-                );
-                return asCounterpartyId(wire.id);
-            },
-            categorize: async (id, request: WireCategorizeRequest) => {
-                await postJson<WireJournalEntry>(
-                    `/api/bank-transactions/${id}/categorize`,
-                    request,
-                    'categorize bank transaction',
-                );
+            createCounterparty: async name => (await createCounterparty({ name })).id,
+            categorize: async (id, request) => {
+                await categorizeBankTransaction(id, request);
             },
             dismiss: async (id, reason) => {
-                await postJson<components['schemas']['BankTransactionOutput']>(
-                    `/api/bank-transactions/${id}/dismiss`,
-                    { reason },
-                    'dismiss bank transaction',
-                );
+                await dismissBankTransaction(id, reason);
             },
             onProgress: (done, total) => {
                 setProgress({ done, total });
@@ -490,11 +468,7 @@ export function useInboxEditor({
                 setProgress({ done, total });
             },
             attach: async (id, journalEntryId) => {
-                await postJson<WireJournalEntryDetail>(
-                    `/api/bank-transactions/${id}/attach`,
-                    { journalEntryId },
-                    'attach bank transaction',
-                );
+                await attachBankTransaction(id, journalEntryId);
             },
             // Mutual exclusion, as with bulk apply and bulk dismiss: the user
             // asked to attach this row, so any categorize or dismiss draft on
