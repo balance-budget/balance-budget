@@ -540,8 +540,11 @@ msgstr "Bulkrekening"
 msgid "Bulk counterparty"
 msgstr "Bulktegenpartij"
 
-msgid "By category · This month"
-msgstr "Per categorie · Deze maand"
+msgid "By account · This month"
+msgstr "Per rekening · Deze maand"
+
+#~ msgid "By category · This month"
+#~ msgstr "Per categorie · Deze maand"
 
 msgid "Cadence"
 msgstr "Frequentie"

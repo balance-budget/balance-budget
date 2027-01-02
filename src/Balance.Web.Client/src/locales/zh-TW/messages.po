@@ -540,8 +540,11 @@ msgstr "批次帳戶"
 msgid "Bulk counterparty"
 msgstr "批次交易對方"
 
-msgid "By category · This month"
-msgstr "依類別 · 本月"
+msgid "By account · This month"
+msgstr "依帳戶 · 本月"
+
+#~ msgid "By category · This month"
+#~ msgstr "依類別 · 本月"
 
 msgid "Cadence"
 msgstr "週期"

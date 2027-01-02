@@ -22,7 +22,7 @@ import { MtdDeltaChip } from '../components/MtdDeltaChip';
 import { NetWorthChart } from '../components/NetWorthChart';
 import { Panel, SectionHead } from '../components/Panel';
 import { Skeleton } from '../components/Skeleton';
-import { SpendingByCategoryPanel } from '../components/SpendingByCategoryPanel';
+import { TopExpensesPanel } from '../components/TopExpensesPanel';
 import { TrendChart } from '../components/TrendChart';
 import { UpcomingPanel } from '../components/UpcomingPanel';
 import { selectedKey } from '../components/ui/selection';
@@ -417,7 +417,7 @@ export function Dashboard() {
                 <NetWorthTrendPanel />
 
                 <div className="grid gap-[18px] grid-cols-1 lg:grid-cols-2">
-                    <SpendingByCategoryPanel />
+                    <TopExpensesPanel />
                     <UpcomingPanel />
                 </div>
 

@@ -21,7 +21,7 @@ public interface IDashboardService
         CancellationToken cancellationToken
     );
 
-    Task<SpendingByCategoryOutput> GetSpendingByCategoryAsync(
+    Task<TopExpensesOutput> GetTopExpensesAsync(
         CurrencyCode currencyCode,
         int topN,
         CancellationToken cancellationToken

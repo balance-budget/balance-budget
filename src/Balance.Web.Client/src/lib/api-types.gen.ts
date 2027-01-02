@@ -809,14 +809,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/dashboard/spending-by-category": {
+    "/api/dashboard/top-expenses": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["GetDashboardSpendingByCategory"];
+        get: operations["GetDashboardTopExpenses"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1995,24 +1995,6 @@ export interface components {
             displayName: string;
             setupToken: null | string;
         };
-        SpendingByCategoryOutput: {
-            slices: components["schemas"]["SpendingCategorySlice"][];
-            /** Format: int64 */
-            otherAmount: number | string;
-            /** Format: int64 */
-            totalAmount: number | string;
-            /** Format: date */
-            periodStart: string;
-            /** Format: date */
-            periodEnd: string;
-            currencyCode: components["schemas"]["CurrencyCode"];
-        };
-        SpendingCategorySlice: {
-            accountId: components["schemas"]["AccountId"];
-            accountName: string;
-            /** Format: int64 */
-            amount: number | string;
-        };
         SuggestedAccountOutput: {
             accountId: components["schemas"]["AccountId"];
             /** Format: double */
@@ -2047,6 +2029,24 @@ export interface components {
             currencyCode: components["schemas"]["CurrencyCode"];
             mandateId: null | string;
             sepaCreditorId: null | string;
+        };
+        TopExpenseOutput: {
+            accountId: components["schemas"]["AccountId"];
+            accountName: string;
+            /** Format: int64 */
+            amount: number | string;
+        };
+        TopExpensesOutput: {
+            slices: components["schemas"]["TopExpenseOutput"][];
+            /** Format: int64 */
+            otherAmount: number | string;
+            /** Format: int64 */
+            totalAmount: number | string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            currencyCode: components["schemas"]["CurrencyCode"];
         };
         TrendDelta: {
             /** Format: date */
@@ -5776,7 +5776,7 @@ export interface operations {
             };
         };
     };
-    GetDashboardSpendingByCategory: {
+    GetDashboardTopExpenses: {
         parameters: {
             query?: {
                 currency?: components["schemas"]["CurrencyCode"];
@@ -5793,7 +5793,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SpendingByCategoryOutput"];
+                    "application/json": components["schemas"]["TopExpensesOutput"];
                 };
             };
         };

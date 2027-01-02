@@ -16,8 +16,8 @@ internal static class DashboardEndpoints
 
     private const NetWorthRange DefaultNetWorthRange = NetWorthRange.OneYear;
 
-    // Top categories shown on the spending widget; the rest fold into an "Other" bucket.
-    private const int SpendingCategoryCount = 6;
+    // Accounts shown on the top-expenses widget; the rest fold into an "Other" bucket.
+    private const int TopExpenseCount = 6;
 
     public static void MapDashboard(this IEndpointRouteBuilder app)
     {
@@ -27,9 +27,7 @@ internal static class DashboardEndpoints
             .MapGet("/account-balance-trend", GetAccountBalanceTrendAsync)
             .WithName("GetAccountBalanceTrend");
         group.MapGet("/net-worth-trend", GetNetWorthTrendAsync).WithName("GetNetWorthTrend");
-        group
-            .MapGet("/spending-by-category", GetSpendingByCategoryAsync)
-            .WithName("GetDashboardSpendingByCategory");
+        group.MapGet("/top-expenses", GetTopExpensesAsync).WithName("GetDashboardTopExpenses");
     }
 
     private static async Task<Ok<DashboardSummaryOutput>> GetSummaryAsync(
@@ -75,15 +73,15 @@ internal static class DashboardEndpoints
         return TypedResults.Ok(output);
     }
 
-    private static async Task<Ok<SpendingByCategoryOutput>> GetSpendingByCategoryAsync(
+    private static async Task<Ok<TopExpensesOutput>> GetTopExpensesAsync(
         [FromQuery] CurrencyCode? currency,
         [FromServices] IDashboardService dashboardService,
         CancellationToken cancellationToken
     )
     {
-        var output = await dashboardService.GetSpendingByCategoryAsync(
+        var output = await dashboardService.GetTopExpensesAsync(
             currency ?? DefaultCurrency,
-            SpendingCategoryCount,
+            TopExpenseCount,
             cancellationToken
         );
         return TypedResults.Ok(output);

@@ -1,6 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useCurrencyCatalog } from '../api/currencies';
-import { useSpendingByCategory } from '../api/dashboard';
+import { useTopExpenses } from '../api/dashboard';
 import { Amount } from './Amount';
 import { ErrorState } from './ErrorState';
 import { Panel, SectionHead } from './Panel';
@@ -12,18 +12,18 @@ import { formatMoney } from '../lib/money';
 const BAR_COLOR = 'var(--color-type-expense)';
 
 /**
- * This-month spending by leaf Expense category (ADR-0030): the flow companion to the dashboard's
+ * This-month spending by leaf Expense account (ADR-0030): the flow companion to the dashboard's
  * balance charts, answering "where did my money go?". Top categories with a share-of-total bar,
  * plus an Other bucket for the tail.
  */
-export function SpendingByCategoryPanel() {
+export function TopExpensesPanel() {
     const { t } = useLingui();
     const catalog = useCurrencyCatalog();
-    const spending = useSpendingByCategory();
+    const spending = useTopExpenses();
 
     return (
         <Panel>
-            <SectionHead title={<Trans>Spending</Trans>} subtitle={t`By category · This month`} />
+            <SectionHead title={<Trans>Spending</Trans>} subtitle={t`By account · This month`} />
             {spending.isPending ? (
                 <div className="flex flex-col gap-3">
                     <Skeleton className="h-4 w-full" />
@@ -52,7 +52,7 @@ export function SpendingByCategoryPanel() {
 }
 
 type SpendingListProps = {
-    data: NonNullable<ReturnType<typeof useSpendingByCategory>['data']>;
+    data: NonNullable<ReturnType<typeof useTopExpenses>['data']>;
     catalog: ReturnType<typeof useCurrencyCatalog>;
     totalLabel: string;
     otherLabel: string;
