@@ -15,7 +15,6 @@ using Balance.Services.Outlook;
 using Balance.Services.Reports;
 using Balance.Services.Search;
 using Balance.Services.Suggestions;
-using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -47,9 +46,6 @@ public static class ServiceCollectionExtensions
             .AddBalanceConfiguration(configuration)
             .AddBalanceData(configuration, environment)
             .AddMemoryCache()
-            .AddValidatorsFromAssemblyContaining<IServicesAssemblyMarker>(
-                includeInternalTypes: true
-            )
             .AddScoped<ICurrencyService, CurrencyService>()
             .AddScoped<AccountFactory>()
             .AddScoped<IAccountService, AccountService>()
@@ -78,7 +74,6 @@ public static class ServiceCollectionExtensions
             .AddSingleton<SuggestionIndexHolder>()
             .AddScoped<SuggestionIndexBuilder>()
             .AddScoped<SuggestionService>()
-            .AddSingleton(TimeProvider.System)
-            .AddSingleton<IApplicationVersionService, ApplicationVersionService>();
+            .AddSingleton(TimeProvider.System);
     }
 }

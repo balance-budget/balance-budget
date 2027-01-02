@@ -15,10 +15,7 @@ internal static class CurrencyEndpoints
     {
         var group = app.MapGroup(PathPrefix).WithTags("Currencies");
         group.MapGet("", ListAsync).WithName("ListCurrencies");
-        group
-            .MapGet("/{code}", GetAsync)
-            .WithValidation(static ctx => new GetCurrencyRequest((CurrencyCode)ctx.Arguments[0]!))
-            .WithName("GetCurrency");
+        group.MapGet("/{code}", GetAsync).WithName("GetCurrency");
         group
             .MapPost("", CreateAsync)
             .WithValidation<CreateCurrencyRequest>()

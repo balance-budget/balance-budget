@@ -79,7 +79,7 @@ internal static class ServiceCollectionExtensions
             }
         });
 
-        services.AddBalanceAuth(configuration, environment);
+        services.AddBalanceAuth(environment);
         services.AddAuthorization();
 
         services.AddAntiforgery(options =>
@@ -89,7 +89,6 @@ internal static class ServiceCollectionExtensions
             // X-XSRF-TOKEN header on writes.
             options.HeaderName = "X-XSRF-TOKEN";
         });
-        services.AddCors();
         services.AddHealthChecks().AddDbContextCheck<BalanceDbContext>(tags: ["readiness"]);
         services.AddValidatorsFromAssemblyContaining<IWebAssemblyMarker>(
             includeInternalTypes: true

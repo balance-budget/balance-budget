@@ -65,7 +65,6 @@ internal static class AuthEndpoints
         [FromServices] BalanceDbContext db,
         [FromServices] UserManager<BalanceUser> userManager,
         [FromServices] IOptions<AuthOptions> authOptions,
-        [FromServices] TimeProvider timeProvider,
         HttpContext httpContext,
         CancellationToken cancellationToken
     )
@@ -97,7 +96,6 @@ internal static class AuthEndpoints
             }
         }
 
-        var now = timeProvider.GetUtcNow().UtcDateTime;
         var user = new BalanceUser
         {
             Id = new UserId(Guid.CreateVersion7()),

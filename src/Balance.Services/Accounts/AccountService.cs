@@ -118,7 +118,7 @@ internal sealed class AccountService : IAccountService
                 input.IsLiquid,
                 input.Horizon,
                 input.ParentAccountId,
-                NormalizeIconName(input.IconName),
+                input.IconName.TrimToNull(),
                 now
             ),
             cancellationToken
@@ -286,7 +286,7 @@ internal sealed class AccountService : IAccountService
         account.IsLiquid = input.IsLiquid;
         account.Horizon = input.Horizon;
         account.ParentAccountId = input.ParentAccountId;
-        account.IconName = NormalizeIconName(input.IconName);
+        account.IconName = input.IconName.TrimToNull();
         account.UpdatedAt = _timeProvider.GetUtcNow().UtcDateTime;
         var saveResult = await _dbContext.SaveChangesAndCatchAsync(cancellationToken);
         if (saveResult.IsFailure)
@@ -362,12 +362,6 @@ internal sealed class AccountService : IAccountService
             .SumAsync(cancellationToken)
             ?? 0L;
     }
-
-    // A blank icon name means "no custom icon" — store null so the avatar falls back to the
-    // AccountType default. Icon names are presentation-layer identifiers; see the request
-    // validator for why no allowlist is enforced here.
-    private static string? NormalizeIconName(string? iconName) =>
-        string.IsNullOrWhiteSpace(iconName) ? null : iconName.Trim();
 
     private Task<List<AccountNode>> LoadNodesAsync(CancellationToken cancellationToken) =>
         _dbContext
