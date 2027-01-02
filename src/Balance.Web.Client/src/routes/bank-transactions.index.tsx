@@ -33,7 +33,10 @@ export const Route = createFileRoute('/bank-transactions/')({
                 // Search changes reset to page 1 — the previous page may not exist
                 // for the narrowed result set.
                 onSearchChange={value => {
-                    void navigate({ search: prev => ({ ...prev, page: 1, q: value }) });
+                    void navigate({
+                        search: prev => ({ ...prev, page: 1, q: value }),
+                        replace: true,
+                    });
                 }}
             />
         );
