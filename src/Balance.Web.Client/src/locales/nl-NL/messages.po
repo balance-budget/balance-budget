@@ -78,8 +78,8 @@ msgstr "{0} · rente op {1}"
 #. placeholder {0}: bulkCounterparty.name.trim()
 #. placeholder {0}: draft.newCounterpartyName.trim()
 #. placeholder {0}: form.newCounterpartyName.trim()
-msgid "{0} (new)"
-msgstr "{0} (nieuw)"
+#~ msgid "{0} (new)"
+#~ msgstr "{0} (nieuw)"
 
 #. placeholder {0}: matched.toString()
 #~ msgid "{0} already match an entry"
@@ -179,6 +179,9 @@ msgstr "{label} - aflossing"
 
 msgid "{label} (projected)"
 msgstr "{label} (verwacht)"
+
+msgid "{pending} (new)"
+msgstr "{pending} (nieuw)"
 
 msgid "{readyCount, plural, one {Save # row} other {Save # rows}}"
 msgstr "{readyCount, plural, one {# rij opslaan} other {# rijen opslaan}}"

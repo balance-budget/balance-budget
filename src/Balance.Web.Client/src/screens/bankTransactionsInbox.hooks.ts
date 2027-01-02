@@ -10,10 +10,9 @@ import {
     dismissBankTransaction,
     type BankTransaction,
 } from '../api/bankTransactions';
-import { createCounterparty, type Counterparty } from '../api/counterparties';
-import { type ComboBoxItem } from '../components/ui/combobox.state';
+import { createCounterparty } from '../api/counterparties';
 import { useToast } from '../components/ui/Toast';
-import { type AccountId, type BankTransactionId, type CounterpartyId } from '../lib/domain';
+import { type AccountId, type BankTransactionId } from '../lib/domain';
 import {
     applyBulkPatchToOverride,
     attachableRows,
@@ -48,7 +47,6 @@ export type ActionBarProps = {
     selectedCurrencies: readonly string[];
     bulkCounterparty: BulkApplyCounterparty | null;
     bulkAccountId: AccountId | null;
-    counterpartyItems: ComboBoxItem<CounterpartyId | null>[];
     /** The one currency shared by the selection, or null when it spans several
      *  (the account picker is disabled in that case). */
     bulkCurrency: string | null;
@@ -92,7 +90,6 @@ export type InboxEditorModel = {
     /** Rows left empty on purpose because the other leg of the same
      *  self-transfer is in the batch and will create the entry. */
     deferredIds: Set<BankTransactionId>;
-    counterpartyItems: ComboBoxItem<CounterpartyId | null>[];
     bankAccountsById: Map<string, BankAccount>;
     dirtyCount: number;
     selectionCount: number;
@@ -128,11 +125,9 @@ export type InboxEditorModel = {
  */
 export function useInboxEditor({
     bankTransactions,
-    counterparties,
     bankAccounts,
 }: {
     bankTransactions: BankTransaction[];
-    counterparties: Counterparty[];
     bankAccounts: BankAccount[];
 }): InboxEditorModel {
     const toast = useToast();
@@ -496,17 +491,11 @@ export function useInboxEditor({
         withResolver: true,
     });
 
-    const counterpartyItems = useMemo(
-        () => buildCounterpartyItems(counterparties),
-        [counterparties],
-    );
-
     const actionBarProps: ActionBarProps = {
         selectionCount,
         selectedCurrencies,
         bulkCounterparty,
         bulkAccountId,
-        counterpartyItems,
         bulkCurrency: selectedCurrencies.length === 1 ? (selectedCurrencies[0] ?? null) : null,
         excludeAccountIds: ownBankSideAccountIdsInSelection,
         saving,
@@ -548,7 +537,6 @@ export function useInboxEditor({
         dismissDrafts,
         rowErrors,
         deferredIds,
-        counterpartyItems,
         bankAccountsById,
         dirtyCount,
         selectionCount,
@@ -575,14 +563,6 @@ function withoutKey<K, V>(map: Map<K, V>, key: K): Map<K, V> {
     const next = new Map(map);
     next.delete(key);
     return next;
-}
-
-function buildCounterpartyItems(
-    counterparties: Counterparty[],
-): ComboBoxItem<CounterpartyId | null>[] {
-    return [...counterparties]
-        .sort((a, b) => a.name.localeCompare(b.name))
-        .map(c => ({ key: c.id, label: c.name, value: c.id }));
 }
 
 function formatSaveAllToast(summary: SaveAllSummary): string {

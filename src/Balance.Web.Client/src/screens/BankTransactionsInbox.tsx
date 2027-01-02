@@ -19,13 +19,12 @@ import {
     type BankTransactionFilter,
     type Suggestion,
 } from '../api/bankTransactions';
-import { useCounterparties, type Counterparty } from '../api/counterparties';
+import { useCounterparties } from '../api/counterparties';
 import { useCurrencyCatalog, type CurrencyCatalog } from '../api/currencies';
 import { AccountLabel } from '../components/AccountLabel';
 import { AccountSelect } from '../components/AccountSelect';
 import { SuggestedAccountChips } from '../components/SuggestedAccountChips';
-import { ComboBox } from '../components/ui/ComboBox';
-import { type ComboBoxItem } from '../components/ui/combobox.state';
+import { CounterpartySelect } from '../components/CounterpartySelect';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/ErrorState';
 import { FormErrorBanner } from '../components/FormErrorBanner';
@@ -48,7 +47,7 @@ import { useToast } from '../components/ui/Toast';
 import { accountPathText } from '../lib/accountTree';
 import { cx } from '../lib/cx';
 import { formatTableDate } from '../lib/dates';
-import { type AccountId, type CounterpartyId } from '../lib/domain';
+import { type AccountId } from '../lib/domain';
 import { handleFormError } from '../lib/formErrors';
 import { formatMoney } from '../lib/money';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
@@ -589,7 +588,6 @@ function InboxEditor({
         <InboxEditorReady
             bankTransactions={bankTransactions}
             totalCount={totalCount}
-            counterparties={counterparties.data}
             bankAccounts={bankAccounts.data}
             catalog={catalog}
             page={page}
@@ -602,7 +600,6 @@ function InboxEditor({
 function InboxEditorReady({
     bankTransactions,
     totalCount,
-    counterparties,
     bankAccounts,
     catalog,
     page,
@@ -611,7 +608,6 @@ function InboxEditorReady({
 }: {
     bankTransactions: BankTransaction[];
     totalCount: number;
-    counterparties: Counterparty[];
     bankAccounts: BankAccount[];
     catalog: CurrencyCatalog;
     page: number;
@@ -630,7 +626,6 @@ function InboxEditorReady({
         dismissDrafts,
         rowErrors,
         deferredIds,
-        counterpartyItems,
         bankAccountsById,
         dirtyCount,
         selectionCount,
@@ -649,7 +644,7 @@ function InboxEditorReady({
         onToggleSelectAll,
         applyBulkDismiss,
         discardAll,
-    } = useInboxEditor({ bankTransactions, counterparties, bankAccounts });
+    } = useInboxEditor({ bankTransactions, bankAccounts });
 
     const allSelected = visibleIds.length > 0 && visibleIds.every(id => selection.has(id));
     const someSelected = !allSelected && visibleIds.some(id => selection.has(id));
@@ -719,7 +714,6 @@ function InboxEditorReady({
                             dismissDraft={dismissDrafts.get(bt.id) ?? null}
                             error={rowErrors.get(bt.id) ?? null}
                             deferred={deferredIds.has(bt.id)}
-                            counterpartyItems={counterpartyItems}
 
                             catalog={catalog}
                             saving={saving}
@@ -855,7 +849,6 @@ function ActionBar({
     selectedCurrencies,
     bulkCounterparty,
     bulkAccountId,
-    counterpartyItems,
     bulkCurrency,
     excludeAccountIds,
     saving,
@@ -884,20 +877,6 @@ function ActionBar({
     const accountDisabled = saving || mixedCurrency;
     const canApply = !saving && (bulkCounterparty !== null || bulkAccountId !== null);
 
-    const cpValue: CounterpartyId | null =
-        bulkCounterparty?.kind === 'existing' ? bulkCounterparty.counterpartyId : null;
-    const cpItemsWithPending = useMemo(() => {
-        if (bulkCounterparty?.kind !== 'new' || bulkCounterparty.name.trim().length === 0) {
-            return counterpartyItems;
-        }
-        const pending: ComboBoxItem<CounterpartyId | null> = {
-            key: '__pending_bulk__',
-            label: t`${bulkCounterparty.name.trim()} (new)`,
-            value: null,
-        };
-        return [pending, ...counterpartyItems];
-    }, [bulkCounterparty, counterpartyItems, t]);
-
     if (!showSelection && !showSave && !showSuggestions) return null;
 
     return (
@@ -909,9 +888,15 @@ function ActionBar({
                             <Trans>{selectionCount.toString()} selected</Trans>
                         </span>
                         <div className="min-w-[180px] flex-1 max-w-[260px]">
-                            <ComboBox
-                                items={cpItemsWithPending}
-                                value={cpValue}
+                            <CounterpartySelect
+                                value={
+                                    bulkCounterparty?.kind === 'existing'
+                                        ? bulkCounterparty.counterpartyId
+                                        : null
+                                }
+                                pendingName={
+                                    bulkCounterparty?.kind === 'new' ? bulkCounterparty.name : ''
+                                }
                                 onChange={id => {
                                     onBulkCounterpartyChange({
                                         kind: 'existing',
@@ -1058,7 +1043,6 @@ const InboxRow = memo(function InboxRow({
     dismissDraft,
     error,
     deferred,
-    counterpartyItems,
     catalog,
     saving,
     onPatch,
@@ -1072,7 +1056,6 @@ const InboxRow = memo(function InboxRow({
     dismissDraft: string | null;
     error: string | null;
     deferred: boolean;
-    counterpartyItems: ComboBoxItem<CounterpartyId | null>[];
     catalog: CurrencyCatalog;
     saving: boolean;
     onPatch: (id: BankTransaction['id'], patch: Partial<RowDraft>) => void;
@@ -1154,12 +1137,7 @@ const InboxRow = memo(function InboxRow({
                 )}
                 {error && <span className="text-xs text-danger mt-1">{error}</span>}
             </div>
-            <CounterpartyPicker
-                draft={draft}
-                items={counterpartyItems}
-                onPatch={patchRow}
-                disabled={saving || willDismiss}
-            />
+            <CounterpartyPicker draft={draft} onPatch={patchRow} disabled={saving || willDismiss} />
             <div className="flex flex-col gap-1 min-w-0">
                 <AccountPicker
                     draft={draft}
@@ -1314,37 +1292,18 @@ function WillDismissIndicator() {
 
 function CounterpartyPicker({
     draft,
-    items,
     onPatch,
     disabled,
 }: {
     draft: RowDraft;
-    items: ComboBoxItem<CounterpartyId | null>[];
     onPatch: (patch: Partial<RowDraft>) => void;
     disabled: boolean;
 }) {
     const { t } = useLingui();
-    // Render the in-progress "new" name as a synthetic item, so the user sees
-    // what they typed across renders.
-    const effectiveItems = useMemo(() => {
-        if (draft.counterpartyMode !== 'new' || draft.newCounterpartyName.trim().length === 0) {
-            return items;
-        }
-        const pending: ComboBoxItem<CounterpartyId | null> = {
-            key: '__pending__',
-            label: t`${draft.newCounterpartyName.trim()} (new)`,
-            value: null,
-        };
-        return [pending, ...items];
-    }, [draft.counterpartyMode, draft.newCounterpartyName, items, t]);
-
-    const value: CounterpartyId | null =
-        draft.counterpartyMode === 'existing' ? draft.counterpartyId : null;
-
     return (
-        <ComboBox
-            items={effectiveItems}
-            value={value}
+        <CounterpartySelect
+            value={draft.counterpartyMode === 'existing' ? draft.counterpartyId : null}
+            pendingName={draft.counterpartyMode === 'new' ? draft.newCounterpartyName : ''}
             onChange={id => {
                 onPatch({
                     counterpartyMode: 'existing',

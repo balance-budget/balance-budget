@@ -78,8 +78,8 @@ msgstr "{0} · {1} 的利息"
 #. placeholder {0}: bulkCounterparty.name.trim()
 #. placeholder {0}: draft.newCounterpartyName.trim()
 #. placeholder {0}: form.newCounterpartyName.trim()
-msgid "{0} (new)"
-msgstr "{0}（新增）"
+#~ msgid "{0} (new)"
+#~ msgstr "{0}（新增）"
 
 #. placeholder {0}: matched.toString()
 #~ msgid "{0} already match an entry"
@@ -179,6 +179,9 @@ msgstr "{label} - 還款"
 
 msgid "{label} (projected)"
 msgstr "{label}（預估）"
+
+msgid "{pending} (new)"
+msgstr "{pending}（新增）"
 
 msgid "{readyCount, plural, one {Save # row} other {Save # rows}}"
 msgstr "{readyCount, plural, other {儲存 # 列}}"
