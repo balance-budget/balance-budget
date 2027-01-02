@@ -43,15 +43,10 @@ export type ReconciliationStatus = components['schemas']['ReconciliationStatus']
 
 export const BANK_ACCOUNT_TYPE_ORDER: readonly BankAccountType[] = ['Current', 'Savings', 'Card'];
 
-// "Ledger" = the user's real-money accounts (Asset + Liability). "Category" =
-// where money comes from / goes (Income + Expense). Equity is bookkeeping
-// plumbing and isn't navigable in the UI. See Sidebar / Dashboard for the
-// rendering split.
+/** The user's real-money accounts (Asset and Liability), as opposed to where money
+ *  comes from or goes (Income, Expense) and the Equity bookkeeping plumbing. */
 export const isLedgerAccount = (a: { type: AccountType }): boolean =>
     a.type === 'Asset' || a.type === 'Liability';
-
-export const isCategoryAccount = (a: { type: AccountType }): boolean =>
-    a.type === 'Income' || a.type === 'Expense';
 
 /** Canonical display order for grouping accounts by type (balance-sheet first, then P&L). */
 export const ACCOUNT_TYPE_ORDER: AccountType[] = [
