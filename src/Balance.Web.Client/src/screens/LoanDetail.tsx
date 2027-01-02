@@ -18,7 +18,7 @@ import { Amount } from '../components/Amount';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/ErrorState';
 import { Icon } from '../components/Icon';
-import { LoanChart } from '../components/LoanChart';
+import { LoanChart } from './LoanChart';
 import { Panel, SectionHead } from '../components/Panel';
 import { usePageHeader } from '../components/PageHeader';
 import { Skeleton } from '../components/Skeleton';

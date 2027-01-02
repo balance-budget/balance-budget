@@ -12,7 +12,6 @@ import {
 } from '../lib/domain';
 import { getJson, postFormData } from '../lib/http';
 import { toNumber } from '../lib/money';
-import type { IconName } from '../components/Icon';
 import { i18n } from '../i18n/i18n';
 import { BANK_ACCOUNT_TYPE_LABELS } from '../i18n/labels';
 import type { Page } from '../lib/paging';
@@ -88,17 +87,6 @@ export function formatBankAccountLabel(ba: BankAccount): string {
  */
 export function formatImporterLabel(importer: BankAccountImporter): string {
     return `${importer.bankName} · ${i18n._(BANK_ACCOUNT_TYPE_LABELS[importer.supportedType])}`;
-}
-
-export function bankAccountTypeIcon(type: BankAccountType): IconName {
-    switch (type) {
-        case 'Savings':
-            return 'piggy-bank';
-        case 'Card':
-            return 'credit-card';
-        case 'Current':
-            return 'landmark';
-    }
 }
 
 export function formatBankAccountSubline(ba: BankAccount): string {

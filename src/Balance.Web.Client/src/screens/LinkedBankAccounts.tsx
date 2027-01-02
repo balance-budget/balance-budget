@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Trans, useLingui } from '@lingui/react/macro';
 import {
-    bankAccountTypeIcon,
     formatBankAccountLabel,
     formatBankAccountSubline,
     useBankAccounts,
@@ -13,6 +12,7 @@ import { Icon } from '../components/Icon';
 import { Skeleton } from '../components/Skeleton';
 import type { AccountId, CounterpartyId } from '../lib/domain';
 import { BankAccountFormModal, type BankAccountOwnerPrefill } from './BankAccountForm';
+import { bankAccountTypeIcon } from '../lib/visualHints';
 
 type Owner = { kind: 'account'; id: AccountId } | { kind: 'counterparty'; id: CounterpartyId };
 

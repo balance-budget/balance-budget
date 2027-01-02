@@ -19,9 +19,13 @@ import { formatCalendarDate } from '../i18n/format';
 import { cx } from '../lib/cx';
 import { formatMoney, formatMoneyAxis } from '../lib/money';
 import { moneyAxis } from '../lib/chartAxis';
-import { ChartTooltipShell, ChartTooltipRow, ChartTooltipTotalRow } from './ChartTooltip';
+import {
+    ChartTooltipShell,
+    ChartTooltipRow,
+    ChartTooltipTotalRow,
+} from '../components/ChartTooltip';
 import { buildChartColorMap, chartColorByIndex } from '../lib/visualHints';
-import { buildChartRows, buildPaymentRows } from '../screens/loanDetail.state';
+import { buildChartRows, buildPaymentRows } from './loanDetail.state';
 
 type LoanChartProps = {
     projection: LoanProjection;
